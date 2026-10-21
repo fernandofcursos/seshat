@@ -70,6 +70,7 @@ import SoeEncaminharPage from "./pages/soe/encaminhar";
 import SalaRecursosGestao from "./pages/sala-recursos/gestao";
 import SalaRecursosProfessores from "./pages/sala-recursos/professores";
 import SalaRecursosAnalise from "./pages/sala-recursos/analise";
+import AdminEscolasPage from "@/pages/admin-escolas/index";
 
 const queryClient = new QueryClient();
 
@@ -135,6 +136,7 @@ function AppRoutes() {
           <Route path="/lgpd" component={LgpdPage} />
           <Route path="/permissoes" component={PermissoesPage} />
           <Route path="/auditoria" component={AuditoriaPage} />
+          <Route path="/admin/escolas" component={AdminEscolasPage} />
           <Route path="/horarios" component={HorariosPage} />
           <Route path="/calendario" component={CalendarioPage} />
           <Route path="/portal-professor" component={PortalProfessorPage} />

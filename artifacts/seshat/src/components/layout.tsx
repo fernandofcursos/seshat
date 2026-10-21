@@ -58,6 +58,7 @@ export function AppSidebar() {
   const isProfessor = (user?.roles ?? []).includes("professor");
   // Admin vê todos os portais para teste e ajuste
   const isAdmin = hasAny("usuarios:manage", "roles:manage");
+  const isSuperAdmin = hasAny("admin-escolas:manage");
 
   const canManageCursos = hasAny("cursos:manage");
   const canManageTurnos = hasAny("turnos:manage");
@@ -285,6 +286,15 @@ export function AppSidebar() {
           nav("Professores", "/importar", UserCog),
         ],
       }],
+    }] : []),
+    ...(isSuperAdmin ? [{
+      label: "Plataforma",
+      icon: Building2,
+      color: "#6b7280",
+      bgColor: "#f9fafb",
+      items: [
+        nav("Escolas", "/admin/escolas", Building2),
+      ],
     }] : []),
     {
       label: "Privacidade & Segurança",
