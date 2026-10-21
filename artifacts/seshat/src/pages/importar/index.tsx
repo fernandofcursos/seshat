@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, FileText, Download, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Upload, FileText, Download, AlertCircle, CheckCircle2, ChevronDown, ChevronRight } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 
@@ -120,6 +120,134 @@ function ImportCard({
           <Upload className="w-4 h-4 mr-2" />
           {isPending ? "Importando..." : `Importar ${rows.length > 0 ? rows.length + " registro" + (rows.length !== 1 ? "s" : "") : ""}`}
         </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ── Planilha de Docentes ───────────────────────────────────────────────────────
+
+type EntityResult = { novos: number; existentes: number; sem_email?: number; erros: string[] };
+type PlanilhaResult = { dry: boolean; cursos: EntityResult; turmas: EntityResult; disciplinas: EntityResult; professores: EntityResult } | null;
+
+function EntityResultSection({ label, result }: { label: string; result: EntityResult }) {
+  const [open, setOpen] = useState(result.erros.length > 0);
+  return (
+    <div className="text-sm">
+      <button className="flex items-center gap-2 font-medium w-full text-left py-1" onClick={() => setOpen(v => !v)}>
+        {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+        {label}
+        <span className="ml-auto flex gap-3 text-xs text-muted-foreground font-normal">
+          <span className="text-green-700 font-medium">{result.novos} novos</span>
+          <span>{result.existentes} existentes</span>
+          {result.sem_email !== undefined && <span>{result.sem_email} sem e-mail</span>}
+          {result.erros.length > 0 && <span className="text-amber-600">{result.erros.length} erros</span>}
+        </span>
+      </button>
+      {open && result.erros.length > 0 && (
+        <ul className="pl-6 mt-1 space-y-0.5 list-disc text-xs text-amber-700">
+          {result.erros.map((e, i) => <li key={i}>{e}</li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function PlanilhaDocentesCard() {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<PlanilhaResult>(null);
+  const [finalResult, setFinalResult] = useState<PlanilhaResult>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const analyzeMutation = useMutation({
+    mutationFn: async (f: File) => {
+      const fd = new FormData();
+      fd.append("file", f);
+      return customFetch<PlanilhaResult>("/api/import/planilha-docentes?dry=true", { method: "POST", body: fd });
+    },
+    onSuccess: (res) => setPreview(res),
+    onError: (err: { message?: string }) => toast({ title: err?.message ?? "Erro ao analisar arquivo", variant: "destructive" }),
+  });
+
+  const importMutation = useMutation({
+    mutationFn: async (f: File) => {
+      const fd = new FormData();
+      fd.append("file", f);
+      return customFetch<PlanilhaResult>("/api/import/planilha-docentes", { method: "POST", body: fd });
+    },
+    onSuccess: (res) => {
+      setFinalResult(res);
+      setPreview(null);
+      queryClient.invalidateQueries();
+      const total = (res?.cursos.novos ?? 0) + (res?.turmas.novos ?? 0) + (res?.disciplinas.novos ?? 0) + (res?.professores.novos ?? 0);
+      toast({ title: `Planilha importada — ${total} registros novos` });
+    },
+    onError: (err: { message?: string }) => toast({ title: err?.message ?? "Erro ao importar", variant: "destructive" }),
+  });
+
+  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setFile(f);
+    setPreview(null);
+    setFinalResult(null);
+  };
+
+  const result = finalResult ?? preview;
+
+  return (
+    <Card className="border-primary/30 shadow-sm col-span-full">
+      <CardHeader className="pb-4">
+        <CardTitle className="text-base font-semibold">Planilha de Docentes (.xlsx)</CardTitle>
+        <CardDescription className="text-xs">
+          Importe turno, turma, disciplina e e-mail do docente de uma só vez. Cria cursos, turmas, disciplinas e professores automaticamente.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div
+          className="border-2 border-dashed border-border/60 rounded-lg p-6 text-center cursor-pointer hover:border-primary/40 hover:bg-muted/30 transition-colors"
+          onClick={() => fileRef.current?.click()}
+        >
+          <input ref={fileRef} type="file" accept=".xlsx" className="hidden" onChange={handleFile} />
+          <FileText className="w-8 h-8 text-muted-foreground mx-auto mb-2 opacity-50" />
+          <p className="text-sm font-medium text-muted-foreground">
+            {file ? file.name : "Clique para escolher um arquivo .xlsx"}
+          </p>
+        </div>
+
+        {file && !preview && !finalResult && (
+          <Button className="w-full" disabled={analyzeMutation.isPending} onClick={() => analyzeMutation.mutate(file)}>
+            {analyzeMutation.isPending ? "Analisando..." : "Analisar"}
+          </Button>
+        )}
+
+        {result && (
+          <div className={`rounded-lg border p-4 space-y-3 ${finalResult ? "bg-green-50 border-green-200" : "bg-muted/30 border-border/50"}`}>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              {finalResult ? "Resultado da Importação" : "Pré-visualização (não importado)"}
+            </p>
+            <div className="divide-y divide-border/40 space-y-1">
+              <EntityResultSection label="Cursos"      result={result.cursos} />
+              <EntityResultSection label="Turmas"      result={result.turmas} />
+              <EntityResultSection label="Disciplinas" result={result.disciplinas} />
+              <EntityResultSection label="Professores" result={result.professores} />
+            </div>
+          </div>
+        )}
+
+        {preview && file && (
+          <div className="flex gap-3">
+            <Button variant="outline" className="flex-1" onClick={() => { setPreview(null); setFile(null); }}>
+              Cancelar
+            </Button>
+            <Button className="flex-1" disabled={importMutation.isPending} onClick={() => importMutation.mutate(file)}>
+              <Upload className="w-4 h-4 mr-2" />
+              {importMutation.isPending ? "Importando..." : "Confirmar Importação"}
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -248,6 +376,8 @@ export default function ImportarPage() {
           Importe dados via arquivo CSV. Siga a ordem: <strong>Cursos</strong> → <strong>Disciplinas</strong> → <strong>Professores</strong> → <strong>Turmas</strong> → <strong>Estudantes</strong>.
         </p>
       </div>
+
+      <PlanilhaDocentesCard />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <ImportCard

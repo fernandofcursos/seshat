@@ -29,6 +29,7 @@ import matriculasRouter from "./routes/matriculas.js";
 import usuarioDisciplinasRouter from "./routes/usuario-disciplinas.js";
 import seshatRouter from "./routes/seshat.js";
 import importRouter from "./routes/import.js";
+import importPlanilhaRouter from "./routes/import-planilha.js";
 import statsRouter from "./routes/stats.js";
 import fotosRouter from "./routes/fotos.js";
 import biometriaRouter from "./routes/biometria.js";
@@ -125,6 +126,7 @@ app.use("/api/matriculas", matriculasRouter);
 app.use("/api/usuario-disciplinas", usuarioDisciplinasRouter);
 app.use("/api/carometro", seshatRouter);
 app.use("/api/import", importRouter);
+app.use("/api/import", importPlanilhaRouter);
 app.use("/api/stats", statsRouter);
 app.use("/api/fotos", fotosRouter);
 // Biometria facial e digital (WebAuthn FIDO2)
