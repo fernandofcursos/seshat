@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowDownToLine, SlidersHorizontal, RotateCcw } from "lucide-react";
 
@@ -270,17 +271,17 @@ export default function MovimentosPage() {
 
         <TabsContent value="historico" className="mt-4">
           <div className="mb-4">
-            <Label>Selecionar item</Label>
-            <select
-              className="ml-2 border rounded px-2 py-1 text-sm bg-background"
-              value={selectedItemId}
-              onChange={(e) => setSelectedItemId(e.target.value)}
-            >
-              <option value="">— escolha um item —</option>
-              {saldos.map((s) => (
-                <option key={s.itemId} value={s.itemId}>{s.itemNome}</option>
-              ))}
-            </select>
+            <Label className="mb-1 block">Selecionar item</Label>
+            <Select value={selectedItemId} onValueChange={setSelectedItemId}>
+              <SelectTrigger className="w-72">
+                <SelectValue placeholder="— escolha um item —" />
+              </SelectTrigger>
+              <SelectContent>
+                {saldos.map((s) => (
+                  <SelectItem key={s.itemId} value={s.itemId}>{s.itemNome}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <HistoricoTab itemId={selectedItemId} />
         </TabsContent>
