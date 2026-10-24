@@ -66,14 +66,8 @@ router.get("/emprestimos", async (req, res) => {
       usuariosTable,
       eq(usuariosTable.id, almoxarifadoSolicitacoesTable.solicitanteId),
     )
+    .where(status ? eq(almoxarifadoEmprestimosTable.status, status as "pendente" | "retirado" | "devolvido" | "extraviado" | "atrasado") : undefined)
     .orderBy(almoxarifadoEmprestimosTable.dataPrazoDevolucao);
-
-  if (status) {
-    const rows = await baseQuery.where(
-      eq(almoxarifadoEmprestimosTable.status, status as "pendente" | "retirado" | "devolvido" | "extraviado" | "atrasado"),
-    );
-    return res.json(rows);
-  }
 
   const rows = await baseQuery;
   res.json(rows);
