@@ -169,8 +169,8 @@ router.post("/:id/admin", async (req, res) => {
 
   const emailHash = createHash("sha256").update(email.toLowerCase()).digest("hex");
 
-  // Verificar se já existe usuário com esse email na escola
-  const existentes = await withTenant(escolaId, (tx) =>
+  // Verificar se já existe usuário com esse email (super admin bypass — sem RLS)
+  const existentes = await withSuperAdmin((tx) =>
     tx.select({ id: usuariosTable.id })
       .from(usuariosTable)
       .where(eq(usuariosTable.emailHash, emailHash))
@@ -190,7 +190,7 @@ router.post("/:id/admin", async (req, res) => {
     senhaGerada = randomBytes(8).toString("base64url").slice(0, 10);
     const senhaHash = await bcrypt.hash(senhaGerada, 12);
 
-    const criados = await withTenant(escolaId, (tx) =>
+    const criados = await withSuperAdmin((tx) =>
       tx.insert(usuariosTable).values({
         nome: nome ?? null,
         emailEncrypted: encryptEmail(email, secret),
@@ -205,7 +205,7 @@ router.post("/:id/admin", async (req, res) => {
   }
 
   // Vincular role administrador_escola (idempotente)
-  await withTenant(escolaId, (tx) =>
+  await withSuperAdmin((tx) =>
     tx.insert(usuariosRolesTable)
       .values({ usuarioId, roleId: roleAdmin.id, concedidoPor: req.usuarioId })
       .onConflictDoNothing()
