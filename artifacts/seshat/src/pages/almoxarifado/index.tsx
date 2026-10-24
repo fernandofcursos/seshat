@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Link } from "react-router-dom";
+import { Link } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SolicitacoesTab } from "./solicitacoes";
 import { EmprestimosTab } from "./emprestimos";
@@ -95,7 +95,7 @@ export default function AlmoxarifadoDashboardPage() {
                     </CardContent>
                   </Card>
                 ))}
-                <Link to="/almoxarifado/emprestimos" className="text-sm text-primary">
+                <Link href="/almoxarifado/emprestimos" className="text-sm text-primary">
                   Ver todos
                 </Link>
               </div>
@@ -116,7 +116,7 @@ export default function AlmoxarifadoDashboardPage() {
                     </CardContent>
                   </Card>
                 ))}
-                <Link to="/almoxarifado/solicitacoes" className="text-sm text-primary">
+                <Link href="/almoxarifado/solicitacoes" className="text-sm text-primary">
                   Ver todas
                 </Link>
               </div>
