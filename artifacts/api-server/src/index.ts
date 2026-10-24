@@ -55,6 +55,7 @@ import iaRouter from "./routes/ia.js";
 import adminEscolasRouter from "./routes/admin-escolas.js";
 import leituraQrRouter from "./routes/leitura-qr.js";
 import almoxarifadoCatalogoRouter from "./routes/almoxarifado-catalogo.js";
+import almoxarifadoEstoqueRouter from "./routes/almoxarifado-estoque.js";
 
 // Criar aplicação com middlewares configurados
 const app = createApp();
@@ -171,6 +172,7 @@ app.use("/api/admin/escolas", adminEscolasRouter);
 app.use("/api/leitura-qr", leituraQrRouter);
 // Módulo Almoxarifado — catálogo (categorias, fornecedores, itens)
 app.use("/api/almoxarifado", almoxarifadoCatalogoRouter);
+app.use("/api/almoxarifado", almoxarifadoEstoqueRouter);
 
 // Handler de erro global — nunca vazar stack trace em produção
 // ISO 27001 A.8.3 — proteção contra erros que revelam detalhes internos
