@@ -1,6 +1,5 @@
 // artifacts/api-server/src/routes/almoxarifado-catalogo.ts
 import { Router } from "express";
-import { z } from "zod";
 import {
   db,
   almoxarifadoCategoriasTable,
@@ -10,7 +9,7 @@ import {
   insertCategoriaSchema,
   insertFornecedorSchema,
   insertItemSchema,
-  eq, and, sql,
+  eq,
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
@@ -92,10 +91,10 @@ router.get("/itens", async (_req, res) => {
 
 router.post("/itens", async (req, res) => {
   const data = insertItemSchema.parse(req.body);
-  const [item] = await db.transaction(async (tx) => {
-    const [item] = await tx.insert(almoxarifadoItensTable).values(data).returning();
-    await tx.insert(almoxarifadoSaldosTable).values({ itemId: item.id });
-    return [item];
+  const item = await db.transaction(async (tx) => {
+    const [row] = await tx.insert(almoxarifadoItensTable).values(data).returning();
+    await tx.insert(almoxarifadoSaldosTable).values({ itemId: row.id });
+    return row;
   });
   res.status(201).json(item);
 });
