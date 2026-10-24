@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Users, Building, Clock, Camera, BookOpen, AlertTriangle, CheckCircle2, GraduationCap, UserCircle, CalendarDays, ChevronRight, TableProperties } from "lucide-react";
+import { Users, Building, Clock, Camera, BookOpen, AlertTriangle, CheckCircle2, GraduationCap, UserCircle, CalendarDays, ChevronRight, TableProperties, School, KeyRound, UserPlus, ShieldAlert } from "lucide-react";
 import { LgpdBanner } from "@/components/lgpd-banner";
 import { AvisosWidget } from "@/components/avisos-widget";
 import { CardapioWidget } from "@/components/cardapio-widget";
 import { Link } from "wouter";
-import { useAuth } from "@/contexts/auth";
+import { useAuth, useHasPermission } from "@/contexts/auth";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
@@ -842,6 +842,152 @@ function DashboardResponsavel({ user }: { user: ReturnType<typeof useAuth>["user
   );
 }
 
+// ─────────────────────────── DashboardSuperAdmin ─────────────────────────────
+
+type AdminDashboardEscola = {
+  id: string; nome: string; sigla: string; plano: string;
+  ativo: boolean; signingPublicKey: string | null;
+  semJwt: boolean; semAdmin: boolean;
+};
+type AdminDashboardData = {
+  kpis: {
+    totalEscolas: number; escolasAtivas: number;
+    totalUsuarios: number; semJwt: number;
+    porPlano: Record<string, number>;
+  };
+  escolas: AdminDashboardEscola[];
+};
+
+function PlanoLabel({ plano }: { plano: string }) {
+  const map: Record<string, { label: string; cls: string }> = {
+    basico: { label: "Básico", cls: "bg-slate-100 text-slate-700" },
+    pro: { label: "Pro", cls: "bg-blue-100 text-blue-700" },
+    enterprise: { label: "Enterprise", cls: "bg-violet-100 text-violet-700" },
+  };
+  const v = map[plano] ?? { label: plano, cls: "bg-muted text-muted-foreground" };
+  return <span className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full", v.cls)}>{v.label}</span>;
+}
+
+function DashboardSuperAdmin() {
+  const { data, isLoading, isError } = useQuery<AdminDashboardData>({
+    queryKey: ["admin-dashboard"],
+    queryFn: () => fetchJson(`${BASE}/api/admin/dashboard`),
+    staleTime: 60_000,
+  });
+
+  if (isLoading)
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="h-8 w-56 bg-muted rounded-md" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => <div key={i} className="h-24 bg-muted rounded-xl" />)}
+        </div>
+        <div className="h-64 bg-muted rounded-xl" />
+      </div>
+    );
+
+  if (isError || !data)
+    return (
+      <div className="p-8 flex flex-col gap-2 items-center">
+        <AlertTriangle className="w-8 h-8 text-destructive" />
+        <p className="text-sm text-destructive">Não foi possível carregar o dashboard.</p>
+      </div>
+    );
+
+  const { kpis, escolas } = data;
+  const escolasAlerta = escolas.filter((e) => e.ativo && (e.semJwt || e.semAdmin));
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight text-primary">Plataforma</h1>
+        <p className="text-muted-foreground mt-1 text-sm">Visão geral do ambiente SaaS.</p>
+      </div>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: "Escolas ativas", value: kpis.escolasAtivas, icon: School, color: "bg-primary/10 text-primary" },
+          { label: "Usuários total", value: kpis.totalUsuarios, icon: Users, color: "bg-violet-500/10 text-violet-600" },
+          { label: "Sem chave JWT", value: kpis.semJwt, icon: ShieldAlert, color: kpis.semJwt > 0 ? "bg-amber-500/10 text-amber-600" : "bg-green-500/10 text-green-600" },
+          {
+            label: "Por plano",
+            value: Object.entries(kpis.porPlano).map(([p, n]) => `${n} ${p}`).join(" · ") || "—",
+            icon: Building,
+            color: "bg-blue-500/10 text-blue-600",
+            small: true,
+          },
+        ].map(({ label, value, icon: Icon, color, small }) => (
+          <Card key={label} className="shadow-sm border-border/50">
+            <CardContent className="p-5 flex items-center gap-3">
+              <div className={cn("p-2.5 rounded-lg shrink-0", color)}><Icon className="w-5 h-5" /></div>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-muted-foreground">{label}</p>
+                <p className={cn("font-bold truncate", small ? "text-sm mt-0.5" : "text-2xl")}>{value}</p>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Alertas */}
+      {escolasAlerta.length > 0 && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex items-start gap-3">
+          <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+          <div className="text-sm text-amber-800">
+            <span className="font-semibold">{escolasAlerta.length} escola{escolasAlerta.length !== 1 ? "s" : ""} precisam de atenção: </span>
+            {escolasAlerta.map((e) => e.nome).join(", ")}
+          </div>
+        </div>
+      )}
+
+      {/* Lista de escolas */}
+      <div>
+        <h2 className="text-base font-semibold mb-3 text-slate-700">Escolas</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {escolas.map((escola) => (
+            <Card key={escola.id} className={cn("border-border/50 shadow-sm", !escola.ativo && "opacity-60")}>
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between gap-2 mb-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm truncate">{escola.nome}</p>
+                    <p className="text-xs text-muted-foreground">{escola.sigla}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <PlanoLabel plano={escola.plano} />
+                    {!escola.ativo && (
+                      <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">Inativa</span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <span className={cn(
+                    "flex items-center gap-1 px-2 py-1 rounded-md",
+                    escola.semJwt ? "bg-amber-50 text-amber-700" : "bg-green-50 text-green-700",
+                  )}>
+                    <KeyRound className="w-3 h-3" />
+                    {escola.semJwt ? "Sem JWT" : "JWT OK"}
+                  </span>
+                  <span className={cn(
+                    "flex items-center gap-1 px-2 py-1 rounded-md",
+                    escola.semAdmin ? "bg-amber-50 text-amber-700" : "bg-green-50 text-green-700",
+                  )}>
+                    <UserPlus className="w-3 h-3" />
+                    {escola.semAdmin ? "Sem admin" : "Admin OK"}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+          {escolas.length === 0 && (
+            <p className="text-sm text-muted-foreground col-span-2 py-6 text-center">Nenhuma escola cadastrada.</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─────────────────────────── DashboardAdmin ──────────────────────────────────
 
 function DashboardAdmin() {
@@ -926,10 +1072,12 @@ function DashboardAdmin() {
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const isSuperAdmin = useHasPermission("admin-escolas:manage");
   const roles = user?.roles ?? [];
   const isEstudante = roles.includes("estudante");
   const isPaiResponsavel = roles.includes("pai_responsavel");
 
+  if (isSuperAdmin) return <DashboardSuperAdmin />;
   if (isEstudante) return <DashboardEstudante user={user} />;
   if (isPaiResponsavel) return <DashboardResponsavel user={user} />;
   return <DashboardAdmin />;

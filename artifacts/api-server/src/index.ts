@@ -53,6 +53,7 @@ import soeRouter from "./routes/soe.js";
 import salaRecursosRouter from "./routes/sala-recursos.js";
 import iaRouter from "./routes/ia.js";
 import adminEscolasRouter from "./routes/admin-escolas.js";
+import adminDashboardRouter from "./routes/admin-dashboard.js";
 import leituraQrRouter from "./routes/leitura-qr.js";
 import almoxarifadoCatalogoRouter from "./routes/almoxarifado-catalogo.js";
 import almoxarifadoEstoqueRouter from "./routes/almoxarifado-estoque.js";
@@ -169,8 +170,9 @@ app.use("/api/soe", soeRouter);
 app.use("/api/sala-recursos", salaRecursosRouter);
 // Módulo IA / RAG — assistente pedagógico e busca semântica
 app.use("/api/ia", iaRouter);
-// Super-admin: gestão de escolas
+// Super-admin: gestão de escolas e dashboard
 app.use("/api/admin/escolas", adminEscolasRouter);
+app.use("/api/admin/dashboard", adminDashboardRouter);
 // Leitura interna de QR Code (portaria/coordenação)
 app.use("/api/leitura-qr", leituraQrRouter);
 // Módulo Almoxarifado — catálogo (categorias, fornecedores, itens)
