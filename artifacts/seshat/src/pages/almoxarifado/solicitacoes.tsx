@@ -138,7 +138,7 @@ export function SolicitacoesTab() {
     // List endpoint has no itens — fetch detail to get them
     const detalhe = await customFetch<Solicitacao>(`/api/almoxarifado/solicitacoes/${sol.id}`);
     const defaults: Record<string, number> = {};
-    (detalhe.itens ?? []).forEach((item) => { defaults[item.id] = item.quantidade; });
+    (detalhe.itens ?? []).forEach((item: SolicitacaoItem) => { defaults[item.id] = item.quantidade; });
     setItensAprovados(defaults);
     setModalAprovar(detalhe);
   };
@@ -147,7 +147,7 @@ export function SolicitacoesTab() {
     // List endpoint has no itens — fetch detail to get them
     const detalhe = await customFetch<Solicitacao>(`/api/almoxarifado/solicitacoes/${sol.id}`);
     const defaults: Record<string, number> = {};
-    (detalhe.itens ?? []).forEach((item) => { defaults[item.id] = item.quantidadeAprovada ?? item.quantidade; });
+    (detalhe.itens ?? []).forEach((item: SolicitacaoItem) => { defaults[item.id] = item.quantidadeAprovada ?? item.quantidade; });
     setItensEntregues(defaults);
     setModalEntregar(detalhe);
   };
