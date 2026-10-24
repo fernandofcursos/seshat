@@ -1,7 +1,7 @@
 // lib/db/src/schema/almoxarifado.ts
 import {
   pgTable, uuid, varchar, text, boolean, integer, numeric,
-  timestamp, date, check, uniqueIndex, index,
+  timestamp, date, uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
