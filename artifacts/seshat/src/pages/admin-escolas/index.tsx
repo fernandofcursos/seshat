@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, KeyRound, CheckCircle2, AlertCircle } from "lucide-react";
+import { Plus, Pencil, Trash2, KeyRound, CheckCircle2, AlertCircle, UserPlus } from "lucide-react";
 
 type Escola = {
   id: string;
@@ -120,8 +120,79 @@ function EscolaFormDialog({ open, onClose, escola }: { open: boolean; onClose: (
   );
 }
 
+function CriarAdminDialog({ escola, open, onClose }: { escola: Escola; open: boolean; onClose: () => void }) {
+  const { toast } = useToast();
+  const [email, setEmail] = useState("");
+  const [nome, setNome] = useState("");
+  const [resultado, setResultado] = useState<{ senhaGerada?: string; codigoAcesso?: string; criado?: boolean } | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: () => customFetch<{ senhaGerada?: string; codigoAcesso?: string; criado?: boolean }>(
+      `/api/admin/escolas/${escola.id}/admin`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, nome }) }
+    ),
+    onSuccess: (data) => {
+      setResultado(data);
+      toast({ title: data.criado ? "Administrador criado com sucesso!" : "Role atribuído ao usuário existente." });
+    },
+    onError: (err: { message?: string }) => toast({ title: err?.message ?? "Erro ao criar administrador", variant: "destructive" }),
+  });
+
+  const handleClose = () => { setEmail(""); setNome(""); setResultado(null); onClose(); };
+
+  return (
+    <Dialog open={open} onOpenChange={v => !v && handleClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Criar Administrador — {escola.nome}</DialogTitle>
+        </DialogHeader>
+        {resultado ? (
+          <div className="space-y-3">
+            <p className="text-sm text-green-700 font-medium">
+              {resultado.criado ? "Conta criada com sucesso!" : "Role administrador_escola atribuído ao usuário."}
+            </p>
+            {resultado.senhaGerada && (
+              <div className="space-y-2 p-3 bg-muted rounded-md text-sm">
+                <p><strong>Código de acesso:</strong> {resultado.codigoAcesso}</p>
+                <p><strong>Senha temporária:</strong> {resultado.senhaGerada}</p>
+                <p className="text-xs text-muted-foreground">Salve estas credenciais — elas não serão exibidas novamente.</p>
+              </div>
+            )}
+            <DialogFooter>
+              <Button onClick={handleClose}>Fechar</Button>
+            </DialogFooter>
+          </div>
+        ) : (
+          <>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <Label>E-mail *</Label>
+                <Input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@escola.edu.br" />
+              </div>
+              <div className="space-y-1">
+                <Label>Nome</Label>
+                <Input value={nome} onChange={e => setNome(e.target.value)} placeholder="Nome completo" />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Se o e-mail já existir, o role <strong>administrador_escola</strong> será atribuído à conta existente. Caso contrário, uma nova conta será criada.
+              </p>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={handleClose}>Cancelar</Button>
+              <Button disabled={!email || mutation.isPending} onClick={() => mutation.mutate()}>
+                {mutation.isPending ? "Criando..." : "Criar Administrador"}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function EscolaCard({ escola }: { escola: Escola }) {
   const [showEdit, setShowEdit] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
   const { toast } = useToast();
   const qc = useQueryClient();
 
@@ -164,6 +235,9 @@ function EscolaCard({ escola }: { escola: Escola }) {
             <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setShowEdit(true)}>
               <Pencil className="w-3 h-3" />Editar
             </Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setShowAdmin(true)}>
+              <UserPlus className="w-3 h-3" />Criar Admin
+            </Button>
             <Button size="sm" variant="outline" className="h-7 text-xs gap-1" disabled={gerarChave.isPending} onClick={() => gerarChave.mutate()}>
               <KeyRound className="w-3 h-3" />{escola.signingPublicKey ? "Rotacionar Chaves" : "Gerar Chaves JWT"}
             </Button>
@@ -188,6 +262,7 @@ function EscolaCard({ escola }: { escola: Escola }) {
         </CardContent>
       </Card>
       {showEdit && <EscolaFormDialog open={showEdit} onClose={() => setShowEdit(false)} escola={escola} />}
+      {showAdmin && <CriarAdminDialog escola={escola} open={showAdmin} onClose={() => setShowAdmin(false)} />}
     </>
   );
 }
