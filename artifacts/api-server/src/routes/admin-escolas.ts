@@ -12,12 +12,12 @@ router.use(requireAuth, requirePermissao("admin-escolas:manage"));
 const escolaSchema = z.object({
   nome: z.string().min(2).max(300),
   sigla: z.string().min(1).max(20),
-  inep: z.string().length(8).optional(),
-  cnpj: z.string().length(14).optional(),
-  cidade: z.string().max(100).optional(),
-  uf: z.string().length(2).optional(),
-  email: z.string().email().optional(),
-  telefone: z.string().max(20).optional(),
+  inep: z.string().length(8).optional().or(z.literal("")).transform((v) => v || undefined),
+  cnpj: z.string().length(14).optional().or(z.literal("")).transform((v) => v || undefined),
+  cidade: z.string().max(100).optional().or(z.literal("")).transform((v) => v || undefined),
+  uf: z.string().length(2).optional().or(z.literal("")).transform((v) => v || undefined),
+  email: z.string().email().optional().or(z.literal("")).transform((v) => v || undefined),
+  telefone: z.string().max(20).optional().or(z.literal("")).transform((v) => v || undefined),
   plano: z.enum(["basico", "pro", "enterprise"]).optional(),
   config: z.record(z.unknown()).optional(),
 });
