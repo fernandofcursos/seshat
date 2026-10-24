@@ -15,7 +15,7 @@ import {
   ChevronDown, Check, GraduationCap, FileText,
   Wrench, Layers, School, Lock, Shield, ClipboardList, KeyRound,
   PanelLeft, Crown, Building2, Mail, CreditCard, CalendarDays, CalendarRange, Home, Bell, HeartHandshake,
-  BarChart2, QrCode,
+  BarChart2, QrCode, Package, ArrowLeftRight, ShoppingCart,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { Acessibilidade } from "@/components/acessibilidade";
@@ -294,6 +294,28 @@ export function AppSidebar() {
       bgColor: "#f9fafb",
       items: [
         nav("Escolas", "/admin/escolas", Building2),
+      ],
+    }] : []),
+    // Almoxarifado — gerentes
+    ...(hasAny("almoxarifado:manage") ? [{
+      label: "Almoxarifado",
+      icon: Package,
+      color: "#0891b2",
+      bgColor: "#ecfeff",
+      items: [
+        nav("Dashboard", "/almoxarifado", Package),
+        nav("Catálogo", "/almoxarifado/catalogo", BookOpen),
+        nav("Movimentos", "/almoxarifado/movimentos", ArrowLeftRight),
+      ],
+    }] : []),
+    // Portal Almoxarifado — solicitantes (não gerentes)
+    ...(hasAny("almoxarifado:solicitar") && !hasAny("almoxarifado:manage") ? [{
+      label: "Portal Almoxarifado",
+      icon: ShoppingCart,
+      color: "#0891b2",
+      bgColor: "#ecfeff",
+      items: [
+        nav("Almoxarifado", "/portal-almoxarifado", ShoppingCart),
       ],
     }] : []),
     {

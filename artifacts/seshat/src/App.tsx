@@ -71,6 +71,10 @@ import SalaRecursosGestao from "./pages/sala-recursos/gestao";
 import SalaRecursosProfessores from "./pages/sala-recursos/professores";
 import SalaRecursosAnalise from "./pages/sala-recursos/analise";
 import AdminEscolasPage from "@/pages/admin-escolas/index";
+import AlmoxarifadoPage from "@/pages/almoxarifado/index";
+import CatalogoPage from "@/pages/almoxarifado/catalogo";
+import MovimentosPage from "@/pages/almoxarifado/movimentos";
+import PortalAlmoxarifadoPage from "@/pages/portal-almoxarifado/index";
 
 const queryClient = new QueryClient();
 
@@ -158,6 +162,10 @@ function AppRoutes() {
           <Route path="/sala-recursos/gestao" component={SalaRecursosGestao} />
           <Route path="/sala-recursos/professores" component={SalaRecursosProfessores} />
           <Route path="/sala-recursos/analise" component={SalaRecursosAnalise} />
+          <Route path="/almoxarifado" component={AlmoxarifadoPage} />
+          <Route path="/almoxarifado/catalogo" component={CatalogoPage} />
+          <Route path="/almoxarifado/movimentos" component={MovimentosPage} />
+          <Route path="/portal-almoxarifado" component={PortalAlmoxarifadoPage} />
           <Route component={NotFound} />
         </Switch>
       </Layout>
