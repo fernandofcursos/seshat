@@ -4,9 +4,12 @@ import {
   db,
   almoxarifadoEmprestimosTable,
   almoxarifadoSolicitacaoItensTable,
+  almoxarifadoSolicitacoesTable,
+  almoxarifadoItensTable,
   almoxarifadoSaldosTable,
   almoxarifadoMovimentosTable,
-  eq, and, sql, inArray,
+  usuariosTable,
+  eq, and, sql,
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
@@ -15,7 +18,7 @@ const router = Router();
 router.use(requireAuth);
 router.use(requirePermissao("almoxarifado:manage"));
 
-// GET /emprestimos — lista empréstimos, detecta atrasos on-demand
+// GET /emprestimos — lista empréstimos com joins, detecta atrasos on-demand
 router.get("/emprestimos", async (req, res) => {
   const { status } = req.query as { status?: string };
   const agora = new Date();
@@ -28,21 +31,51 @@ router.get("/emprestimos", async (req, res) => {
       sql`${almoxarifadoEmprestimosTable.dataPrazoDevolucao} < ${agora.toISOString().substring(0, 10)}`,
     ));
 
-  const query = db
-    .select()
+  const baseQuery = db
+    .select({
+      id: almoxarifadoEmprestimosTable.id,
+      solicitacaoItemId: almoxarifadoEmprestimosTable.solicitacaoItemId,
+      dataPrazoDevolucao: almoxarifadoEmprestimosTable.dataPrazoDevolucao,
+      dataRetirada: almoxarifadoEmprestimosTable.dataRetirada,
+      dataDevolucao: almoxarifadoEmprestimosTable.dataDevolucao,
+      status: almoxarifadoEmprestimosTable.status,
+      registradoPorId: almoxarifadoEmprestimosTable.registradoPorId,
+      observacao: almoxarifadoEmprestimosTable.observacao,
+      notificacaoAtrasoEm: almoxarifadoEmprestimosTable.notificacaoAtrasoEm,
+      criadoEm: almoxarifadoEmprestimosTable.criadoEm,
+      atualizadoEm: almoxarifadoEmprestimosTable.atualizadoEm,
+      itemNome: almoxarifadoItensTable.nome,
+      solicitanteNome: usuariosTable.nome,
+      solicitanteId: almoxarifadoSolicitacoesTable.solicitanteId,
+      solicitacaoId: almoxarifadoSolicitacoesTable.id,
+    })
     .from(almoxarifadoEmprestimosTable)
+    .innerJoin(
+      almoxarifadoSolicitacaoItensTable,
+      eq(almoxarifadoSolicitacaoItensTable.id, almoxarifadoEmprestimosTable.solicitacaoItemId),
+    )
+    .innerJoin(
+      almoxarifadoItensTable,
+      eq(almoxarifadoItensTable.id, almoxarifadoSolicitacaoItensTable.itemId),
+    )
+    .innerJoin(
+      almoxarifadoSolicitacoesTable,
+      eq(almoxarifadoSolicitacoesTable.id, almoxarifadoSolicitacaoItensTable.solicitacaoId),
+    )
+    .innerJoin(
+      usuariosTable,
+      eq(usuariosTable.id, almoxarifadoSolicitacoesTable.solicitanteId),
+    )
     .orderBy(almoxarifadoEmprestimosTable.dataPrazoDevolucao);
 
   if (status) {
-    const rows = await db
-      .select()
-      .from(almoxarifadoEmprestimosTable)
-      .where(eq(almoxarifadoEmprestimosTable.status, status as "pendente" | "retirado" | "devolvido" | "extraviado" | "atrasado"))
-      .orderBy(almoxarifadoEmprestimosTable.dataPrazoDevolucao);
+    const rows = await baseQuery.where(
+      eq(almoxarifadoEmprestimosTable.status, status as "pendente" | "retirado" | "devolvido" | "extraviado" | "atrasado"),
+    );
     return res.json(rows);
   }
 
-  const rows = await query;
+  const rows = await baseQuery;
   res.json(rows);
 });
 

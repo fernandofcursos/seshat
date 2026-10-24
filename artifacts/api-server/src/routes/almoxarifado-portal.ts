@@ -79,14 +79,14 @@ router.get("/catalogo", async (_req, res) => {
     .from(almoxarifadoItensTable)
     .innerJoin(almoxarifadoSaldosTable, eq(almoxarifadoSaldosTable.itemId, almoxarifadoItensTable.id))
     .leftJoin(almoxarifadoCategoriasTable, eq(almoxarifadoCategoriasTable.id, almoxarifadoItensTable.categoriaId))
-    .where(eq(almoxarifadoItensTable.ativo, true))
+    .where(and(
+      eq(almoxarifadoItensTable.ativo, true),
+      sql`${almoxarifadoSaldosTable.quantidadeFisica} - ${almoxarifadoSaldosTable.quantidadeReservada} > 0`,
+    ))
     .orderBy(almoxarifadoItensTable.nome);
 
-  // Filter items with quantidadeDisponivel > 0 and group by categoria
-  const available = rows.filter((r) => parseFloat(r.quantidadeDisponivel ?? "0") > 0);
-
-  const grouped: Record<string, { categoriaId: string | null; categoriaNome: string | null; itens: typeof available }> = {};
-  for (const item of available) {
+  const grouped: Record<string, { categoriaId: string | null; categoriaNome: string | null; itens: typeof rows }> = {};
+  for (const item of rows) {
     const key = item.categoriaId ?? "__sem_categoria__";
     if (!grouped[key]) {
       grouped[key] = { categoriaId: item.categoriaId, categoriaNome: item.categoriaNome, itens: [] };
