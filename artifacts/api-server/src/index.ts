@@ -57,6 +57,8 @@ import leituraQrRouter from "./routes/leitura-qr.js";
 import almoxarifadoCatalogoRouter from "./routes/almoxarifado-catalogo.js";
 import almoxarifadoEstoqueRouter from "./routes/almoxarifado-estoque.js";
 import almoxarifadoSolicitacoesRouter from "./routes/almoxarifado-solicitacoes.js";
+import almoxarifadoEmprestimosRouter from "./routes/almoxarifado-emprestimos.js";
+import almoxarifadoPortalRouter from "./routes/almoxarifado-portal.js";
 
 // Criar aplicação com middlewares configurados
 const app = createApp();
@@ -175,6 +177,8 @@ app.use("/api/leitura-qr", leituraQrRouter);
 app.use("/api/almoxarifado", almoxarifadoCatalogoRouter);
 app.use("/api/almoxarifado", almoxarifadoEstoqueRouter);
 app.use("/api/almoxarifado", almoxarifadoSolicitacoesRouter);
+app.use("/api/almoxarifado", almoxarifadoEmprestimosRouter);
+app.use("/api/portal-almoxarifado", almoxarifadoPortalRouter);
 
 // Handler de erro global — nunca vazar stack trace em produção
 // ISO 27001 A.8.3 — proteção contra erros que revelam detalhes internos
