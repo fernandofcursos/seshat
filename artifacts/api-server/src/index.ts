@@ -54,6 +54,7 @@ import salaRecursosRouter from "./routes/sala-recursos.js";
 import iaRouter from "./routes/ia.js";
 import adminEscolasRouter from "./routes/admin-escolas.js";
 import leituraQrRouter from "./routes/leitura-qr.js";
+import almoxarifadoCatalogoRouter from "./routes/almoxarifado-catalogo.js";
 
 // Criar aplicação com middlewares configurados
 const app = createApp();
@@ -168,6 +169,8 @@ app.use("/api/ia", iaRouter);
 app.use("/api/admin/escolas", adminEscolasRouter);
 // Leitura interna de QR Code (portaria/coordenação)
 app.use("/api/leitura-qr", leituraQrRouter);
+// Módulo Almoxarifado — catálogo (categorias, fornecedores, itens)
+app.use("/api/almoxarifado", almoxarifadoCatalogoRouter);
 
 // Handler de erro global — nunca vazar stack trace em produção
 // ISO 27001 A.8.3 — proteção contra erros que revelam detalhes internos
