@@ -104,15 +104,24 @@ router.put("/solicitacoes/:id/submeter", requirePermissao("almoxarifado:solicita
 
 router.put("/solicitacoes/:id/cancelar", requirePermissao("almoxarifado:solicitar"), async (req, res) => {
   const manage = await isManage(req.usuarioId!);
-  const [sol] = await db.select().from(almoxarifadoSolicitacoesTable)
-    .where(eq(almoxarifadoSolicitacoesTable.id, pid(req.params.id)));
-  if (!sol) return res.status(404).json({ error: "Solicitação não encontrada." });
-  if (!manage && sol.solicitanteId !== req.usuarioId) return res.status(403).json({ error: "Acesso negado." });
-  if (!["rascunho","submetida","aprovada"].includes(sol.status)) {
+  const solId = pid(req.params.id);
+
+  // Pre-check existence and access before entering transaction
+  const [solCheck] = await db.select().from(almoxarifadoSolicitacoesTable)
+    .where(eq(almoxarifadoSolicitacoesTable.id, solId));
+  if (!solCheck) return res.status(404).json({ error: "Solicitação não encontrada." });
+  if (!manage && solCheck.solicitanteId !== req.usuarioId) return res.status(403).json({ error: "Acesso negado." });
+  if (!["rascunho","submetida","aprovada"].includes(solCheck.status)) {
     return res.status(422).json({ error: "Solicitação não pode ser cancelada neste status." });
   }
 
   await db.transaction(async (tx) => {
+    // Re-read and lock inside transaction to prevent double-cancel race
+    const [sol] = await tx.select().from(almoxarifadoSolicitacoesTable)
+      .where(eq(almoxarifadoSolicitacoesTable.id, solId))
+      .for("update");
+    if (!sol || !["rascunho","submetida","aprovada"].includes(sol.status)) return;
+
     // Liberar reservas se existirem
     if (sol.status === "aprovada") {
       const reservas = await tx.select().from(almoxarifadoReservasTable)
@@ -152,58 +161,68 @@ router.put("/solicitacoes/:id/aprovar", requirePermissao("almoxarifado:manage"),
   if (!sol) return res.status(404).json({ error: "Solicitação não encontrada." });
   if (sol.status !== "submetida") return res.status(422).json({ error: "Apenas solicitações submetidas podem ser aprovadas." });
 
-  await db.transaction(async (tx) => {
-    // Atualizar quantidades aprovadas e criar reservas
-    for (const aprovItem of data.itens) {
-      if (aprovItem.quantidadeAprovada === 0) continue;
+  // Deduplicate itens by itemId (last entry wins) to prevent double-reservation
+  const itensMap = new Map<string, typeof data.itens[0]>();
+  for (const it of data.itens) itensMap.set(it.itemId, it);
+  const itensUnicos = Array.from(itensMap.values());
 
-      // SELECT FOR UPDATE no saldo
-      const [saldo] = await tx.select().from(almoxarifadoSaldosTable)
-        .where(eq(almoxarifadoSaldosTable.itemId, aprovItem.itemId))
-        .for("update");
-      if (!saldo) throw Object.assign(new Error(`Saldo não encontrado para item ${aprovItem.itemId}`), { status: 404 });
+  try {
+    await db.transaction(async (tx) => {
+      // Atualizar quantidades aprovadas e criar reservas
+      for (const aprovItem of itensUnicos) {
+        if (aprovItem.quantidadeAprovada === 0) continue;
 
-      const disponivel = Number(saldo.quantidadeFisica) - Number(saldo.quantidadeReservada);
-      if (aprovItem.quantidadeAprovada > disponivel) {
-        throw Object.assign(new Error(`Quantidade insuficiente disponível para o item.`), { status: 422 });
+        // SELECT FOR UPDATE no saldo
+        const [saldo] = await tx.select().from(almoxarifadoSaldosTable)
+          .where(eq(almoxarifadoSaldosTable.itemId, aprovItem.itemId))
+          .for("update");
+        if (!saldo) throw Object.assign(new Error(`Saldo não encontrado para item ${aprovItem.itemId}`), { status: 404 });
+
+        const disponivel = Number(saldo.quantidadeFisica) - Number(saldo.quantidadeReservada);
+        if (aprovItem.quantidadeAprovada > disponivel) {
+          throw Object.assign(new Error(`Quantidade insuficiente disponível para o item.`), { status: 422 });
+        }
+
+        // Atualizar quantidade_aprovada no item da solicitação
+        await tx.update(almoxarifadoSolicitacaoItensTable)
+          .set({ quantidadeAprovada: String(aprovItem.quantidadeAprovada) })
+          .where(and(
+            eq(almoxarifadoSolicitacaoItensTable.solicitacaoId, sol.id),
+            eq(almoxarifadoSolicitacaoItensTable.itemId, aprovItem.itemId),
+          ));
+
+        // Criar/atualizar reserva
+        await tx.insert(almoxarifadoReservasTable).values({
+          solicitacaoId: sol.id,
+          itemId: aprovItem.itemId,
+          quantidade: String(aprovItem.quantidadeAprovada),
+        }).onConflictDoUpdate({
+          target: [almoxarifadoReservasTable.solicitacaoId, almoxarifadoReservasTable.itemId],
+          set: { quantidade: String(aprovItem.quantidadeAprovada) },
+        });
+
+        // Incrementar quantidade_reservada no saldo
+        await tx.update(almoxarifadoSaldosTable)
+          .set({
+            quantidadeReservada: sql`quantidade_reservada + ${aprovItem.quantidadeAprovada}`,
+            atualizadoEm: new Date(),
+          })
+          .where(eq(almoxarifadoSaldosTable.itemId, aprovItem.itemId));
       }
 
-      // Atualizar quantidade_aprovada no item da solicitação
-      await tx.update(almoxarifadoSolicitacaoItensTable)
-        .set({ quantidadeAprovada: String(aprovItem.quantidadeAprovada) })
-        .where(and(
-          eq(almoxarifadoSolicitacaoItensTable.solicitacaoId, sol.id),
-          eq(almoxarifadoSolicitacaoItensTable.itemId, aprovItem.itemId),
-        ));
-
-      // Criar/atualizar reserva
-      await tx.insert(almoxarifadoReservasTable).values({
-        solicitacaoId: sol.id,
-        itemId: aprovItem.itemId,
-        quantidade: String(aprovItem.quantidadeAprovada),
-      }).onConflictDoUpdate({
-        target: [almoxarifadoReservasTable.solicitacaoId, almoxarifadoReservasTable.itemId],
-        set: { quantidade: String(aprovItem.quantidadeAprovada) },
-      });
-
-      // Incrementar quantidade_reservada no saldo
-      await tx.update(almoxarifadoSaldosTable)
+      await tx.update(almoxarifadoSolicitacoesTable)
         .set({
-          quantidadeReservada: sql`quantidade_reservada + ${aprovItem.quantidadeAprovada}`,
+          status: "aprovada",
+          aprovadoPorId: req.usuarioId,
+          aprovadoEm: new Date(),
           atualizadoEm: new Date(),
         })
-        .where(eq(almoxarifadoSaldosTable.itemId, aprovItem.itemId));
-    }
-
-    await tx.update(almoxarifadoSolicitacoesTable)
-      .set({
-        status: "aprovada",
-        aprovadoPorId: req.usuarioId,
-        aprovadoEm: new Date(),
-        atualizadoEm: new Date(),
-      })
-      .where(eq(almoxarifadoSolicitacoesTable.id, sol.id));
-  });
+        .where(eq(almoxarifadoSolicitacoesTable.id, sol.id));
+    });
+  } catch (err: any) {
+    const status = err?.status ?? 500;
+    return res.status(status).json({ error: err.message });
+  }
 
   res.json({ ok: true });
 });
@@ -275,14 +294,12 @@ router.put("/solicitacoes/:id/entregar", requirePermissao("almoxarifado:manage")
         registradoPorId: req.usuarioId!,
       });
 
-      // Atualizar saldo: diminuir física e reservada
-      await tx.update(almoxarifadoSaldosTable)
-        .set({
-          quantidadeFisica: sql`quantidade_fisica - ${entrega.quantidadeEntregue}`,
-          quantidadeReservada: sql`quantidade_reservada - ${entrega.quantidadeEntregue}`,
-          atualizadoEm: new Date(),
-        })
-        .where(eq(almoxarifadoSaldosTable.itemId, solItem.itemId));
+      // Read reserva before deleting — need its full quantidade to correctly decrement reservada
+      const [reserva] = await tx.select().from(almoxarifadoReservasTable)
+        .where(and(
+          eq(almoxarifadoReservasTable.solicitacaoId, sol.id),
+          eq(almoxarifadoReservasTable.itemId, solItem.itemId),
+        ));
 
       // Remover reserva
       await tx.delete(almoxarifadoReservasTable)
@@ -290,6 +307,16 @@ router.put("/solicitacoes/:id/entregar", requirePermissao("almoxarifado:manage")
           eq(almoxarifadoReservasTable.solicitacaoId, sol.id),
           eq(almoxarifadoReservasTable.itemId, solItem.itemId),
         ));
+
+      // Atualizar saldo: física -= entregue, reservada -= quantidade total da reserva
+      const reservaQtd = reserva ? Number(reserva.quantidade) : entrega.quantidadeEntregue;
+      await tx.update(almoxarifadoSaldosTable)
+        .set({
+          quantidadeFisica: sql`quantidade_fisica - ${entrega.quantidadeEntregue}`,
+          quantidadeReservada: sql`quantidade_reservada - ${reservaQtd}`,
+          atualizadoEm: new Date(),
+        })
+        .where(eq(almoxarifadoSaldosTable.itemId, solItem.itemId));
 
       // Para itens emprestáveis, criar empréstimo
       const [item] = await tx.select().from(almoxarifadoItensTable)
