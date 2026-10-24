@@ -28,7 +28,7 @@ router.get("/me", async (req, res) => {
     ))
     .orderBy(sql`${almoxarifadoSolicitacoesTable.criadoEm} DESC`);
 
-  if (solicitacoes.length === 0) return res.json([]);
+  if (solicitacoes.length === 0) return res.json({ solicitacoes: [] });
 
   const solicitacaoIds = solicitacoes.map((s) => s.id);
 
@@ -38,6 +38,19 @@ router.get("/me", async (req, res) => {
     .where(inArray(almoxarifadoSolicitacaoItensTable.solicitacaoId, solicitacaoIds));
 
   const itemIds = itens.map((i) => i.id);
+
+  // Build solicitacaoItemId→itemNome map for enriching empréstimos
+  const uniqueItemIds = [...new Set(itens.map((i) => i.itemId).filter(Boolean) as string[])];
+  const itemRows = uniqueItemIds.length > 0
+    ? await db.select({ id: almoxarifadoItensTable.id, nome: almoxarifadoItensTable.nome })
+        .from(almoxarifadoItensTable)
+        .where(inArray(almoxarifadoItensTable.id, uniqueItemIds))
+    : [];
+  const itemByItemId: Record<string, string> = Object.fromEntries(itemRows.map((r) => [r.id, r.nome]));
+  // Map solicitacaoItemId → itemNome
+  const itemNomeMap: Record<string, string> = Object.fromEntries(
+    itens.map((i) => [i.id, itemByItemId[i.itemId] ?? ""])
+  );
 
   const emprestimos = itemIds.length > 0
     ? await db
@@ -52,12 +65,20 @@ router.get("/me", async (req, res) => {
       ...sol,
       itens: solItens.map((item) => ({
         ...item,
-        emprestimos: emprestimos.filter((e) => e.solicitacaoItemId === item.id),
+        itemNome: itemNomeMap[item.id],
+        emprestimos: emprestimos
+          .filter((e) => e.solicitacaoItemId === item.id)
+          .map((e) => ({
+            ...e,
+            itemNome: itemNomeMap[e.solicitacaoItemId] ?? null,
+            quantidade: Number(item.quantidadeSolicitada),
+            devolvido: e.status === "devolvido",
+          })),
       })),
     };
   });
 
-  res.json(result);
+  res.json({ solicitacoes: result });
 });
 
 // GET /catalogo — itens disponíveis agrupados por categoria
@@ -94,7 +115,7 @@ router.get("/catalogo", async (_req, res) => {
     grouped[key].itens.push(item);
   }
 
-  res.json(Object.values(grouped));
+  res.json({ categorias: Object.values(grouped) });
 });
 
 export default router;

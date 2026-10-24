@@ -134,18 +134,22 @@ export function SolicitacoesTab() {
     onError: () => toast({ title: "Erro ao registrar entrega.", variant: "destructive" }),
   });
 
-  const openAprovar = (sol: Solicitacao) => {
+  const openAprovar = async (sol: Solicitacao) => {
+    // List endpoint has no itens — fetch detail to get them
+    const detalhe = await customFetch<Solicitacao>(`/api/almoxarifado/solicitacoes/${sol.id}`);
     const defaults: Record<string, number> = {};
-    (sol.itens ?? []).forEach((item) => { defaults[item.id] = item.quantidade; });
+    (detalhe.itens ?? []).forEach((item) => { defaults[item.id] = item.quantidade; });
     setItensAprovados(defaults);
-    setModalAprovar(sol);
+    setModalAprovar(detalhe);
   };
 
-  const openEntregar = (sol: Solicitacao) => {
+  const openEntregar = async (sol: Solicitacao) => {
+    // List endpoint has no itens — fetch detail to get them
+    const detalhe = await customFetch<Solicitacao>(`/api/almoxarifado/solicitacoes/${sol.id}`);
     const defaults: Record<string, number> = {};
-    (sol.itens ?? []).forEach((item) => { defaults[item.id] = item.quantidadeAprovada ?? item.quantidade; });
+    (detalhe.itens ?? []).forEach((item) => { defaults[item.id] = item.quantidadeAprovada ?? item.quantidade; });
     setItensEntregues(defaults);
-    setModalEntregar(sol);
+    setModalEntregar(detalhe);
   };
 
   const SolCard = ({ sol, actions }: { sol: Solicitacao; actions: React.ReactNode }) => (
