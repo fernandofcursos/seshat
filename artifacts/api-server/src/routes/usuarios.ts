@@ -1,5 +1,5 @@
 import { Router, Request, Response } from "express";
-import { db, usuariosTable, rolesTable, usuariosRolesTable, permissoesTable, rolesPermissoesTable, estudantesTable, estudanteEmailsTable, responsaveisEstudantesTable, eq, isNull, and, ne, inArray, ilike, or } from "@workspace/db";
+import { db, usuariosTable, rolesTable, usuariosRolesTable, permissoesTable, rolesPermissoesTable, estudantesTable, estudanteEmailsTable, responsaveisEstudantesTable, eq, isNull, isNotNull, and, ne, inArray, ilike, or } from "@workspace/db";
 import { usuarioDisciplinasTable, disciplinaOfertasTable, disciplinasTable, cursosTable, turnosTable, coordenadorCursosTable, fotosTable } from "@workspace/db/schema";
 import { z } from "zod";
 import { createHash, randomBytes, createCipheriv, createDecipheriv } from "crypto";
@@ -101,10 +101,17 @@ router.get("/responsaveis", requirePermissao("usuarios:manage"), async (req: Req
 
     const ids = paiIds.map((r) => r.usuarioId);
 
+    const permissoesChamadorResp = await buscarPermissoes(req.usuarioId!);
+    const isSuperAdminResp = permissoesChamadorResp.includes("admin-escolas:manage");
+    const escolaFilterResp = isSuperAdminResp
+      ? undefined
+      : req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : null;
+    if (escolaFilterResp === null) return res.status(403).json({ error: "Usuário sem escola vinculada." });
+
     const rows = await db
       .select({ id: usuariosTable.id, nome: usuariosTable.nome, codigoAcesso: usuariosTable.codigoAcesso, emailEncrypted: usuariosTable.emailEncrypted })
       .from(usuariosTable)
-      .where(and(inArray(usuariosTable.id, ids), isNull(usuariosTable.deletadoEm)));
+      .where(and(inArray(usuariosTable.id, ids), isNull(usuariosTable.deletadoEm), escolaFilterResp));
 
     const resultado = rows
       .map((u) => ({ id: u.id, nome: u.nome, codigoAcesso: u.codigoAcesso, email: decryptEmail(String(u.emailEncrypted), secret) }))
@@ -123,8 +130,13 @@ router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: R
     const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
     const permissoesChamador = await buscarPermissoes(req.usuarioId!);
     const isSuperAdmin = permissoesChamador.includes("admin-escolas:manage");
+
+    if (!isSuperAdmin && !req.escolaId) {
+      return res.status(403).json({ error: "Usuário sem escola vinculada. Contate o administrador." });
+    }
+
     const whereClause = isSuperAdmin
-      ? isNull(usuariosTable.deletadoEm)
+      ? and(isNull(usuariosTable.deletadoEm), isNotNull(usuariosTable.escolaId))
       : and(isNull(usuariosTable.deletadoEm), eq(usuariosTable.escolaId, req.escolaId!));
     const usuarios = await db
       .select()
@@ -207,7 +219,11 @@ router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: R
 router.get("/:id", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
     const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
-    const [u] = await db.select().from(usuariosTable).where(eq(usuariosTable.id, String(req.params.id)));
+    const permissoesId = await buscarPermissoes(req.usuarioId!);
+    const isSuperAdminId = permissoesId.includes("admin-escolas:manage");
+    const tenantFilterId = isSuperAdminId ? undefined : req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : null;
+    if (tenantFilterId === null) return res.status(403).json({ error: "Usuário sem escola vinculada." });
+    const [u] = await db.select().from(usuariosTable).where(and(eq(usuariosTable.id, String(req.params.id)), tenantFilterId));
     if (!u || u.deletadoEm) return res.status(404).json({ error: "Usuário não encontrado" });
 
     const roles = await db
@@ -456,10 +472,15 @@ router.put("/:id", requirePermissao("usuarios:manage"), async (req: Request, res
       setFields.emailHash      = novoHash;
     }
 
+    const permissoesPut = await buscarPermissoes(req.usuarioId!);
+    const isSuperAdminPut = permissoesPut.includes("admin-escolas:manage");
+    const tenantFilterPut = isSuperAdminPut ? undefined : req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : null;
+    if (tenantFilterPut === null) return res.status(403).json({ error: "Usuário sem escola vinculada." });
+
     const [u] = await db
       .update(usuariosTable)
       .set(setFields)
-      .where(eq(usuariosTable.id, usuarioId))
+      .where(and(eq(usuariosTable.id, usuarioId), tenantFilterPut))
       .returning();
     if (!u) return res.status(404).json({ error: "Usuário não encontrado" });
 
@@ -628,10 +649,14 @@ router.delete("/:id", requirePermissao("usuarios:manage"), async (req: Request, 
     if (String(req.params.id) === req.usuarioId) {
       return res.status(400).json({ error: "Não é possível excluir o próprio usuário" });
     }
+    const permissoesDel = await buscarPermissoes(req.usuarioId!);
+    const isSuperAdminDel = permissoesDel.includes("admin-escolas:manage");
+    const tenantFilterDel = isSuperAdminDel ? undefined : req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : null;
+    if (tenantFilterDel === null) return res.status(403).json({ error: "Usuário sem escola vinculada." });
     const [u] = await db
       .update(usuariosTable)
       .set({ deletadoEm: new Date() })
-      .where(eq(usuariosTable.id, String(req.params.id)))
+      .where(and(eq(usuariosTable.id, String(req.params.id)), tenantFilterDel))
       .returning();
     if (!u) return res.status(404).json({ error: "Usuário não encontrado" });
     await registrarAuditoria({
