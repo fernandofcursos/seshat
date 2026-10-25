@@ -76,7 +76,6 @@ const createUsuarioSchema = z.object({
   disciplinaOfertaIds: z.array(z.string().uuid()).optional().default([]),
   cursoIds: z.array(z.string().uuid()).optional().default([]),
   responsavelIds: z.array(z.string().uuid()).optional().default([]),
-  escolaId: z.string().uuid().optional(),
 });
 
 // GET /api/usuarios/responsaveis?q= — lista usuários com role pai_responsavel (para vincular ao estudante)
@@ -252,7 +251,7 @@ router.get("/:id", requirePermissao("usuarios:manage"), async (req: Request, res
 // POST /api/usuarios — criar usuário com senha temporária
 router.post("/", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
-    const { email, nome, dataNascimento, roleIds, disciplinaOfertaIds, cursoIds, responsavelIds, escolaId } = createUsuarioSchema.parse(req.body);
+    const { email, nome, dataNascimento, roleIds, disciplinaOfertaIds, cursoIds, responsavelIds } = createUsuarioSchema.parse(req.body);
     const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
 
     const erroRegra = await validarRegrasRoles(roleIds, dataNascimento);
@@ -272,7 +271,7 @@ router.post("/", requirePermissao("usuarios:manage"), async (req: Request, res: 
       codigoAcesso,
       senhaHash,
       primeiroAcesso: true,
-      ...(escolaId ? { escolaId } : {}),
+      ...(req.escolaId ? { escolaId: req.escolaId } : {}),
     }).returning();
 
     // Vincular roles
