@@ -3027,6 +3027,36 @@ export function useListRoles<TData = Awaited<ReturnType<typeof listRoles>>, TErr
 
 
 
+// ── Roles disponíveis para atribuição (usuarios:manage) ──────────────────────
+
+export const getListRolesDisponiveisUrl = () => `/api/roles/disponiveis`;
+
+export const listRolesDisponiveis = async (options?: RequestInit): Promise<Role[]> =>
+  customFetch<Role[]>(getListRolesDisponiveisUrl(), { ...options, method: "GET" });
+
+export const getListRolesDisponiveisQueryKey = () => [getListRolesDisponiveisUrl()] as const;
+
+export const getListRolesDisponiveisQueryOptions = <TData = Awaited<ReturnType<typeof listRolesDisponiveis>>, TError = ErrorType<unknown>>(
+  options?: { query?: UseQueryOptions<Awaited<ReturnType<typeof listRolesDisponiveis>>, TError, TData>; request?: SecondParameter<typeof customFetch> },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getListRolesDisponiveisQueryKey();
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listRolesDisponiveis>>> = ({ signal }) =>
+    listRolesDisponiveis({ signal, ...requestOptions });
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<Awaited<ReturnType<typeof listRolesDisponiveis>>, TError, TData> & { queryKey: QueryKey };
+};
+
+export function useListRolesDisponiveis<TData = Awaited<ReturnType<typeof listRolesDisponiveis>>, TError = ErrorType<unknown>>(
+  options?: { query?: UseQueryOptions<Awaited<ReturnType<typeof listRolesDisponiveis>>, TError, TData>; request?: SecondParameter<typeof customFetch> },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListRolesDisponiveisQueryOptions(options);
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  query.queryKey = queryOptions.queryKey;
+  return query;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
 export const getCreateRoleUrl = () => {
 
 

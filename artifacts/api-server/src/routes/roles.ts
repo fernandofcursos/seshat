@@ -2,8 +2,10 @@ import { Router, Request, Response } from "express";
 import { db, rolesTable, permissoesTable, rolesPermissoesTable, usuariosRolesTable, eq, and } from "@workspace/db";
 import { z } from "zod";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao } from "../lib/permissions.js";
+import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
+
+const ROLES_PRIVILEGIADOS = ["super_admin", "administrador_escola"];
 
 const router = Router();
 router.use(requireAuth);
@@ -12,6 +14,33 @@ const insertRoleSchema = z.object({
   nome: z.string().min(2).max(50),
   descricao: z.string().optional(),
   ativo: z.boolean().optional().default(true),
+});
+
+// GET /api/roles/disponiveis — roles que podem ser atribuídos a usuários (usuarios:manage)
+// Exclui roles privilegiados (super_admin, administrador_escola, e roles com admin-escolas:manage)
+router.get("/disponiveis", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
+  try {
+    const [permAdminEscolas] = await db
+      .select({ id: permissoesTable.id })
+      .from(permissoesTable)
+      .where(and(eq(permissoesTable.recurso, "admin-escolas"), eq(permissoesTable.acao, "manage")));
+
+    const rolesPrivilegiadosIds = permAdminEscolas
+      ? (await db
+          .select({ roleId: rolesPermissoesTable.roleId })
+          .from(rolesPermissoesTable)
+          .where(eq(rolesPermissoesTable.permissaoId, permAdminEscolas.id))
+        ).map((r) => r.roleId)
+      : [];
+
+    const todos = await db.select({ id: rolesTable.id, nome: rolesTable.nome }).from(rolesTable).orderBy(rolesTable.nome);
+    const filtrados = todos.filter(
+      (r) => !ROLES_PRIVILEGIADOS.includes(r.nome) && !rolesPrivilegiadosIds.includes(r.id),
+    );
+    res.json(filtrados);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao listar roles disponíveis" });
+  }
 });
 
 // GET /api/roles/permissoes — DEVE vir ANTES de /:id para não ser interceptado
@@ -34,7 +63,11 @@ router.get("/permissoes", requirePermissao("roles:manage"), async (req: Request,
 // GET /api/roles — listar roles com suas permissões (como chaves "recurso:acao")
 router.get("/", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
   try {
-    const roles = await db.select().from(rolesTable).orderBy(rolesTable.nome);
+    const permissoesChamador = await buscarPermissoes(req.usuarioId!);
+    const isSuperAdmin = permissoesChamador.includes("admin-escolas:manage");
+
+    const todos = await db.select().from(rolesTable).orderBy(rolesTable.nome);
+    const roles = isSuperAdmin ? todos : todos.filter((r) => !ROLES_PRIVILEGIADOS.includes(r.nome));
 
     const rolesComPermissoes = await Promise.all(
       roles.map(async (role) => {

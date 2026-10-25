@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import {
   useListUsuarios, useCreateUsuario, useUpdateUsuario, useDeleteUsuario,
-  useUploadFotoUsuario, useListDisciplinas, useListRoles, useSetUsuarioRoles,
+  useUploadFotoUsuario, useListDisciplinas, useListRoles, useListRolesDisponiveis, useSetUsuarioRoles,
   useResetarSenhaUsuario, getListUsuariosQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -992,7 +992,7 @@ function NovoUsuarioModal({
 export default function UsuariosPage() {
   const [showNovoModal, setShowNovoModal] = useState(false);
   const { data: usuarios, isLoading, isError } = useListUsuarios();
-  const { data: roles } = useListRoles();
+  const { data: roles } = useListRolesDisponiveis();
   const { data: disciplinas } = useListDisciplinas();
   const del = useDeleteUsuario();
   const queryClient = useQueryClient();
@@ -1005,7 +1005,10 @@ export default function UsuariosPage() {
     });
   };
 
-  const allRoles: RoleSummary[] = (roles ?? []).map((r) => ({ id: r.id, nome: r.nome }));
+  const ROLES_PRIVILEGIADOS = ["super_admin", "administrador_escola"];
+  const allRoles: RoleSummary[] = (roles ?? [])
+    .filter((r) => !ROLES_PRIVILEGIADOS.includes(r.nome))
+    .map((r) => ({ id: r.id, nome: r.nome }));
   const allDisciplinas: EnrichedDisc[] = (disciplinas ?? []) as unknown as EnrichedDisc[];
 
   return (
