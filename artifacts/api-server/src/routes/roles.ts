@@ -111,8 +111,8 @@ router.get("/:id", requirePermissao("roles:manage"), async (req: Request, res: R
   }
 });
 
-// POST /api/roles — criar role
-router.post("/", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
+// POST /api/roles — criar role (somente super admin)
+router.post("/", requirePermissao("roles:manage"), requirePermissao("admin-escolas:manage"), async (req: Request, res: Response) => {
   try {
     const data = insertRoleSchema.parse(req.body);
     const [role] = await db.insert(rolesTable).values(data).returning();
@@ -128,8 +128,8 @@ router.post("/", requirePermissao("roles:manage"), async (req: Request, res: Res
   }
 });
 
-// PUT /api/roles/:id — atualizar role
-router.put("/:id", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
+// PUT /api/roles/:id — atualizar role (somente super admin)
+router.put("/:id", requirePermissao("roles:manage"), requirePermissao("admin-escolas:manage"), async (req: Request, res: Response) => {
   try {
     const data = insertRoleSchema.parse(req.body);
     const [role] = await db
@@ -157,8 +157,8 @@ router.put("/:id", requirePermissao("roles:manage"), async (req: Request, res: R
   }
 });
 
-// PUT /api/roles/:id/permissoes — substituir permissões do role por chaves "recurso:acao"
-router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
+// PUT /api/roles/:id/permissoes — substituir permissões do role (somente super admin)
+router.put("/:id/permissoes", requirePermissao("roles:manage"), requirePermissao("admin-escolas:manage"), async (req: Request, res: Response) => {
   try {
     const { permissoes: chaves } = z.object({
       permissoes: z.array(z.string()),
@@ -194,8 +194,8 @@ router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Requ
   }
 });
 
-// DELETE /api/roles/:id — excluir role (rejeita se tem usuários)
-router.delete("/:id", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
+// DELETE /api/roles/:id — excluir role (somente super admin; rejeita se tem usuários)
+router.delete("/:id", requirePermissao("roles:manage"), requirePermissao("admin-escolas:manage"), async (req: Request, res: Response) => {
   try {
     const usuariosVinculados = await db
       .select({ id: usuariosRolesTable.usuarioId })

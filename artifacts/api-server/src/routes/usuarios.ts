@@ -5,7 +5,7 @@ import { z } from "zod";
 import { createHash, randomBytes, createCipheriv, createDecipheriv } from "crypto";
 import bcrypt from "bcryptjs";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao } from "../lib/permissions.js";
+import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { enviarEmailBoasVindas } from "../lib/mailer.js";
 import { criptografarFoto, descriptografarFoto, verificarIntegridade } from "../lib/crypto.js";
@@ -121,10 +121,15 @@ router.get("/responsaveis", requirePermissao("usuarios:manage"), async (req: Req
 router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
     const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
+    const permissoesChamador = await buscarPermissoes(req.usuarioId!);
+    const isSuperAdmin = permissoesChamador.includes("admin-escolas:manage");
+    const whereClause = isSuperAdmin
+      ? isNull(usuariosTable.deletadoEm)
+      : and(isNull(usuariosTable.deletadoEm), eq(usuariosTable.escolaId, req.escolaId!));
     const usuarios = await db
       .select()
       .from(usuariosTable)
-      .where(isNull(usuariosTable.deletadoEm))
+      .where(whereClause)
       .orderBy(usuariosTable.criadoEm);
 
     const usuariosComRoles = await Promise.all(

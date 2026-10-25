@@ -69,7 +69,7 @@ export function AppSidebar() {
   const canManageGeral = canManageCursos || canManageTurnos || canManageTurmas;
   const canImport = hasAny("import:execute");
   const canManageUsuarios = hasAny("usuarios:manage");
-  const canManageRoles = hasAny("roles:manage");
+  const canManageRoles = hasAny("roles:manage") && isSuperAdmin;
   // Estudante e pai/responsável nunca veem o carômetro administrativo
   const canViewCarometro = hasAny("carometro:view") && !isEstudante && !isPaiResponsavel;
   const canViewEstudantes = hasAny("estudantes:view", "estudantes:manage");
