@@ -10,7 +10,7 @@ import { Users, Building, Clock, Camera, BookOpen, AlertTriangle, CheckCircle2, 
 import { LgpdBanner } from "@/components/lgpd-banner";
 import { AvisosWidget } from "@/components/avisos-widget";
 import { CardapioWidget } from "@/components/cardapio-widget";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth, useHasPermission } from "@/contexts/auth";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -1072,10 +1072,24 @@ function DashboardAdmin() {
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
   const isSuperAdmin = useHasPermission("admin-escolas:manage");
+  const isAdmin = useHasPermission("usuarios:manage") || useHasPermission("roles:manage");
   const roles = user?.roles ?? [];
   const isEstudante = roles.includes("estudante");
   const isPaiResponsavel = roles.includes("pai_responsavel");
+
+  // Perfis de portal sem admin/super-admin: redirecionar ao portal correto
+  const portalHome = roles.includes("professor") ? "/portal-professor"
+    : roles.includes("coordenador") ? "/portal-coordenador"
+    : roles.includes("equipe_gestora") ? "/portal-gestora"
+    : roles.includes("secretaria") ? "/portal-secretaria"
+    : null;
+
+  if (!isSuperAdmin && !isAdmin && portalHome) {
+    setLocation(portalHome);
+    return null;
+  }
 
   if (isSuperAdmin) return <DashboardSuperAdmin />;
   if (isEstudante) return <DashboardEstudante user={user} />;
