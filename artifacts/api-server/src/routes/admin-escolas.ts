@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { createHash, randomBytes, createCipheriv } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
@@ -8,13 +8,7 @@ import { db, escolasTable, rolesTable, usuariosTable, usuariosRolesTable, eq } f
 import { withSuperAdmin, withTenant } from "../middleware/tenant.js";
 import { cifrarChavePrivada } from "../lib/token.js";
 import { enviarEmailBoasVindas } from "../lib/mailer.js";
-
-function encryptEmail(email: string, secret: string): string {
-  const key = createHash("sha256").update(secret).digest();
-  const iv = randomBytes(16);
-  const c = createCipheriv("aes-256-cbc", key, iv);
-  return iv.toString("hex") + ":" + Buffer.concat([c.update(email, "utf8"), c.final()]).toString("hex");
-}
+import { criptografarEmail } from "../lib/crypto.js";
 
 const router = Router();
 router.use(requireAuth, requirePermissao("admin-escolas:manage"));
@@ -147,7 +141,6 @@ router.post("/:id/admin", async (req, res) => {
 
   const { email, nome } = parsed.data;
   const escolaId = req.params.id;
-  const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
 
   // Verificar que a escola existe
   const escolaRows = await withSuperAdmin((tx) =>
@@ -193,7 +186,7 @@ router.post("/:id/admin", async (req, res) => {
     const criados = await withSuperAdmin((tx) =>
       tx.insert(usuariosTable).values({
         nome: nome ?? null,
-        emailEncrypted: encryptEmail(email, secret),
+        emailEncrypted: criptografarEmail(email),
         emailHash,
         codigoAcesso,
         senhaHash,

@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { ZodError, z } from "zod";
-import { createHash, randomBytes, createCipheriv } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import {
   db, matriculasTable, turmasTable, cursosTable,
@@ -14,19 +14,13 @@ import { requirePermissao } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { enviarEmailBoasVindas } from "../lib/mailer.js";
 import { emitirCarteirasParaMatricula } from "./carteiras.js";
+import { criptografarEmail } from "../lib/crypto.js";
 
 const router = Router();
 router.use(requireAuth);
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function encryptEmail(email: string, secret: string): string {
-  const key = createHash("sha256").update(secret).digest();
-  const iv  = randomBytes(16);
-  const cipher = createCipheriv("aes-256-cbc", key, iv);
-  const enc = Buffer.concat([cipher.update(email, "utf8"), cipher.final()]);
-  return iv.toString("hex") + ":" + enc.toString("hex");
-}
 
 function emailHash(email: string): string {
   return createHash("sha256").update(email.toLowerCase()).digest("hex");
@@ -261,7 +255,6 @@ router.get("/", requirePermissao("estudantes:manage"), async (_req: Request, res
 router.post("/", requirePermissao("estudantes:manage"), async (req: Request, res: Response) => {
   try {
     const body = enturmarSchema.parse(req.body);
-    const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
 
     // ── Verificar turma alvo ──────────────────────────────────────────────────
     const [turmaAlvo] = await db
@@ -300,7 +293,7 @@ router.post("/", requirePermissao("estudantes:manage"), async (req: Request, res
 
         const [novoUsuario] = await db.insert(usuariosTable).values({
           nome: body.nome ?? null,
-          emailEncrypted: encryptEmail(body.email, secret),
+          emailEncrypted: criptografarEmail(body.email),
           emailHash: hash,
           codigoAcesso,
           senhaHash,

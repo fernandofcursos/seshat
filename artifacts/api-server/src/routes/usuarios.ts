@@ -2,36 +2,17 @@ import { Router, Request, Response } from "express";
 import { db, usuariosTable, rolesTable, usuariosRolesTable, permissoesTable, rolesPermissoesTable, estudantesTable, estudanteEmailsTable, responsaveisEstudantesTable, eq, isNull, isNotNull, and, ne, inArray, ilike, or } from "@workspace/db";
 import { usuarioDisciplinasTable, disciplinaOfertasTable, disciplinasTable, cursosTable, turnosTable, coordenadorCursosTable, fotosTable } from "@workspace/db/schema";
 import { z } from "zod";
-import { createHash, randomBytes, createCipheriv, createDecipheriv } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { enviarEmailBoasVindas } from "../lib/mailer.js";
-import { criptografarFoto, descriptografarFoto, verificarIntegridade } from "../lib/crypto.js";
+import { criptografarFoto, descriptografarFoto, verificarIntegridade, criptografarEmail, descriptografarEmail as descriptografarEmailLib } from "../lib/crypto.js";
 
 const router = Router();
 router.use(requireAuth);
 
-function encryptEmail(email: string, secret: string): string {
-  const key = createHash("sha256").update(secret).digest();
-  const iv = randomBytes(16);
-  const cipher = createCipheriv("aes-256-cbc", key, iv);
-  const encrypted = Buffer.concat([cipher.update(email, "utf8"), cipher.final()]);
-  return iv.toString("hex") + ":" + encrypted.toString("hex");
-}
-
-function decryptEmail(encrypted: string, secret: string): string {
-  try {
-    const key = createHash("sha256").update(secret).digest();
-    const [ivHex, encHex] = encrypted.split(":");
-    if (!ivHex || !encHex) return "";
-    const decipher = createDecipheriv("aes-256-cbc", key, Buffer.from(ivHex, "hex"));
-    return Buffer.concat([decipher.update(Buffer.from(encHex, "hex")), decipher.final()]).toString("utf8");
-  } catch {
-    return "";
-  }
-}
 
 function calcularIdade(dataNascimento: string): number {
   const hoje = new Date();
@@ -82,7 +63,6 @@ const createUsuarioSchema = z.object({
 router.get("/responsaveis", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
     const q = String(req.query.q ?? "").trim();
-    const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
 
     // Busca IDs dos usuários que têm role pai_responsavel
     const [rolePai] = await db
@@ -114,7 +94,7 @@ router.get("/responsaveis", requirePermissao("usuarios:manage"), async (req: Req
       .where(and(inArray(usuariosTable.id, ids), isNull(usuariosTable.deletadoEm), escolaFilterResp));
 
     const resultado = rows
-      .map((u) => ({ id: u.id, nome: u.nome, codigoAcesso: u.codigoAcesso, email: decryptEmail(String(u.emailEncrypted), secret) }))
+      .map((u) => ({ id: u.id, nome: u.nome, codigoAcesso: u.codigoAcesso, email: descriptografarEmailLib(String(u.emailEncrypted)) }))
       .filter((u) => !q || u.nome?.toLowerCase().includes(q.toLowerCase()) || u.codigoAcesso.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()))
       .sort((a, b) => (a.nome ?? "").localeCompare(b.nome ?? ""));
 
@@ -127,7 +107,6 @@ router.get("/responsaveis", requirePermissao("usuarios:manage"), async (req: Req
 // GET /api/usuarios — listar usuários ativos com seus roles
 router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
-    const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
     const permissoesChamador = await buscarPermissoes(req.usuarioId!);
     const isSuperAdmin = permissoesChamador.includes("admin-escolas:manage");
 
@@ -195,7 +174,7 @@ router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: R
           id:              u.id,
           nome:            u.nome,
           dataNascimento:  u.dataNascimento ?? null,
-          email:           decryptEmail(u.emailEncrypted, secret),
+          email:           descriptografarEmailLib(u.emailEncrypted),
           codigoAcesso:    u.codigoAcesso,
           primeiroAcesso:  u.primeiroAcesso,
           fotoUrl,
@@ -218,7 +197,6 @@ router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: R
 // GET /api/usuarios/:id
 router.get("/:id", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
-    const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
     const permissoesId = await buscarPermissoes(req.usuarioId!);
     const isSuperAdminId = permissoesId.includes("admin-escolas:manage");
     const tenantFilterId = isSuperAdminId ? undefined : req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : null;
@@ -257,7 +235,7 @@ router.get("/:id", requirePermissao("usuarios:manage"), async (req: Request, res
     res.json({
       id: u.id, nome: u.nome,
       dataNascimento: u.dataNascimento ?? null,
-      email: decryptEmail(u.emailEncrypted, secret),
+      email: descriptografarEmailLib(u.emailEncrypted),
       fotoUrl: fotoUrlSingle,
       codigoAcesso: u.codigoAcesso, primeiroAcesso: u.primeiroAcesso,
       bloqueadoAte: u.bloqueadoAte, ultimoLoginEm: u.ultimoLoginEm, criadoEm: u.criadoEm,
@@ -273,7 +251,6 @@ router.get("/:id", requirePermissao("usuarios:manage"), async (req: Request, res
 router.post("/", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
     const { email, nome, dataNascimento, roleIds, disciplinaOfertaIds, cursoIds, responsavelIds } = createUsuarioSchema.parse(req.body);
-    const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
 
     const erroRegra = await validarRegrasRoles(roleIds, dataNascimento);
     if (erroRegra) return res.status(422).json({ error: erroRegra });
@@ -287,7 +264,7 @@ router.post("/", requirePermissao("usuarios:manage"), async (req: Request, res: 
     const [u] = await db.insert(usuariosTable).values({
       nome: nome || null,
       dataNascimento: dataNascimento ?? null,
-      emailEncrypted: encryptEmail(email, secret),
+      emailEncrypted: criptografarEmail(email),
       emailHash: createHash("sha256").update(email.toLowerCase()).digest("hex"),
       codigoAcesso,
       senhaHash,
@@ -445,7 +422,6 @@ router.put("/:id/foto", requirePermissao("usuarios:manage"), async (req: Request
 // PUT /api/usuarios/:id — atualizar dados do usuário
 router.put("/:id", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
-    const secret = process.env.ENCRYPTION_KEY ?? process.env.SESSION_SECRET ?? "";
     const { nome, email, dataNascimento, primeiroAcesso } = z.object({
       nome:           z.string().min(2).optional(),
       email:          z.string().email("E-mail inválido").optional(),
@@ -468,7 +444,7 @@ router.put("/:id", requirePermissao("usuarios:manage"), async (req: Request, res
         .from(usuariosTable)
         .where(and(eq(usuariosTable.emailHash, novoHash), ne(usuariosTable.id, usuarioId)));
       if (conflito) return res.status(409).json({ error: "Este e-mail já está cadastrado para outro usuário." });
-      setFields.emailEncrypted = encryptEmail(emailNormalizado, secret);
+      setFields.emailEncrypted = criptografarEmail(emailNormalizado);
       setFields.emailHash      = novoHash;
     }
 
@@ -505,7 +481,7 @@ router.put("/:id", requirePermissao("usuarios:manage"), async (req: Request, res
       endpoint: "PUT /api/usuarios/:id", metodoHttp: "PUT", statusHttp: 200,
       duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
     });
-    const emailDecryptado = decryptEmail(u.emailEncrypted, secret);
+    const emailDecryptado = descriptografarEmailLib(u.emailEncrypted);
     res.json({ id: u.id, nome: u.nome, email: emailDecryptado, dataNascimento: u.dataNascimento, primeiroAcesso: u.primeiroAcesso });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Dados inválidos";
@@ -614,7 +590,6 @@ router.post("/:id/resetar-senha", requirePermissao("usuarios:manage"), async (re
     const senhaGerada = randomBytes(8).toString("base64url").slice(0, 10);
     const senhaHash = await bcrypt.hash(senhaGerada, 12);
 
-    const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
     const [u] = await db
       .update(usuariosTable)
       .set({ senhaHash, primeiroAcesso: true, atualizadoEm: new Date() })
@@ -623,7 +598,7 @@ router.post("/:id/resetar-senha", requirePermissao("usuarios:manage"), async (re
 
     if (!u) return res.status(404).json({ error: "Usuário não encontrado" });
 
-    const email = decryptEmail(u.emailEncrypted, secret);
+    const email = descriptografarEmailLib(u.emailEncrypted);
 
     await registrarAuditoria({
       tabela: "usuarios", operacao: "UPDATE", registroId: u.id,
