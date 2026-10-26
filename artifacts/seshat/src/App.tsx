@@ -75,6 +75,7 @@ import AlmoxarifadoPage from "@/pages/almoxarifado/index";
 import CatalogoPage from "@/pages/almoxarifado/catalogo";
 import MovimentosPage from "@/pages/almoxarifado/movimentos";
 import PortalAlmoxarifadoPage from "@/pages/portal-almoxarifado/index";
+import MeuPerfilPage from "@/pages/meu-perfil/index";
 
 const queryClient = new QueryClient();
 
@@ -166,6 +167,7 @@ function AppRoutes() {
           <Route path="/almoxarifado/catalogo" component={CatalogoPage} />
           <Route path="/almoxarifado/movimentos" component={MovimentosPage} />
           <Route path="/portal-almoxarifado" component={PortalAlmoxarifadoPage} />
+          <Route path="/meu-perfil" component={MeuPerfilPage} />
           <Route component={NotFound} />
         </Switch>
       </Layout>

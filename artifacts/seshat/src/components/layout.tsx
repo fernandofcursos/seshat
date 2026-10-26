@@ -15,7 +15,7 @@ import {
   ChevronDown, Check, GraduationCap, FileText,
   Wrench, Layers, School, Lock, Shield, ClipboardList, KeyRound,
   PanelLeft, Crown, Building2, Mail, CreditCard, CalendarDays, CalendarRange, Home, Bell, HeartHandshake,
-  BarChart2, QrCode, Package, ArrowLeftRight, ShoppingCart,
+  BarChart2, QrCode, Package, ArrowLeftRight, ShoppingCart, User,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { Acessibilidade } from "@/components/acessibilidade";
@@ -86,59 +86,83 @@ export function AppSidebar() {
   const isActive = (href: string) =>
     href === "/" ? location === "/" : location.startsWith(href);
 
+  // Verifica se o usuário é exclusivamente de portal (não admin)
+  const hasPortalRole = isEstudante || isPaiResponsavel || isProfessor ||
+    (user?.roles ?? []).some(r => ["coordenador", "equipe_gestora", "secretaria"].includes(r));
+  const isPortalOnlyUser = hasPortalRole && !isAdmin && !isSuperAdmin;
+
+  // Itens de serviço compartilhados para portais
+  const portalServiceItems = (opts: {
+    carometro?: boolean;
+    ocorrencias?: boolean;
+    almoxarifado?: boolean;
+    requerimentos?: boolean;
+  }) => [
+    ...(opts.carometro && canViewCarometro ? [nav("Carômetro", "/carometro", Grid)] : []),
+    ...(opts.ocorrencias && canViewOcorrencias ? [nav("Ocorrências", "/ocorrencias", AlertTriangle)] : []),
+    ...(opts.almoxarifado && hasAny("almoxarifado:solicitar") && !hasAny("almoxarifado:manage") ? [nav("Almoxarifado", "/portal-almoxarifado", ShoppingCart)] : []),
+    ...(opts.requerimentos && canCreateRequerimentos ? [nav("Requerimentos", "/requerimentos", FileText)] : []),
+    nav("Privacidade & Segurança", "/lgpd", Shield),
+    nav("Meu Perfil", "/meu-perfil", User),
+  ];
+
   const groups: NavGroup[] = [
-    // Portal do Estudante — role 'estudante' ou admin (para ajuste/teste)
+    // Portal do Estudante
     ...(isEstudante || isAdmin ? [{
       label: "Meu Portal",
       icon: CreditCard,
       color: "#0ea5e9",
       bgColor: "#f0f9ff",
       items: [
-        nav("Meu Perfil", "/portal", GraduationCap),
-        ...(canCreateRequerimentos ? [nav("Requerimentos", "/requerimentos", FileText)] : []),
+        nav("Início", "/portal", GraduationCap),
+        ...portalServiceItems({ requerimentos: true }),
       ],
     }] : []),
-    // Portal do Professor — role 'professor' ou admin (para ajuste/teste)
+    // Portal do Professor
     ...(isProfessor || isAdmin ? [{
       label: "Portal do Professor",
       icon: BookOpen,
       color: "#16a34a",
       bgColor: "#f0fdf4",
       items: [
-        nav("Meu Portal", "/portal-professor", Home),
+        nav("Início", "/portal-professor", Home),
+        ...portalServiceItems({ ocorrencias: true, almoxarifado: true }),
       ],
     }] : []),
-    // Portal da Equipe Gestora — role 'equipe_gestora' ou admin
+    // Portal da Equipe Gestora
     ...((user?.roles ?? []).includes("equipe_gestora") || isAdmin ? [{
       label: "Equipe Gestora",
       icon: Crown,
       color: "#7c3aed",
       bgColor: "#f5f3ff",
       items: [
-        nav("Meu Portal", "/portal-gestora", Home),
+        nav("Início", "/portal-gestora", Home),
+        ...portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
       ],
     }] : []),
-    // Portal da Secretaria — role 'secretaria' ou admin
+    // Portal da Secretaria
     ...((user?.roles ?? []).includes("secretaria") || isAdmin ? [{
       label: "Portal da Secretaria",
       icon: ClipboardList,
       color: "#0891b2",
       bgColor: "#ecfeff",
       items: [
-        nav("Meu Portal", "/portal-secretaria", Home),
+        nav("Início", "/portal-secretaria", Home),
+        ...portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
       ],
     }] : []),
-    // Portal do Coordenador — role 'coordenador' ou admin (para ajuste/teste)
+    // Portal do Coordenador
     ...((user?.roles ?? []).includes("coordenador") || isAdmin ? [{
       label: "Portal do Coordenador",
       icon: ClipboardList,
       color: "#2563eb",
       bgColor: "#eff6ff",
       items: [
-        nav("Meu Portal", "/portal-coordenador", Home),
+        nav("Início", "/portal-coordenador", Home),
+        ...portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
       ],
     }] : []),
-    // Portal do Responsável — role 'pai_responsavel' ou admin (para ajuste/teste)
+    // Portal do Responsável
     ...(isPaiResponsavel || isAdmin ? [{
       label: "Portal do Responsável",
       icon: Users,
@@ -146,11 +170,13 @@ export function AppSidebar() {
       bgColor: "#fffbeb",
       items: [
         nav("Meus Filhos", "/portal-responsavel", GraduationCap),
-        ...(canCreateRequerimentos ? [nav("Requerimentos", "/requerimentos", FileText)] : []),
+        ...portalServiceItems({ requerimentos: true }),
       ],
     }] : []),
-    ...((canViewCarometro || isAdmin) ? [{
-      label: "Carômetro",   // nome da funcionalidade (mantido)
+
+    // ── Grupos administrativos — visíveis apenas para admin/super-admin ────────
+    ...(!isPortalOnlyUser && (canViewCarometro || isAdmin) ? [{
+      label: "Carômetro",
       icon: Grid,
       color: "#6366f1",
       bgColor: "#eef2ff",
@@ -258,7 +284,7 @@ export function AppSidebar() {
         ...(canLeituraQr ? [nav("Leitura de QR Code", "/leitura-qr", QrCode)] : []),
       ],
     }] : []),
-    ...((canViewOcorrencias || canManageTiposOcorrencias) ? [{
+    ...(!isPortalOnlyUser && (canViewOcorrencias || canManageTiposOcorrencias) ? [{
       label: "Ocorrências",
       icon: AlertTriangle,
       color: "#f59e0b",
@@ -296,7 +322,7 @@ export function AppSidebar() {
         nav("Escolas", "/admin/escolas", Building2),
       ],
     }] : []),
-    // Almoxarifado — gerentes
+    // Almoxarifado — gerentes (admin)
     ...(hasAny("almoxarifado:manage") ? [{
       label: "Almoxarifado",
       icon: Package,
@@ -308,8 +334,8 @@ export function AppSidebar() {
         nav("Movimentos", "/almoxarifado/movimentos", ArrowLeftRight),
       ],
     }] : []),
-    // Portal Almoxarifado — solicitantes (não gerentes)
-    ...(hasAny("almoxarifado:solicitar") && !hasAny("almoxarifado:manage") ? [{
+    // Portal Almoxarifado standalone — apenas para usuários sem papel de portal
+    ...(!isPortalOnlyUser && hasAny("almoxarifado:solicitar") && !hasAny("almoxarifado:manage") ? [{
       label: "Portal Almoxarifado",
       icon: ShoppingCart,
       color: "#0891b2",
@@ -318,7 +344,8 @@ export function AppSidebar() {
         nav("Almoxarifado", "/portal-almoxarifado", ShoppingCart),
       ],
     }] : []),
-    {
+    // Privacidade & Segurança — apenas para admin/super-admin (portal users têm dentro do seu portal)
+    ...(!isPortalOnlyUser ? [{
       label: "Privacidade & Segurança",
       icon: Shield,
       color: "#ef4444",
@@ -329,7 +356,7 @@ export function AppSidebar() {
         nav("Log de Auditoria", "/auditoria", ClipboardList),
         nav("ISO 27001 · Controles", "/iso27001", KeyRound),
       ],
-    },
+    }] : []),
   ];
 
   const NavItemEl = ({ item, groupColor }: { item: NavItem; groupColor: string }) => {
