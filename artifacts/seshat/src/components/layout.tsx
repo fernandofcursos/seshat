@@ -91,6 +91,15 @@ export function AppSidebar() {
     (user?.roles ?? []).some(r => ["coordenador", "equipe_gestora", "secretaria"].includes(r));
   const isPortalOnlyUser = hasPortalRole && !isAdmin && !isSuperAdmin;
 
+  // URL de home para cada perfil de portal (o "Início" fixo aponta aqui)
+  const portalHomeUrl = isEstudante ? "/portal"
+    : isPaiResponsavel ? "/portal-responsavel"
+    : isProfessor ? "/portal-professor"
+    : (user?.roles ?? []).includes("coordenador") ? "/portal-coordenador"
+    : (user?.roles ?? []).includes("equipe_gestora") ? "/portal-gestora"
+    : (user?.roles ?? []).includes("secretaria") ? "/portal-secretaria"
+    : "/";
+
   // Itens de serviço compartilhados para portais
   const portalServiceItems = (opts: {
     carometro?: boolean;
@@ -113,10 +122,7 @@ export function AppSidebar() {
       icon: CreditCard,
       color: "#0ea5e9",
       bgColor: "#f0f9ff",
-      items: [
-        nav("Início", "/portal", GraduationCap),
-        ...portalServiceItems({ requerimentos: true }),
-      ],
+      items: portalServiceItems({ requerimentos: true }),
     }] : []),
     // Portal do Professor
     ...(isProfessor || isAdmin ? [{
@@ -124,10 +130,7 @@ export function AppSidebar() {
       icon: BookOpen,
       color: "#16a34a",
       bgColor: "#f0fdf4",
-      items: [
-        nav("Início", "/portal-professor", Home),
-        ...portalServiceItems({ ocorrencias: true, almoxarifado: true }),
-      ],
+      items: portalServiceItems({ ocorrencias: true, almoxarifado: true }),
     }] : []),
     // Portal da Equipe Gestora
     ...((user?.roles ?? []).includes("equipe_gestora") || isAdmin ? [{
@@ -135,10 +138,7 @@ export function AppSidebar() {
       icon: Crown,
       color: "#7c3aed",
       bgColor: "#f5f3ff",
-      items: [
-        nav("Início", "/portal-gestora", Home),
-        ...portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
-      ],
+      items: portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
     }] : []),
     // Portal da Secretaria
     ...((user?.roles ?? []).includes("secretaria") || isAdmin ? [{
@@ -146,10 +146,7 @@ export function AppSidebar() {
       icon: ClipboardList,
       color: "#0891b2",
       bgColor: "#ecfeff",
-      items: [
-        nav("Início", "/portal-secretaria", Home),
-        ...portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
-      ],
+      items: portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
     }] : []),
     // Portal do Coordenador
     ...((user?.roles ?? []).includes("coordenador") || isAdmin ? [{
@@ -157,10 +154,7 @@ export function AppSidebar() {
       icon: ClipboardList,
       color: "#2563eb",
       bgColor: "#eff6ff",
-      items: [
-        nav("Início", "/portal-coordenador", Home),
-        ...portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
-      ],
+      items: portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
     }] : []),
     // Portal do Responsável
     ...(isPaiResponsavel || isAdmin ? [{
@@ -416,23 +410,24 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
       <SidebarContent className="px-3 py-4 flex flex-col h-full">
-        {/* Início — disponível para todos os perfis */}
-        <Link href="/">
-          <div className={cn(
-            "flex items-center gap-2.5 px-3 py-2 rounded-md mb-2 text-sm font-medium transition-colors cursor-pointer",
-            location === "/"
-              ? "bg-primary/10 text-primary"
-              : "text-foreground/80 hover:bg-muted/60",
-          )}>
-            <div className={cn(
-              "p-1.5 rounded-lg",
-              location === "/" ? "bg-primary/15" : "bg-muted",
-            )}>
-              <Home className="w-4 h-4" style={{ color: location === "/" ? "hsl(var(--primary))" : undefined }} />
-            </div>
-            <span className="group-data-[collapsible=icon]:hidden">Início</span>
-          </div>
-        </Link>
+        {/* Início — aponta ao dashboard admin (não-portal) ou ao portal home */}
+        {(() => {
+          const href = isPortalOnlyUser ? portalHomeUrl : "/";
+          const active = isPortalOnlyUser ? location.startsWith(href) : location === "/";
+          return (
+            <Link href={href}>
+              <div className={cn(
+                "flex items-center gap-2.5 px-3 py-2 rounded-md mb-2 text-sm font-medium transition-colors cursor-pointer",
+                active ? "bg-primary/10 text-primary" : "text-foreground/80 hover:bg-muted/60",
+              )}>
+                <div className={cn("p-1.5 rounded-lg", active ? "bg-primary/15" : "bg-muted")}>
+                  <Home className="w-4 h-4" style={{ color: active ? "hsl(var(--primary))" : undefined }} />
+                </div>
+                <span className="group-data-[collapsible=icon]:hidden">Início</span>
+              </div>
+            </Link>
+          );
+        })()}
 
         <div className="flex-1 overflow-y-auto">
           <Accordion
