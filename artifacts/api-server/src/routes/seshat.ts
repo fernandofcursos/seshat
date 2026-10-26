@@ -9,6 +9,7 @@ import {
   turnosTable,
   eq,
   isNull,
+  isNotNull,
   and,
   or,
   ilike,
@@ -62,10 +63,14 @@ function decryptEmail(encrypted: string, secret: string): string {
   }
 }
 
-async function getUsuariosPorRoles(nomes: string[]): Promise<UsuarioCardAPI[]> {
+async function getUsuariosPorRoles(nomes: string[], escolaId?: string | null): Promise<UsuarioCardAPI[]> {
   const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
 
-  // 1. Buscar usuários com as roles informadas
+  // 1. Buscar usuários com as roles informadas, isolados pela escola do solicitante
+  const whereClause = escolaId
+    ? and(inArray(rolesTable.nome, nomes), eq(usuariosTable.escolaId, escolaId))
+    : inArray(rolesTable.nome, nomes);
+
   const usuariosRows = await db
     .select({
       id:               usuariosTable.id,
@@ -80,7 +85,7 @@ async function getUsuariosPorRoles(nomes: string[]): Promise<UsuarioCardAPI[]> {
     .from(usuariosTable)
     .innerJoin(usuariosRolesTable, eq(usuariosRolesTable.usuarioId, usuariosTable.id))
     .innerJoin(rolesTable, eq(rolesTable.id, usuariosRolesTable.roleId))
-    .where(inArray(rolesTable.nome, nomes));
+    .where(whereClause);
 
   // Consolidar por usuário
   const usuarioMap = new Map<string, {
@@ -171,54 +176,54 @@ async function getUsuariosPorRoles(nomes: string[]): Promise<UsuarioCardAPI[]> {
 // ─── Novos endpoints ──────────────────────────────────────────────────────────
 
 // GET /api/carometro/equipe-gestora
-router.get("/equipe-gestora", requirePermissao("carometro:view"), async (_req: Request, res: Response) => {
+router.get("/equipe-gestora", requirePermissao("carometro:view"), async (req: Request, res: Response) => {
   try {
-    res.json(await getUsuariosPorRoles(["equipe_gestora"]));
+    res.json(await getUsuariosPorRoles(["equipe_gestora"], req.escolaId));
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao carregar equipe gestora" });
   }
 });
 
 // GET /api/carometro/administracao
-router.get("/administracao", requirePermissao("carometro:view"), async (_req: Request, res: Response) => {
+router.get("/administracao", requirePermissao("carometro:view"), async (req: Request, res: Response) => {
   try {
-    res.json(await getUsuariosPorRoles(["secretaria", "administracao"]));
+    res.json(await getUsuariosPorRoles(["secretaria", "administracao"], req.escolaId));
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao carregar administração" });
   }
 });
 
 // GET /api/carometro/equipe-pedagogica
-router.get("/equipe-pedagogica", requirePermissao("carometro:view"), async (_req: Request, res: Response) => {
+router.get("/equipe-pedagogica", requirePermissao("carometro:view"), async (req: Request, res: Response) => {
   try {
-    res.json(await getUsuariosPorRoles(["coordenador", "soe", "aee", "supervisao_pedagogica"]));
+    res.json(await getUsuariosPorRoles(["coordenador", "soe", "aee", "supervisao_pedagogica"], req.escolaId));
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao carregar equipe pedagógica" });
   }
 });
 
 // GET /api/carometro/corpo-docente
-router.get("/corpo-docente", requirePermissao("carometro:view"), async (_req: Request, res: Response) => {
+router.get("/corpo-docente", requirePermissao("carometro:view"), async (req: Request, res: Response) => {
   try {
-    res.json(await getUsuariosPorRoles(["professor", "educador"]));
+    res.json(await getUsuariosPorRoles(["professor", "educador"], req.escolaId));
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao carregar corpo docente" });
   }
 });
 
 // GET /api/carometro/apoio-operacional
-router.get("/apoio-operacional", requirePermissao("carometro:view"), async (_req: Request, res: Response) => {
+router.get("/apoio-operacional", requirePermissao("carometro:view"), async (req: Request, res: Response) => {
   try {
-    res.json(await getUsuariosPorRoles(["inspetor", "limpeza", "portaria", "merendeira", "seguranca"]));
+    res.json(await getUsuariosPorRoles(["inspetor", "limpeza", "portaria", "merendeira", "seguranca"], req.escolaId));
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao carregar apoio operacional" });
   }
 });
 
 // GET /api/carometro/usuarios — pai_responsavel e estudante
-router.get("/usuarios", requirePermissao("carometro:view"), async (_req: Request, res: Response) => {
+router.get("/usuarios", requirePermissao("carometro:view"), async (req: Request, res: Response) => {
   try {
-    res.json(await getUsuariosPorRoles(["pai_responsavel", "estudante"]));
+    res.json(await getUsuariosPorRoles(["pai_responsavel", "estudante"], req.escolaId));
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao carregar usuários" });
   }
@@ -233,6 +238,9 @@ router.get("/", requirePermissao("carometro:view"), async (req: Request, res: Re
     const { turmaId, cursoId, turnoId, busca } = req.query;
 
     const condicoes = [isNull(estudantesTable.deletadoEm)];
+    // Isolamento multi-tenant: filtra pela escola do usuário logado.
+    // Super-admin (req.escolaId === null) vê todos; demais veem apenas sua escola.
+    if (req.escolaId) condicoes.push(eq(turmasTable.escolaId, req.escolaId));
     if (turmaId) condicoes.push(eq(estudantesTable.turmaId, turmaId as string));
     if (cursoId) condicoes.push(eq(turmasTable.cursoId, cursoId as string));
     if (turnoId) condicoes.push(eq(turmaTurnosTable.turnoId, turnoId as string));
