@@ -259,7 +259,7 @@ export function AppSidebar() {
         ...(canManageUsuarios ? [nav("Diagnóstico de E-mail", "/mailer-diagnostico", Mail)] : []),
       ],
     }] : []),
-    ...(canManageGeral ? [{
+    ...(!isPortalOnlyUser && canManageGeral ? [{
       label: "Modulação",
       icon: Layers,
       color: "#0ea5e9",
@@ -273,7 +273,7 @@ export function AppSidebar() {
         ...(canManageCalendario ? [nav("Calendário Escolar", "/calendario", CalendarRange)] : []),
       ],
     }] : []),
-    ...(canManageEstudantes ? [{
+    ...(!isPortalOnlyUser && canManageEstudantes ? [{
       label: "Enturmação",
       icon: School,
       color: "#10b981",
