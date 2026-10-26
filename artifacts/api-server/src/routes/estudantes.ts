@@ -1,34 +1,19 @@
 import { Router, Request, Response } from "express";
 import { z } from "zod";
-import { createHash, randomBytes, createCipheriv, createDecipheriv } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import { db, estudantesTable, estudanteEmailsTable, usuariosTable, turmasTable, cursosTable, turnosTable, matriculasTable, responsaveisEstudantesTable, eq, isNull, and, inArray, ilike, or, ne } from "@workspace/db";
 import { fotosTable } from "@workspace/db/schema";
 import {
   criptografarFoto,
   descriptografarFoto,
   verificarIntegridade,
+  criptografarEmail,
+  descriptografarEmail as descriptografarEmailLib,
 } from "../lib/crypto.js";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 
-function decryptEmail(encrypted: string, secret: string): string {
-  try {
-    const key = createHash("sha256").update(secret).digest();
-    const [ivHex, encHex] = encrypted.split(":");
-    if (!ivHex || !encHex) return "";
-    const decipher = createDecipheriv("aes-256-cbc", key, Buffer.from(ivHex, "hex"));
-    return Buffer.concat([decipher.update(Buffer.from(encHex, "hex")), decipher.final()]).toString("utf8");
-  } catch { return ""; }
-}
-
-function encryptEmail(email: string, secret: string): string {
-  const key = createHash("sha256").update(secret).digest();
-  const iv = randomBytes(16);
-  const cipher = createCipheriv("aes-256-cbc", key, iv);
-  const encrypted = Buffer.concat([cipher.update(email, "utf8"), cipher.final()]);
-  return iv.toString("hex") + ":" + encrypted.toString("hex");
-}
 
 const router = Router();
 router.use(requireAuth);
@@ -138,7 +123,6 @@ router.get("/", requirePermissao("estudantes:view"), async (req: Request, res: R
 // GET /api/estudantes/:id
 router.get("/:id", requirePermissao("estudantes:view"), async (req: Request, res: Response) => {
   try {
-    const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
     const [e] = await db
       .select({
         id: estudantesTable.id, nome: estudantesTable.nome, registro: estudantesTable.registro,
@@ -175,7 +159,7 @@ router.get("/:id", requirePermissao("estudantes:view"), async (req: Request, res
     // (fonte canônica, criptografada, com constraint UNIQUE)
     let emails: { email: string; tipo: string }[];
     if (e.usuarioId && e.emailEncrypted) {
-      const emailDecryptado = decryptEmail(e.emailEncrypted, secret);
+      const emailDecryptado = descriptografarEmailLib(e.emailEncrypted);
       emails = [
         { email: emailDecryptado, tipo: "proprio" },
         ...emailsDB.filter((em) => em.tipo === "responsavel"),
@@ -193,7 +177,7 @@ router.get("/:id", requirePermissao("estudantes:view"), async (req: Request, res
 
     const responsaveis = responsaveisRows.map((r) => ({
       id: r.id, nome: r.nome, codigoAcesso: r.codigoAcesso,
-      email: decryptEmail(r.emailEncrypted, secret),
+      email: descriptografarEmailLib(r.emailEncrypted),
     }));
 
     res.json({
@@ -361,7 +345,6 @@ router.post("/:id/foto", requirePermissao("estudantes:manage"), async (req: Requ
 // PUT /api/estudantes/:id — atualizar dados
 router.put("/:id", requirePermissao("estudantes:manage"), async (req: Request, res: Response) => {
   try {
-    const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
     const bodySchema = insertEstudanteSchema.partial().extend({
       responsavelIds: z.array(z.string().uuid()).optional(),
     });
@@ -392,7 +375,7 @@ router.put("/:id", requirePermissao("estudantes:manage"), async (req: Request, r
           if (outro && outro.id !== estudante.usuarioId)
             return res.status(409).json({ error: "Este e-mail já está cadastrado para outro usuário." });
           await db.update(usuariosTable).set({
-            emailEncrypted: encryptEmail(emailNorm, secret),
+            emailEncrypted: criptografarEmail(emailNorm),
             emailHash: novoHash,
             atualizadoEm: new Date(),
           }).where(eq(usuariosTable.id, estudante.usuarioId));
@@ -455,7 +438,7 @@ router.put("/:id", requirePermissao("estudantes:manage"), async (req: Request, r
       emails: emailsSalvos,
       responsaveis: responsaveisSalvos.map((r) => ({
         id: r.id, nome: r.nome, codigoAcesso: r.codigoAcesso,
-        email: decryptEmail(r.emailEncrypted, secret),
+        email: descriptografarEmailLib(r.emailEncrypted),
       })),
     });
   } catch (err) {

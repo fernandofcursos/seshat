@@ -1,10 +1,14 @@
 import { Router } from "express";
 import { z } from "zod";
+import { createHash, randomBytes } from "crypto";
+import bcrypt from "bcryptjs";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
-import { db, escolasTable, eq } from "@workspace/db";
-import { withSuperAdmin } from "../middleware/tenant.js";
+import { db, escolasTable, rolesTable, usuariosTable, usuariosRolesTable, eq } from "@workspace/db";
+import { withSuperAdmin, withTenant } from "../middleware/tenant.js";
 import { cifrarChavePrivada } from "../lib/token.js";
+import { enviarEmailBoasVindas } from "../lib/mailer.js";
+import { criptografarEmail } from "../lib/crypto.js";
 
 const router = Router();
 router.use(requireAuth, requirePermissao("admin-escolas:manage"));
@@ -12,12 +16,12 @@ router.use(requireAuth, requirePermissao("admin-escolas:manage"));
 const escolaSchema = z.object({
   nome: z.string().min(2).max(300),
   sigla: z.string().min(1).max(20),
-  inep: z.string().length(8).optional(),
-  cnpj: z.string().length(14).optional(),
-  cidade: z.string().max(100).optional(),
-  uf: z.string().length(2).optional(),
-  email: z.string().email().optional(),
-  telefone: z.string().max(20).optional(),
+  inep: z.string().length(8).optional().or(z.literal("")).transform((v) => v || undefined),
+  cnpj: z.string().length(14).optional().or(z.literal("")).transform((v) => v || undefined),
+  cidade: z.string().max(100).optional().or(z.literal("")).transform((v) => v || undefined),
+  uf: z.string().length(2).optional().or(z.literal("")).transform((v) => v || undefined),
+  email: z.string().email().optional().or(z.literal("")).transform((v) => v || undefined),
+  telefone: z.string().max(20).optional().or(z.literal("")).transform((v) => v || undefined),
   plano: z.enum(["basico", "pro", "enterprise"]).optional(),
   config: z.record(z.unknown()).optional(),
 });
@@ -125,6 +129,92 @@ router.post("/:id/gerar-chave", async (req, res) => {
   }).where(eq(escolasTable.id, req.params.id));
 
   return res.json({ escolaId: req.params.id, publicKey: pubRaw, algoritmo: "Ed25519" });
+});
+
+// POST /api/admin/escolas/:id/admin — cria (ou vincula) o primeiro usuário administrador_escola
+router.post("/:id/admin", async (req, res) => {
+  const parsed = z.object({
+    email: z.string().email(),
+    nome: z.string().min(1).optional(),
+  }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Dados inválidos", issues: parsed.error.issues });
+
+  const { email, nome } = parsed.data;
+  const escolaId = req.params.id;
+
+  // Verificar que a escola existe
+  const escolaRows = await withSuperAdmin((tx) =>
+    tx.select({ id: escolasTable.id, nome: escolasTable.nome })
+      .from(escolasTable)
+      .where(eq(escolasTable.id, escolaId))
+  ) as { id: string; nome: string }[];
+  if (!escolaRows[0]) return res.status(404).json({ error: "Escola não encontrada." });
+  const escolaEncontrada = escolaRows[0];
+
+  // Buscar o role administrador_escola
+  const roleRows = await withSuperAdmin((tx) =>
+    tx.select({ id: rolesTable.id })
+      .from(rolesTable)
+      .where(eq(rolesTable.nome, "administrador_escola"))
+  ) as { id: string }[];
+  if (!roleRows[0]) return res.status(500).json({ error: "Role 'administrador_escola' não encontrado. Execute a migration migrate-admin-escola.sql." });
+  const roleAdmin = roleRows[0];
+
+  const emailHash = createHash("sha256").update(email.toLowerCase()).digest("hex");
+
+  // Verificar se já existe usuário com esse email (super admin bypass — sem RLS)
+  const existentes = await withSuperAdmin((tx) =>
+    tx.select({ id: usuariosTable.id })
+      .from(usuariosTable)
+      .where(eq(usuariosTable.emailHash, emailHash))
+  ) as { id: string }[];
+
+  let usuarioId: string;
+  let senhaGerada: string | null = null;
+  let codigoAcesso: string | null = null;
+
+  if (existentes.length > 0) {
+    // Usuário já existe — apenas garante o role
+    usuarioId = existentes[0].id;
+  } else {
+    // Criar novo usuário vinculado à escola
+    const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    codigoAcesso = Array.from({ length: 8 }, () => charset[Math.floor(Math.random() * charset.length)]).join("");
+    senhaGerada = randomBytes(8).toString("base64url").slice(0, 10);
+    const senhaHash = await bcrypt.hash(senhaGerada, 12);
+
+    const criados = await withSuperAdmin((tx) =>
+      tx.insert(usuariosTable).values({
+        nome: nome ?? null,
+        emailEncrypted: criptografarEmail(email),
+        emailHash,
+        codigoAcesso,
+        senhaHash,
+        primeiroAcesso: true,
+        escolaId,
+      }).returning({ id: usuariosTable.id })
+    ) as { id: string }[];
+    usuarioId = criados[0].id;
+  }
+
+  // Vincular role administrador_escola (idempotente)
+  await withSuperAdmin((tx) =>
+    tx.insert(usuariosRolesTable)
+      .values({ usuarioId, roleId: roleAdmin.id, concedidoPor: req.usuarioId })
+      .onConflictDoNothing()
+  );
+
+  // Enviar boas-vindas se conta foi criada agora
+  if (senhaGerada && codigoAcesso) {
+    enviarEmailBoasVindas(email, codigoAcesso, senhaGerada, nome).catch(() => {});
+  }
+
+  return res.status(existentes.length > 0 ? 200 : 201).json({
+    usuarioId,
+    criado: existentes.length === 0,
+    escola: { id: escolaEncontrada.id, nome: escolaEncontrada.nome },
+    ...(senhaGerada ? { senhaGerada, codigoAcesso } : {}),
+  });
 });
 
 export default router;

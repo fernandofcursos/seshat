@@ -39,3 +39,5 @@ export * from "./ia";
 export * from "./eeaa";
 export * from "./soe";
 export * from "./sala-recursos";
+
+export * from "./almoxarifado";

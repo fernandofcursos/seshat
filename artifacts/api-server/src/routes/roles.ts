@@ -2,8 +2,10 @@ import { Router, Request, Response } from "express";
 import { db, rolesTable, permissoesTable, rolesPermissoesTable, usuariosRolesTable, eq, and } from "@workspace/db";
 import { z } from "zod";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao } from "../lib/permissions.js";
+import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
+
+const ROLES_PRIVILEGIADOS = ["super_admin", "administrador_escola"];
 
 const router = Router();
 router.use(requireAuth);
@@ -12,6 +14,33 @@ const insertRoleSchema = z.object({
   nome: z.string().min(2).max(50),
   descricao: z.string().optional(),
   ativo: z.boolean().optional().default(true),
+});
+
+// GET /api/roles/disponiveis — roles que podem ser atribuídos a usuários (usuarios:manage)
+// Exclui roles privilegiados (super_admin, administrador_escola, e roles com admin-escolas:manage)
+router.get("/disponiveis", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
+  try {
+    const [permAdminEscolas] = await db
+      .select({ id: permissoesTable.id })
+      .from(permissoesTable)
+      .where(and(eq(permissoesTable.recurso, "admin-escolas"), eq(permissoesTable.acao, "manage")));
+
+    const rolesPrivilegiadosIds = permAdminEscolas
+      ? (await db
+          .select({ roleId: rolesPermissoesTable.roleId })
+          .from(rolesPermissoesTable)
+          .where(eq(rolesPermissoesTable.permissaoId, permAdminEscolas.id))
+        ).map((r) => r.roleId)
+      : [];
+
+    const todos = await db.select({ id: rolesTable.id, nome: rolesTable.nome }).from(rolesTable).orderBy(rolesTable.nome);
+    const filtrados = todos.filter(
+      (r) => !ROLES_PRIVILEGIADOS.includes(r.nome) && !rolesPrivilegiadosIds.includes(r.id),
+    );
+    res.json(filtrados);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao listar roles disponíveis" });
+  }
 });
 
 // GET /api/roles/permissoes — DEVE vir ANTES de /:id para não ser interceptado
@@ -34,7 +63,11 @@ router.get("/permissoes", requirePermissao("roles:manage"), async (req: Request,
 // GET /api/roles — listar roles com suas permissões (como chaves "recurso:acao")
 router.get("/", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
   try {
-    const roles = await db.select().from(rolesTable).orderBy(rolesTable.nome);
+    const permissoesChamador = await buscarPermissoes(req.usuarioId!);
+    const isSuperAdmin = permissoesChamador.includes("admin-escolas:manage");
+
+    const todos = await db.select().from(rolesTable).orderBy(rolesTable.nome);
+    const roles = isSuperAdmin ? todos : todos.filter((r) => !ROLES_PRIVILEGIADOS.includes(r.nome));
 
     const rolesComPermissoes = await Promise.all(
       roles.map(async (role) => {
@@ -78,8 +111,8 @@ router.get("/:id", requirePermissao("roles:manage"), async (req: Request, res: R
   }
 });
 
-// POST /api/roles — criar role
-router.post("/", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
+// POST /api/roles — criar role (somente super admin)
+router.post("/", requirePermissao("roles:manage"), requirePermissao("admin-escolas:manage"), async (req: Request, res: Response) => {
   try {
     const data = insertRoleSchema.parse(req.body);
     const [role] = await db.insert(rolesTable).values(data).returning();
@@ -95,8 +128,8 @@ router.post("/", requirePermissao("roles:manage"), async (req: Request, res: Res
   }
 });
 
-// PUT /api/roles/:id — atualizar role
-router.put("/:id", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
+// PUT /api/roles/:id — atualizar role (somente super admin)
+router.put("/:id", requirePermissao("roles:manage"), requirePermissao("admin-escolas:manage"), async (req: Request, res: Response) => {
   try {
     const data = insertRoleSchema.parse(req.body);
     const [role] = await db
@@ -124,8 +157,8 @@ router.put("/:id", requirePermissao("roles:manage"), async (req: Request, res: R
   }
 });
 
-// PUT /api/roles/:id/permissoes — substituir permissões do role por chaves "recurso:acao"
-router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
+// PUT /api/roles/:id/permissoes — substituir permissões do role (somente super admin)
+router.put("/:id/permissoes", requirePermissao("roles:manage"), requirePermissao("admin-escolas:manage"), async (req: Request, res: Response) => {
   try {
     const { permissoes: chaves } = z.object({
       permissoes: z.array(z.string()),
@@ -161,8 +194,8 @@ router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Requ
   }
 });
 
-// DELETE /api/roles/:id — excluir role (rejeita se tem usuários)
-router.delete("/:id", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
+// DELETE /api/roles/:id — excluir role (somente super admin; rejeita se tem usuários)
+router.delete("/:id", requirePermissao("roles:manage"), requirePermissao("admin-escolas:manage"), async (req: Request, res: Response) => {
   try {
     const usuariosVinculados = await db
       .select({ id: usuariosRolesTable.usuarioId })

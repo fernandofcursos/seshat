@@ -53,7 +53,13 @@ import soeRouter from "./routes/soe.js";
 import salaRecursosRouter from "./routes/sala-recursos.js";
 import iaRouter from "./routes/ia.js";
 import adminEscolasRouter from "./routes/admin-escolas.js";
+import adminDashboardRouter from "./routes/admin-dashboard.js";
 import leituraQrRouter from "./routes/leitura-qr.js";
+import almoxarifadoCatalogoRouter from "./routes/almoxarifado-catalogo.js";
+import almoxarifadoEstoqueRouter from "./routes/almoxarifado-estoque.js";
+import almoxarifadoSolicitacoesRouter from "./routes/almoxarifado-solicitacoes.js";
+import almoxarifadoEmprestimosRouter from "./routes/almoxarifado-emprestimos.js";
+import almoxarifadoPortalRouter from "./routes/almoxarifado-portal.js";
 
 // Criar aplicação com middlewares configurados
 const app = createApp();
@@ -164,10 +170,17 @@ app.use("/api/soe", soeRouter);
 app.use("/api/sala-recursos", salaRecursosRouter);
 // Módulo IA / RAG — assistente pedagógico e busca semântica
 app.use("/api/ia", iaRouter);
-// Super-admin: gestão de escolas
+// Super-admin: gestão de escolas e dashboard
 app.use("/api/admin/escolas", adminEscolasRouter);
+app.use("/api/admin/dashboard", adminDashboardRouter);
 // Leitura interna de QR Code (portaria/coordenação)
 app.use("/api/leitura-qr", leituraQrRouter);
+// Módulo Almoxarifado — catálogo (categorias, fornecedores, itens)
+app.use("/api/almoxarifado", almoxarifadoCatalogoRouter);
+app.use("/api/almoxarifado", almoxarifadoEstoqueRouter);
+app.use("/api/almoxarifado", almoxarifadoSolicitacoesRouter);
+app.use("/api/almoxarifado", almoxarifadoEmprestimosRouter);
+app.use("/api/portal-almoxarifado", almoxarifadoPortalRouter);
 
 // Handler de erro global — nunca vazar stack trace em produção
 // ISO 27001 A.8.3 — proteção contra erros que revelam detalhes internos

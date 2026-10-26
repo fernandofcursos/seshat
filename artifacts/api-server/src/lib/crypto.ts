@@ -10,6 +10,22 @@ export function getChaveEncriptacao(): Buffer {
   return createHash("sha256").update(raw).digest();
 }
 
+// Chave de e-mail: usa ENCRYPTION_KEY se disponível, senão SESSION_SECRET como fallback
+// (compatibilidade com registros antigos criados antes de ENCRYPTION_KEY existir)
+function getChaveEmail(): Buffer {
+  const raw = process.env.ENCRYPTION_KEY ?? process.env.SESSION_SECRET ?? "default-dev-secret-change-in-production";
+  if (/^[0-9a-fA-F]{64}$/.test(raw)) return Buffer.from(raw, "hex");
+  return createHash("sha256").update(raw).digest();
+}
+
+export function criptografarEmail(plaintext: string): string {
+  const key = getChaveEmail();
+  const iv = randomBytes(16);
+  const cipher = createCipheriv("aes-256-cbc", key, iv);
+  const enc = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+  return iv.toString("hex") + ":" + enc.toString("hex");
+}
+
 // Tipo para resultado de criptografia de foto
 export type FotoCriptografada = {
   // Buffer com dados criptografados (bytea no banco)
@@ -89,15 +105,29 @@ export function descriptografarFoto(
   return dadosBrutos;
 }
 
-// Descriptografar e-mail armazenado como "ivHex:encryptedHex" em bytea
-// Formato gerado pelo seed-admin.ts: iv.toString("hex") + ":" + encrypted.toString("hex")
+// Descriptografar e-mail armazenado como "ivHex:encryptedHex"
+// Tenta ENCRYPTION_KEY primeiro; se falhar, tenta SESSION_SECRET (registros antigos)
 export function descriptografarEmail(encrypted: string): string {
   const [ivHex, encHex] = encrypted.split(":");
   if (!ivHex || !encHex) return "";
   const iv = Buffer.from(ivHex, "hex");
   const encBuf = Buffer.from(encHex, "hex");
-  const decipher = createDecipheriv("aes-256-cbc", getChaveEncriptacao(), iv);
-  return Buffer.concat([decipher.update(encBuf), decipher.final()]).toString("utf8");
+  // Tenta com a chave primária
+  try {
+    const decipher = createDecipheriv("aes-256-cbc", getChaveEmail(), iv);
+    return Buffer.concat([decipher.update(encBuf), decipher.final()]).toString("utf8");
+  } catch {
+    // Fallback: tenta com SESSION_SECRET puro (registros muito antigos)
+    try {
+      const fallbackKey = createHash("sha256")
+        .update(process.env.SESSION_SECRET ?? "default-dev-secret-change-in-production")
+        .digest();
+      const decipher2 = createDecipheriv("aes-256-cbc", fallbackKey, iv);
+      return Buffer.concat([decipher2.update(encBuf), decipher2.final()]).toString("utf8");
+    } catch {
+      return "";
+    }
+  }
 }
 
 // Verificar integridade de foto descriptografada

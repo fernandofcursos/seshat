@@ -12,7 +12,13 @@
 ENV_FILE="$(dirname "$0")/../.env"
 
 if [ -f "$ENV_FILE" ]; then
-  echo "[env] .env já existe — nenhuma ação necessária."
+  echo "[env] .env já existe — verificando variáveis obrigatórias..."
+  # Garante que .env.local exista — necessário para --env-file no devcontainer
+  ENV_LOCAL="$(dirname "$0")/../.env.local"
+  if [ ! -f "$ENV_LOCAL" ]; then
+    touch "$ENV_LOCAL"
+    echo "[env] .env.local criado (vazio) — use para overrides locais."
+  fi
   exit 0
 fi
 
@@ -66,7 +72,21 @@ POLITICA_VERSAO=1.0
 # Admin inicial (criado na primeira inicialização do banco)
 # ---------------------------------------------------------------------------
 ADMIN_EMAIL=admin@escola.edu.br
+
+# ---------------------------------------------------------------------------
+# Docker Compose — desabilita Bake (compatibilidade com BuildKit v0.37.2+)
+# Docker Compose v5 usa Bake por padrão, o que bloqueia leitura de Dockerfiles
+# temporários gerados pelo devcontainer CLI em /var/folders/... no macOS.
+# ---------------------------------------------------------------------------
+COMPOSE_BAKE=false
 EOF
 
 echo "[env] .env criado com configurações padrão de desenvolvimento."
 echo "[env] Edite o arquivo para ajustar DATABASE_URL, SMTP, etc."
+
+# Garante que .env.local exista — necessário para o --env-file no devcontainer
+ENV_LOCAL="$(dirname "$0")/../.env.local"
+if [ ! -f "$ENV_LOCAL" ]; then
+  touch "$ENV_LOCAL"
+  echo "[env] .env.local criado (vazio) — use para overrides locais."
+fi

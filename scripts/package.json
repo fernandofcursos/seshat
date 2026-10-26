@@ -6,6 +6,10 @@
   "scripts": {
     "hello": "tsx ./src/hello.ts",
     "seed-admin": "tsx ./src/seed-admin.ts",
+    "check-escolas": "tsx ./src/check-escolas.ts",
+    "seed-etsm": "tsx ./src/seed-etsm.ts",
+    "create-escola": "tsx ./src/create-escola.ts",
+    "gerar-chave-escola": "tsx ./src/gerar-chave-escola.ts",
     "reset-admin-password": "tsx ./src/reset-admin-password.ts",
     "debug-login": "tsx ./src/debug-login.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"

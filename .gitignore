@@ -48,3 +48,4 @@ lib/db/dist
 lib/api-client-react/dist
 *.tsbuildinfo
 .superpowers/
+.worktrees/

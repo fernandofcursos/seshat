@@ -2,32 +2,46 @@
   // ==========================================================================
   // .devcontainer/devcontainer.json
   //
-  // Configura o VSCode para abrir o projeto DENTRO do container Docker,
-  // ambiente de desenvolvimento containerizado.
+  // Configura o VSCode para abrir o projeto DENTRO do container Docker.
+  //
+  // Usa "build.dockerfile" (docker build) em vez de "dockerComposeFile"
+  // (docker compose build) para evitar o formato Bake do Docker Compose v5,
+  // que é incompatível com o BuildKit v0.37.2 do Docker Desktop 4.95+.
+  //
+  // O docker-compose.yml ainda existe para uso manual (docker compose up),
+  // mas o devcontainer não depende dele para o build.
   //
   // Documentação: https://containers.dev/implementors/json_reference/
   // ==========================================================================
   "name": "Seshat Dev",
 
-  // Usar o docker-compose.yml que já existe no projeto
-  "dockerComposeFile": "../docker-compose.yml",
-  "service": "dev",
-  "workspaceFolder": "/workspace",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+  "workspaceFolder": "/workspaces/seshat",
 
   // VSCode substitui o entrypoint/command do container pelo VS Code Server
-  // Sem isso, o entrypoint.sh toma controle e o VSCode não consegue conectar
   "overrideCommand": true,
 
   // Roda NO HOST antes de subir o container:
   //   1. Cria o volume externo seshat-pg-dev se não existir
-  //   2. Cria .env de desenvolvimento se não existir (nunca sobrescreve existente)
+  //   2. Cria/atualiza .env de desenvolvimento
+  //   3. Garante que .env.local exista (pode ser vazio) para o --env-file abaixo
   "initializeCommand": "bash ${localWorkspaceFolder}/scripts/criar-volume-pg.sh && bash ${localWorkspaceFolder}/scripts/criar-env-dev.sh",
 
-  "features": {
-    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
-  },
+  // Equivalente ao cap_add + volumes + env_file do docker-compose.yml
+  "runArgs": [
+    "--name=seshat-dev",
+    "--cap-add=SETUID",
+    "--cap-add=SETGID",
+    "--env-file=${localWorkspaceFolder}/.env",
+    "--env-file=${localWorkspaceFolder}/.env.local"
+  ],
 
   "mounts": [
+    "source=seshat-pnpm-store,target=/root/.pnpm-store,type=volume",
+    "source=seshat-pg-dev,target=/var/lib/postgresql/16/main,type=volume",
     "source=claude-code-config-${devcontainerId},target=/root/.claude,type=volume"
   ],
 
@@ -38,9 +52,6 @@
 
   // --------------------------------------------------------------------------
   // Extensões instaladas DENTRO do container
-  // Estas extensões rodam no servidor remoto (dentro do Linux do container),
-  // não na UI do VSCode no Mac. Isso é importante para TypeScript, ESLint etc.
-  // funcionarem corretamente com os paths do Linux.
   // --------------------------------------------------------------------------
   "customizations": {
     "vscode": {
@@ -111,7 +122,7 @@
 
   // --------------------------------------------------------------------------
   // Variáveis de ambiente adicionais dentro do container
-  // Complementam o env_file do docker-compose (.env + .env.local).
+  // A maioria vem do .env via --env-file no runArgs acima.
   // --------------------------------------------------------------------------
   "remoteEnv": {
     "NODE_ENV": "development",
@@ -125,7 +136,6 @@
 
   // --------------------------------------------------------------------------
   // Portas encaminhadas automaticamente para o Mac
-  // O VSCode abre estas portas no browser quando o container as anuncia
   // --------------------------------------------------------------------------
   "forwardPorts": [5000, 8080, 5432],
   "portsAttributes": {
@@ -148,9 +158,8 @@
   // --------------------------------------------------------------------------
   // Comando executado UMA VEZ ao criar o container (post-create)
   // --------------------------------------------------------------------------
-  // Instala dependências na primeira criação do container
-  "postCreateCommand": "cd /workspace && pnpm install --frozen-lockfile 2>/dev/null || pnpm install",
+  "postCreateCommand": "npm install -g @anthropic-ai/claude-code 2>/dev/null; cd /workspaces/seshat && pnpm install --frozen-lockfile 2>/dev/null || pnpm install",
 
   // Sobe o PostgreSQL a cada start — sai rápido se já estiver rodando
-  "postStartCommand": "bash /workspace/scripts/start-db.sh"
+  "postStartCommand": "bash /workspaces/seshat/scripts/start-db.sh"
 }

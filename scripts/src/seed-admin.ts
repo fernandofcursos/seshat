@@ -85,6 +85,21 @@ async function seedPermissoes(adminRoleId: string) {
   console.log(`   ✅ ${TODAS_PERMISSOES.length} permissões verificadas e vinculadas ao administrador.`);
 }
 
+async function seedSuperAdmin(usuarioId: string) {
+  let [superAdminRole] = await db.select().from(rolesTable).where(eq(rolesTable.nome, "super_admin"));
+  if (!superAdminRole) {
+    [superAdminRole] = await db.insert(rolesTable).values({
+      nome: "super_admin",
+      descricao: "Administrador da plataforma — acesso cross-tenant irrestrito",
+    }).returning();
+  }
+
+  const permId = await upsertPermissao("admin-escolas", "manage", "Criar e gerenciar escolas/tenants");
+  await db.insert(rolesPermissoesTable).values({ roleId: superAdminRole.id, permissaoId: permId }).onConflictDoNothing();
+  await db.insert(usuariosRolesTable).values({ usuarioId, roleId: superAdminRole.id }).onConflictDoNothing();
+  console.log("   ✅ Role super_admin atribuída.");
+}
+
 async function main() {
   const email = process.argv[2] ?? "admin@escola.edu.br";
 
@@ -94,9 +109,9 @@ async function main() {
   if (all.length > 0) {
     console.log("⚠️  Já existe um usuário cadastrado.");
     console.log("    Garantindo que as permissões do administrador estão atualizadas...");
-    // Ainda assim garantir permissões atualizadas
     const [adminRole] = await db.select().from(rolesTable).where(eq(rolesTable.nome, "administrador"));
     if (adminRole) await seedPermissoes(adminRole.id);
+    await seedSuperAdmin(all[0].id);
     process.exit(0);
   }
 
@@ -126,6 +141,9 @@ async function main() {
 
   // Semear e vincular todas as permissões
   await seedPermissoes(adminRole.id);
+
+  // Atribuir role super_admin (para gestão de escolas/tenants)
+  await seedSuperAdmin(u.id);
 
   console.log("");
   console.log("✅  Administrador criado com sucesso!");
