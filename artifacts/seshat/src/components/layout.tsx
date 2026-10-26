@@ -130,7 +130,7 @@ export function AppSidebar() {
       icon: BookOpen,
       color: "#16a34a",
       bgColor: "#f0fdf4",
-      items: portalServiceItems({ ocorrencias: true, almoxarifado: true }),
+      items: portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
     }] : []),
     // Portal da Equipe Gestora
     ...((user?.roles ?? []).includes("equipe_gestora") || isAdmin ? [{
