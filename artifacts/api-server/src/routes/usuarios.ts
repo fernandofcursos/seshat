@@ -422,9 +422,12 @@ router.put("/:id/foto", requirePermissao("usuarios:manage"), async (req: Request
 // PUT /api/usuarios/:id — atualizar dados do usuário
 router.put("/:id", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
+    if (process.env.NODE_ENV !== "production") {
+      console.log("[PUT /api/usuarios/:id] body:", JSON.stringify(req.body));
+    }
     const { nome, email, dataNascimento, primeiroAcesso } = z.object({
       nome:           z.string().min(2).optional(),
-      email:          z.string().email("E-mail inválido").optional(),
+      email:          z.string().email("E-mail inválido").optional().or(z.literal("").transform(() => undefined)),
       dataNascimento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
       primeiroAcesso: z.boolean().optional(),
     }).parse(req.body);

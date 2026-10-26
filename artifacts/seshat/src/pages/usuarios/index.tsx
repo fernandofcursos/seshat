@@ -421,7 +421,7 @@ function EditarUsuarioModal({
           id: usuario.id,
           data: {
             nome: nome.trim() || undefined,
-            email: email.trim(),
+            email: email.trim() || undefined,
             dataNascimento: dataNascimento || null,
             primeiroAcesso,
           },
