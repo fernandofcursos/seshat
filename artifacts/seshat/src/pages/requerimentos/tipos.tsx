@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -199,6 +199,7 @@ function TipoCard({
   const [novoAssunto, setNovoAssunto] = useState("");
   const [editingAnalisadores, setEditingAnalisadores] = useState(false);
   const [rolesAnalisadoras, setRolesAnalisadoras] = useState<string[]>(tipo.analisadores ?? []);
+  useEffect(() => { setRolesAnalisadoras(tipo.analisadores ?? []); }, [tipo.analisadores]);
 
   const saveNome = () => {
     if (nome.trim()) onUpdateTipo(tipo.id, { nome: nome.trim() });
@@ -431,10 +432,14 @@ export default function TiposRequerimentosPage() {
     if (novoTipo.trim() && novasTipoRoles.length > 0) {
       createTipo.mutate(novoTipo.trim(), {
         onSuccess: async (tipo) => {
-          await fetchJson(`${BASE}/api/requerimentos/admin/tipos/${tipo.id}/analisadores`, {
-            method: "PUT",
-            body: JSON.stringify({ roles: novasTipoRoles }),
-          });
+          try {
+            await fetchJson(`${BASE}/api/requerimentos/admin/tipos/${tipo.id}/analisadores`, {
+              method: "PUT",
+              body: JSON.stringify({ roles: novasTipoRoles }),
+            });
+          } catch (e) {
+            toast({ title: (e instanceof Error ? e.message : "Erro ao salvar analisadores."), variant: "destructive" });
+          }
           setNovoTipo("");
           setNovasTipoRoles(["secretaria", "supervisao_pedagogica"]);
           setAddingTipo(false);
