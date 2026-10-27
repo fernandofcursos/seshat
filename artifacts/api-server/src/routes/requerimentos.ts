@@ -241,7 +241,13 @@ router.get("/", requireAuth, async (req, res) => {
     .innerJoin(usuariosTable,               eq(usuariosTable.id, requerimentosTable.requerenteId))
     .where(
       isAnalisador
-        ? (status ? eq(requerimentosTable.status, String(status)) : undefined)
+        ? and(
+            inArray(
+              requerimentoAssuntosTable.tipoId,
+              tiposPermitidos.map((t) => t.tipoId),
+            ),
+            status ? eq(requerimentosTable.status, String(status)) : undefined,
+          )
         : or(
             eq(requerimentosTable.requerenteId, usuarioId),
             sql`EXISTS (
