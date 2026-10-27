@@ -827,18 +827,32 @@ router.get("/admin/tipos/:id/analisadores", requirePermissao("roles:manage"), as
 // ── ADMIN: PUT /api/requerimentos/admin/tipos/:id/analisadores ────────────────
 router.put("/admin/tipos/:id/analisadores", requirePermissao("roles:manage"), async (req, res) => {
   const tipoId = String(req.params.id);
-  const { roles: novasRoles } = req.body as { roles: string[] };
+  const { roles: rawRoles } = req.body as { roles: unknown };
 
-  if (!Array.isArray(novasRoles) || novasRoles.length === 0) {
+  if (!Array.isArray(rawRoles) || rawRoles.length === 0) {
     return res.status(400).json({ error: "Pelo menos uma role é obrigatória." });
   }
+  for (const r of rawRoles) {
+    if (typeof r !== "string" || r.trim() === "" || r.length > 50) {
+      return res.status(400).json({ error: "Cada role deve ser uma string não vazia com no máximo 50 caracteres." });
+    }
+  }
+  const novasRoles = [...new Set((rawRoles as string[]).map(r => r.trim()))];
 
-  // Substituição atômica: DELETE + INSERT
-  await db.delete(requerimentoTipoAnalisadoresTable)
-    .where(eq(requerimentoTipoAnalisadoresTable.tipoId, tipoId));
+  // Verificar que o tipo existe
+  const [tipo] = await db.select({ id: requerimentoTiposTable.id })
+    .from(requerimentoTiposTable)
+    .where(eq(requerimentoTiposTable.id, tipoId))
+    .limit(1);
+  if (!tipo) return res.status(404).json({ error: "Tipo não encontrado." });
 
-  await db.insert(requerimentoTipoAnalisadoresTable)
-    .values(novasRoles.map(roleNome => ({ tipoId, roleNome })));
+  // Substituição atômica: DELETE + INSERT em transação
+  await db.transaction(async (tx) => {
+    await tx.delete(requerimentoTipoAnalisadoresTable)
+      .where(eq(requerimentoTipoAnalisadoresTable.tipoId, tipoId));
+    await tx.insert(requerimentoTipoAnalisadoresTable)
+      .values(novasRoles.map(roleNome => ({ tipoId, roleNome })));
+  });
 
   res.json({ roles: novasRoles });
 });
