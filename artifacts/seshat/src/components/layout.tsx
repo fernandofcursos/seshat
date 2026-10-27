@@ -156,7 +156,8 @@ export function AppSidebar() {
       bgColor: "#eff6ff",
       items: [
         ...portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
-        ...(canManageRequerimentos ? [nav("Análise de Requerimentos", "/requerimentos/analise", FileText)] : []),
+        ...(canManageTiposRequerimentos ? [nav("Tipos de Solicitação", "/requerimentos/tipos", Tag)] : []),
+        nav("Análise de Requerimentos", "/requerimentos/analise", FileText),
       ],
     }] : []),
     // Portal do Responsável
@@ -186,8 +187,8 @@ export function AppSidebar() {
         nav("Apoio / Operacional", "/carometro/apoio-operacional", Wrench),
       ],
     }] : []),
-    // Grupo "Requerimentos" standalone — não exibido para coordenadores (já têm o link no Portal do Coordenador)
-    ...((canManageRequerimentos || canManageTiposRequerimentos) && !(user?.roles ?? []).includes("coordenador") ? [{
+    // Grupo "Requerimentos" standalone — não exibido para coordenadores nem admins (já têm o link no Portal do Coordenador)
+    ...((canManageRequerimentos || canManageTiposRequerimentos) && !((user?.roles ?? []).includes("coordenador") || isAdmin) ? [{
       label: "Requerimentos",
       icon: FileText,
       color: "#0891b2",
