@@ -83,6 +83,18 @@ export const requerimentoAssinaturasTable = pgTable("requerimento_assinaturas", 
 ]);
 
 // =============================================================================
+// requerimento_tipo_analisadores — roles autorizadas a analisar cada tipo
+// =============================================================================
+export const requerimentoTipoAnalisadoresTable = pgTable("requerimento_tipo_analisadores", {
+  tipoId:   uuid("tipo_id").notNull().references(() => requerimentoTiposTable.id, { onDelete: "cascade" }),
+  roleNome: varchar("role_nome", { length: 50 }).notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.tipoId, t.roleNome] }),
+]);
+
+export type RequerimentoTipoAnalisador = typeof requerimentoTipoAnalisadoresTable.$inferSelect;
+
+// =============================================================================
 // Zod schemas para validação na API
 // =============================================================================
 export const insertRequerimentoSchema = createInsertSchema(requerimentosTable, {

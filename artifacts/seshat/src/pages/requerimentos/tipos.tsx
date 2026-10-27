@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,7 +44,16 @@ type Tipo = {
   ordem: number;
   ativo: boolean;
   assuntos: Assunto[];
+  analisadores: string[];
 };
+
+const ROLES_ANALISADORAS = [
+  { nome: "secretaria",            label: "Secretaria" },
+  { nome: "supervisao_pedagogica", label: "Supervisão Pedagógica" },
+  { nome: "coordenador",           label: "Coordenador" },
+  { nome: "equipe_gestora",        label: "Equipe Gestora" },
+  { nome: "administrador_escola",  label: "Administrador Escola" },
+];
 
 // ── Linha de Assunto ──────────────────────────────────────────────────────────
 
@@ -174,18 +183,23 @@ function TipoCard({
   onAddAssunto,
   onUpdateAssunto,
   onDeleteAssunto,
+  onUpdateAnalisadores,
 }: {
   tipo: Tipo;
   onUpdateTipo: (id: string, data: Partial<Tipo>) => void;
   onAddAssunto: (tipoId: string, nome: string) => void;
   onUpdateAssunto: (id: string, data: Partial<Assunto>) => void;
   onDeleteAssunto: (id: string) => void;
+  onUpdateAnalisadores: (tipoId: string, roles: string[]) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [editingNome, setEditingNome] = useState(false);
   const [nome, setNome] = useState(tipo.nome);
   const [addingAssunto, setAddingAssunto] = useState(false);
   const [novoAssunto, setNovoAssunto] = useState("");
+  const [editingAnalisadores, setEditingAnalisadores] = useState(false);
+  const [rolesAnalisadoras, setRolesAnalisadoras] = useState<string[]>(tipo.analisadores ?? []);
+  useEffect(() => { setRolesAnalisadoras(tipo.analisadores ?? []); }, [tipo.analisadores]);
 
   const saveNome = () => {
     if (nome.trim()) onUpdateTipo(tipo.id, { nome: nome.trim() });
@@ -247,6 +261,72 @@ function TipoCard({
         <p className="text-xs text-muted-foreground pl-11">
           {tipo.assuntos.length} assunto{tipo.assuntos.length !== 1 ? "s" : ""}
         </p>
+
+        {/* Analisadores row */}
+        <div className="pl-11 mt-1 flex items-start gap-2">
+          {editingAnalisadores ? (
+            <div className="space-y-1 flex-1">
+              <p className="text-xs font-medium text-muted-foreground">Perfis que podem analisar:</p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                {ROLES_ANALISADORAS.map(r => (
+                  <label key={r.nome} className="flex items-center gap-1.5 text-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={rolesAnalisadoras.includes(r.nome)}
+                      onChange={(e) => {
+                        setRolesAnalisadoras(prev =>
+                          e.target.checked ? [...prev, r.nome] : prev.filter(x => x !== r.nome)
+                        );
+                      }}
+                    />
+                    {r.label}
+                  </label>
+                ))}
+              </div>
+              {rolesAnalisadoras.length === 0 && (
+                <p className="text-xs text-destructive">Selecione pelo menos um perfil.</p>
+              )}
+              <div className="flex gap-1 pt-1">
+                <Button
+                  size="sm" variant="outline" className="h-7 text-xs"
+                  disabled={rolesAnalisadoras.length === 0}
+                  onClick={() => {
+                    onUpdateAnalisadores(tipo.id, rolesAnalisadoras);
+                    setEditingAnalisadores(false);
+                  }}
+                >
+                  Salvar
+                </Button>
+                <Button
+                  size="sm" variant="ghost" className="h-7 text-xs"
+                  onClick={() => { setRolesAnalisadoras(tipo.analisadores ?? []); setEditingAnalisadores(false); }}
+                >
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-1 flex-1">
+                {(tipo.analisadores ?? []).length === 0 && (
+                  <span className="text-xs text-muted-foreground">Nenhum perfil configurado</span>
+                )}
+                {(tipo.analisadores ?? []).map((r: string) => (
+                  <span key={r} className="text-xs bg-cyan-50 text-cyan-700 border border-cyan-200 px-2 py-0.5 rounded-full">
+                    {ROLES_ANALISADORAS.find(x => x.nome === r)?.label ?? r}
+                  </span>
+                ))}
+              </div>
+              <Button
+                variant="ghost" size="icon" className="h-6 w-6 opacity-60 hover:opacity-100 shrink-0"
+                onClick={() => { setRolesAnalisadoras(tipo.analisadores ?? []); setEditingAnalisadores(true); }}
+                title="Editar perfis analisadores"
+              >
+                <Edit2 className="w-3 h-3" />
+              </Button>
+            </>
+          )}
+        </div>
       </CardHeader>
 
       {expanded && (
@@ -294,6 +374,7 @@ export default function TiposRequerimentosPage() {
   const queryClient = useQueryClient();
   const [addingTipo, setAddingTipo] = useState(false);
   const [novoTipo, setNovoTipo] = useState("");
+  const [novasTipoRoles, setNovasTipoRoles] = useState<string[]>(["secretaria", "supervisao_pedagogica"]);
 
   const { data: tipos = [], isLoading } = useQuery<Tipo[]>({
     queryKey: ["requerimentos-admin-tipos"],
@@ -337,10 +418,33 @@ export default function TiposRequerimentosPage() {
     onError: (e: Error) => toast({ title: e.message, variant: "destructive" }),
   });
 
+  const updateAnalisadores = useMutation({
+    mutationFn: ({ id, roles }: { id: string; roles: string[] }) =>
+      fetchJson(`${BASE}/api/requerimentos/admin/tipos/${id}/analisadores`, {
+        method: "PUT",
+        body: JSON.stringify({ roles }),
+      }),
+    onSuccess: () => { invalidate(); toast({ title: "Analisadores atualizados." }); },
+    onError: (e: Error) => toast({ title: e.message, variant: "destructive" }),
+  });
+
   const handleAddTipo = () => {
-    if (novoTipo.trim()) {
+    if (novoTipo.trim() && novasTipoRoles.length > 0) {
       createTipo.mutate(novoTipo.trim(), {
-        onSuccess: () => { setNovoTipo(""); setAddingTipo(false); },
+        onSuccess: async (tipo) => {
+          try {
+            await fetchJson(`${BASE}/api/requerimentos/admin/tipos/${tipo.id}/analisadores`, {
+              method: "PUT",
+              body: JSON.stringify({ roles: novasTipoRoles }),
+            });
+          } catch (e) {
+            toast({ title: (e instanceof Error ? e.message : "Erro ao salvar analisadores."), variant: "destructive" });
+          }
+          setNovoTipo("");
+          setNovasTipoRoles(["secretaria", "supervisao_pedagogica"]);
+          setAddingTipo(false);
+          invalidate();
+        },
       });
     }
   };
@@ -360,17 +464,39 @@ export default function TiposRequerimentosPage() {
       </div>
 
       {addingTipo && (
-        <div className="flex items-center gap-2 p-4 border rounded-lg bg-muted/20">
-          <Input
-            value={novoTipo}
-            onChange={(e) => setNovoTipo(e.target.value)}
-            placeholder="Nome do novo tipo"
-            className="flex-1 h-9"
-            autoFocus
-            onKeyDown={(e) => { if (e.key === "Enter") handleAddTipo(); if (e.key === "Escape") setAddingTipo(false); }}
-          />
-          <Button onClick={handleAddTipo} disabled={createTipo.isPending} size="sm">Criar</Button>
-          <Button variant="ghost" size="sm" onClick={() => { setAddingTipo(false); setNovoTipo(""); }}>Cancelar</Button>
+        <div className="p-4 border rounded-lg bg-muted/20 space-y-2">
+          <div className="flex items-center gap-2">
+            <Input
+              value={novoTipo}
+              onChange={(e) => setNovoTipo(e.target.value)}
+              placeholder="Nome do novo tipo"
+              className="flex-1 h-9"
+              autoFocus
+              onKeyDown={(e) => { if (e.key === "Enter") handleAddTipo(); if (e.key === "Escape") { setAddingTipo(false); setNovoTipo(""); setNovasTipoRoles(["secretaria", "supervisao_pedagogica"]); } }}
+            />
+            <Button onClick={handleAddTipo} disabled={createTipo.isPending || novasTipoRoles.length === 0} size="sm">Criar</Button>
+            <Button variant="ghost" size="sm" onClick={() => { setAddingTipo(false); setNovoTipo(""); setNovasTipoRoles(["secretaria", "supervisao_pedagogica"]); }}>Cancelar</Button>
+          </div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 mt-2 text-xs">
+            <p className="col-span-2 text-xs font-medium text-muted-foreground mb-1">Perfis que podem analisar: *</p>
+            {ROLES_ANALISADORAS.map(r => (
+              <label key={r.nome} className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={novasTipoRoles.includes(r.nome)}
+                  onChange={(e) => {
+                    setNovasTipoRoles(prev =>
+                      e.target.checked ? [...prev, r.nome] : prev.filter(x => x !== r.nome)
+                    );
+                  }}
+                />
+                {r.label}
+              </label>
+            ))}
+            {novasTipoRoles.length === 0 && (
+              <p className="col-span-2 text-xs text-destructive">Selecione pelo menos um perfil.</p>
+            )}
+          </div>
         </div>
       )}
 
@@ -393,6 +519,7 @@ export default function TiposRequerimentosPage() {
             onAddAssunto={(tipoId, nome) => createAssunto.mutate({ tipoId, nome })}
             onUpdateAssunto={(id, data) => updateAssunto.mutate({ id, data })}
             onDeleteAssunto={(id) => deleteAssunto.mutate(id)}
+            onUpdateAnalisadores={(id, roles) => updateAnalisadores.mutate({ id, roles })}
           />
         ))}
       </div>

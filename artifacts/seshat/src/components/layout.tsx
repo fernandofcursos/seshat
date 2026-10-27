@@ -154,7 +154,10 @@ export function AppSidebar() {
       icon: ClipboardList,
       color: "#2563eb",
       bgColor: "#eff6ff",
-      items: portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
+      items: [
+        ...portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
+        ...(canManageRequerimentos ? [nav("Análise de Requerimentos", "/requerimentos/analise", FileText)] : []),
+      ],
     }] : []),
     // Portal do Responsável
     ...(isPaiResponsavel || isAdmin ? [{

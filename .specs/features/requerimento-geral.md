@@ -9,7 +9,7 @@
 
 Módulo que permite ao estudante maior de 18 anos ou ao Pai/Responsável solicitar serviços da Secretaria Escolar por meio de um formulário eletrônico com assinatura digital, fiel ao modelo físico institucional.
 
-A análise (deferimento/indeferimento) é feita exclusivamente por **Supervisor Pedagógico** (`supervisao_pedagogica`) ou **Chefe de Secretaria** (`secretaria`). Ambos devem assinar digitalmente após a decisão.
+A análise (deferimento/indeferimento) é feita pelas roles configuradas para o tipo de requerimento na tabela `requerimento_tipo_analisadores`. Por padrão (seed), o tipo "Geral" autoriza **Supervisor Pedagógico** (`supervisao_pedagogica`) e **Chefe de Secretaria** (`secretaria`). As roles analisadoras são configuráveis por tipo via a UI de administração (`/requerimentos/tipos`). Ambos devem assinar digitalmente após a decisão.
 
 ---
 

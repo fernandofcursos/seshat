@@ -450,26 +450,32 @@ router.post("/", requirePermissao("estudantes:manage"), async (req: Request, res
           .set({ turmaId: body.turmaId, atualizadoEm: new Date() })
           .where(eq(estudantesTable.id, porUsuario.id));
       } else {
-        // Verifica se o registro numérico já existe (importação legada)
+        // Verifica se o registro numérico já existe (importação legada),
+        // filtrando pela mesma escola para evitar conflitos multi-tenant.
+        const escolaFilter = req.escolaId
+          ? eq(estudantesTable.escolaId, req.escolaId)
+          : isNull(estudantesTable.escolaId);
+
         const [porRegistro] = await db
           .select({ id: estudantesTable.id, usuarioId: estudantesTable.usuarioId })
           .from(estudantesTable)
-          .where(eq(estudantesTable.registro, body.registro))
+          .where(and(eq(estudantesTable.registro, body.registro), escolaFilter))
           .limit(1);
 
         if (porRegistro && !porRegistro.usuarioId) {
           // Vincula o estudante legado ao novo usuário
           await db.update(estudantesTable)
-            .set({ usuarioId, turmaId: body.turmaId, atualizadoEm: new Date() })
+            .set({ usuarioId, turmaId: body.turmaId, escolaId: req.escolaId ?? null, atualizadoEm: new Date() })
             .where(eq(estudantesTable.id, porRegistro.id));
         } else if (!porRegistro) {
-          // Cria novo registro em estudantes
+          // Cria novo registro em estudantes com escolaId para isolamento multi-tenant
           await db.insert(estudantesTable).values({
             nome:           nomeEstudante,
             registro:       body.registro,
             turmaId:        body.turmaId,
             usuarioId,
             dataNascimento,
+            escolaId:       req.escolaId ?? null,
           });
         }
         // Se porRegistro existe mas já tem outro usuarioId → conflito de registro,

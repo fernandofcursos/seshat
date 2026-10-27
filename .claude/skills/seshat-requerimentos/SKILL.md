@@ -17,16 +17,17 @@ Permite ao estudante adulto (≥18 anos) ou ao Pai/Responsável solicitar servi�
 - Sem limite de requerimentos por estudante
 - Status: `pendente → em_analise → deferido | indeferido`
   - `em_analise` é aceito pela API (`PUT /analisar`) mas **não exposto na UI atual** — a tela de análise só tem botões para deferir/indeferir
-- Análise exclusiva: `secretaria` e `supervisao_pedagogica`
+- Análise exclusiva: roles configuradas por tipo via `requerimento_tipo_analisadores` (dinâmico — não hardcoded)
 - Indeferido: parecer obrigatório (máx 1000 palavras)
 
 ## Tabelas (4NF — 3NF garantida)
 
 ```
-requerimento_tipos       → tipos de formulário
-requerimento_assuntos    → assuntos por tipo (requer_motivos, requer_data_hora, slug)
-requerimentos            → cada pedido (+ data_solicitacao, hora_solicitacao)
-requerimento_assinaturas → assinaturas (UNIQUE requerimento_id, usuario_id, papel)
+requerimento_tipos             → tipos de formulário
+requerimento_assuntos          → assuntos por tipo (requer_motivos, requer_data_hora, slug)
+requerimentos                  → cada pedido (+ data_solicitacao, hora_solicitacao)
+requerimento_assinaturas       → assinaturas (UNIQUE requerimento_id, usuario_id, papel)
+requerimento_tipo_analisadores → roles autorizadas a analisar cada tipo (tipo_id, role_nome) PK composta
 ```
 
 ## Assuntos (seed — modelo físico)
@@ -85,8 +86,8 @@ slug === 'saida-eventual':
 | POST | `/api/requerimentos` | autenticado + `buscarRoles` (`estudante` ≥18 ou `pai_responsavel`) |
 | GET | `/api/requerimentos/:id` | autenticado + `buscarRoles` |
 | POST | `/api/requerimentos/:id/assinar` | autenticado + `buscarRoles` |
-| PUT | `/api/requerimentos/:id/analisar` | autenticado + `buscarRoles` (`secretaria` ou `supervisao_pedagogica`) |
-| POST | `/api/requerimentos/:id/assinar-analise` | autenticado + `buscarRoles` (`secretaria` ou `supervisao_pedagogica`) |
+| PUT | `/api/requerimentos/:id/analisar` | autenticado + `buscarRoles` (roles do tipo via `buscarRolesAnalisadoras`) |
+| POST | `/api/requerimentos/:id/assinar-analise` | autenticado + `buscarRoles` (roles do tipo via `buscarRolesAnalisadoras`) |
 
 > **IMPORTANTE:** Os endpoints de fluxo do requerimento (acima) usam `requireAuth` + `buscarRoles` (cache 60s), **nunca `requirePermissao`**.
 > `requirePermissao` depende de seed na tabela `roles_permissoes` que pode não existir.
@@ -98,9 +99,11 @@ Estes endpoints usam `requirePermissao("roles:manage")` — destinados à admini
 
 | Método | Endpoint | Acesso |
 |---|---|---|
-| GET | `/api/requerimentos/admin/tipos` | `roles:manage` |
+| GET | `/api/requerimentos/admin/tipos` | `roles:manage` — inclui `analisadores: string[]` por tipo |
 | POST | `/api/requerimentos/admin/tipos` | `roles:manage` |
 | PUT | `/api/requerimentos/admin/tipos/:id` | `roles:manage` |
+| GET | `/api/requerimentos/admin/tipos/:id/analisadores` | `roles:manage` → `{ roles: string[] }` |
+| PUT | `/api/requerimentos/admin/tipos/:id/analisadores` | `roles:manage` — body `{ roles: string[] }`, atomic replace |
 | POST | `/api/requerimentos/admin/assuntos` | `roles:manage` |
 | PUT | `/api/requerimentos/admin/assuntos/:id` | `roles:manage` |
 | DELETE | `/api/requerimentos/admin/assuntos/:id` | `roles:manage` |
@@ -264,8 +267,10 @@ Fiel ao formulário físico:
 | Permissão | Roles |
 |---|---|
 | `requerimentos:create` | `estudante`, `pai_responsavel` |
-| `requerimentos:view` | `estudante`, `pai_responsavel`, `secretaria`, `supervisao_pedagogica` |
-| `requerimentos:manage` | `secretaria`, `supervisao_pedagogica` |
+| `requerimentos:view` | `estudante`, `pai_responsavel`, qualquer role com entrada em `requerimento_tipo_analisadores` |
+| `requerimentos:manage` | qualquer role com entrada em `requerimento_tipo_analisadores` |
+
+> **IMPORTANTE:** a lista de roles analisadoras não é hardcoded — toda verificação consulta `requerimento_tipo_analisadores`. Use `buscarRolesAnalisadoras(assuntoId)` nos endpoints que precisam autorizar análise.
 
 ## Menu
 
@@ -273,7 +278,7 @@ Fiel ao formulário físico:
 |---|---|---|
 | `estudante` adulto | "Meu Portal" | `/requerimentos` |
 | `pai_responsavel` | "Portal do Responsável" | `/requerimentos` |
-| `secretaria` / `supervisao_pedagogica` | "Requerimentos" | `/requerimentos/analise` |
+| roles analisadoras (dinâmico) | "Requerimentos" | `/requerimentos/analise` |
 
 ## Migração
 
@@ -283,17 +288,31 @@ psql $DATABASE_URL -f scripts/migrate-requerimentos.sql
 
 Idempotente: usa `CREATE TABLE IF NOT EXISTS` + seed em bloco `DO $$ ... $$`.
 
-## Autorização — padrão buscarRoles
+## Autorização — padrão buscarRoles + buscarRolesAnalisadoras
 
 Os endpoints de **fluxo do requerimento** usam `requireAuth` + `buscarRoles` internamente.
 **Nunca usar `requirePermissao`** nos endpoints de fluxo (criar, assinar, analisar) — depende de seed externo.
 Os endpoints `/admin/` são a exceção: usam `requirePermissao("roles:manage")` legitimamente.
 
+A autorização de análise é **dinâmica**: cada tipo de requerimento define suas próprias roles analisadoras na tabela `requerimento_tipo_analisadores`. Use `buscarRolesAnalisadoras(assuntoId)` para obter as roles autorizadas de um assunto específico.
+
 ```typescript
-// Padrão correto para endpoints de análise (secretaria/supervisão):
+// Helper — busca roles analisadoras do tipo via assuntoId:
+async function buscarRolesAnalisadoras(assuntoId: string): Promise<string[]> {
+  const rows = await db
+    .select({ roleNome: requerimentoTipoAnalisadoresTable.roleNome })
+    .from(requerimentoTipoAnalisadoresTable)
+    .innerJoin(requerimentoAssuntosTable, eq(requerimentoAssuntosTable.tipoId, requerimentoTipoAnalisadoresTable.tipoId))
+    .where(eq(requerimentoAssuntosTable.id, assuntoId));
+  return rows.map(r => r.roleNome);
+}
+
+// Padrão correto para endpoints de análise (dinâmico):
 router.put("/:id/analisar", requireAuth, async (req, res) => {
   const roles = await buscarRoles(req.usuarioId!);
-  const podeAnalisar = roles.some(r => ["secretaria", "supervisao_pedagogica"].includes(r));
+  // ... fetch existente (para obter assuntoId) ...
+  const rolesAnalisadoras = await buscarRolesAnalisadoras(existente.assuntoId);
+  const podeAnalisar = roles.some(r => rolesAnalisadoras.includes(r));
   if (!podeAnalisar) return res.status(403).json({ error: "Permissão negada." });
   // ...handler
 });
@@ -320,9 +339,11 @@ Usado no modal de análise para exibir a caixa de assinatura correta (Supervisor
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `lib/db/src/schema/requerimentos.ts` | Schema Drizzle + Zod |
+| `lib/db/src/schema/requerimentos.ts` | Schema Drizzle + Zod (inclui `requerimentoTipoAnalisadoresTable`) |
 | `scripts/migrate-requerimentos.sql` | DDL + seed de assuntos |
-| `artifacts/api-server/src/routes/requerimentos.ts` | 8 endpoints + lógica |
+| `scripts/migrate-requerimentos-analisadores.sql` | DDL `requerimento_tipo_analisadores` + seed tipo "Geral" |
+| `artifacts/api-server/src/routes/requerimentos.ts` | Endpoints + lógica + `buscarRolesAnalisadoras()` |
 | `artifacts/seshat/src/pages/requerimentos/index.tsx` | UI do requerente |
 | `artifacts/seshat/src/pages/requerimentos/analise.tsx` | UI da análise |
+| `artifacts/seshat/src/pages/requerimentos/tipos.tsx` | UI admin de tipos + seleção de analisadores |
 | `.specs/features/requerimento-geral.md` | Spec completa |

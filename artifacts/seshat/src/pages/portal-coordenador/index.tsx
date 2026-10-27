@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   LayoutDashboard, AlertTriangle, Bell, User, Plus, Pencil, Trash2, CheckCircle2,
-  Users, BookOpen, ClipboardList,
+  Users, BookOpen, ClipboardList, FileText, Clock,
 } from "lucide-react";
 import { AvisosWidget } from "@/components/avisos-widget";
 import { CardapioWidget } from "@/components/cardapio-widget";
@@ -68,6 +68,12 @@ type Dashboard = {
   avisos: AvisoDash[];
 };
 
+type ReqPendente = {
+  id: string; numero: string; criadoEm: string;
+  assuntoNome: string; tipoNome: string;
+  estudanteNome: string | null; diasRestantes: number;
+};
+
 type Ocorrencia = {
   id: string; estudanteId: string; estudanteNome: string | null;
   tipoDescricao: string; dataOcorrencia: string; observacao: string | null;
@@ -83,7 +89,18 @@ type Aviso = {
 
 // ── Dashboard Tab ──────────────────────────────────────────────────────────────
 
-function DashboardTab({ dash, onCiente }: { dash: Dashboard; onCiente: (id: string) => void }) {
+function urgenciaBadge(dias: number) {
+  if (dias <= 0) return { label: "Vencido", className: "bg-red-600 text-white" };
+  if (dias === 1) return { label: "1 dia", className: "bg-red-500 text-white" };
+  if (dias <= 2) return { label: `${dias} dias`, className: "bg-amber-500 text-white" };
+  return { label: `${dias} dias`, className: "bg-green-600 text-white" };
+}
+
+function DashboardTab({ dash, pendentes, onCiente }: {
+  dash: Dashboard;
+  pendentes: ReqPendente[];
+  onCiente: (id: string) => void;
+}) {
   return (
     <div className="space-y-6">
       {/* Stats */}
@@ -110,6 +127,43 @@ function DashboardTab({ dash, onCiente }: { dash: Dashboard; onCiente: (id: stri
           </CardContent>
         </Card>
       </div>
+
+      {/* Requerimentos pendentes */}
+      {pendentes.length > 0 && (
+        <Card className="border-amber-200">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <FileText className="h-4 w-4 text-amber-600" />
+              Requerimentos Pendentes
+              <Badge className="ml-auto bg-amber-100 text-amber-800 border-amber-300 text-xs">
+                {pendentes.length}
+              </Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {pendentes.map((r) => {
+              const badge = urgenciaBadge(r.diasRestantes);
+              return (
+                <a
+                  key={r.id}
+                  href={`${BASE}/requerimentos/analise`}
+                  className="flex gap-3 items-start rounded-lg border p-3 hover:bg-muted/50 transition-colors no-underline text-foreground"
+                >
+                  <Clock className="h-4 w-4 mt-0.5 text-amber-500 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap gap-1.5 items-center mb-0.5">
+                      <span className="font-medium text-sm">{r.estudanteNome}</span>
+                      <Badge variant="outline" className="text-xs">{r.assuntoNome}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{r.numero}</p>
+                  </div>
+                  <Badge className={`text-xs shrink-0 ${badge.className}`}>{badge.label}</Badge>
+                </a>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Ocorrências recentes */}
       {dash.ocorrenciasRecentes.length > 0 && (
@@ -564,6 +618,15 @@ export default function PortalCoordenadorPage() {
     },
   });
 
+  const { data: pendentesData } = useQuery<{ requerimentos: ReqPendente[] }>({
+    queryKey: ["coor-requerimentos-pendentes"],
+    queryFn: async () => {
+      const r = await api("/api/portal-coordenador/requerimentos-pendentes");
+      if (!r.ok) return { requerimentos: [] };
+      return r.json();
+    },
+  });
+
   const cienteMut = useMutation({
     mutationFn: async (id: string) => {
       const r = await apiJson(`/api/portal-coordenador/ocorrencias/${id}/ciente`, { method: "POST" });
@@ -630,7 +693,7 @@ export default function PortalCoordenadorPage() {
           {dashLoading ? (
             <p className="text-sm text-muted-foreground">Carregando...</p>
           ) : dash ? (
-            <DashboardTab dash={dash} onCiente={(id) => cienteMut.mutate(id)} />
+            <DashboardTab dash={dash} pendentes={pendentesData?.requerimentos ?? []} onCiente={(id) => cienteMut.mutate(id)} />
           ) : null}
         </TabsContent>
 
