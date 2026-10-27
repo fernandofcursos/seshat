@@ -488,7 +488,7 @@ router.get("/requerimentos-pendentes", async (req: Request, res: Response) => {
       .innerJoin(estudantesTable, eq(estudantesTable.id, requerimentosTable.estudanteId))
       .where(
         and(
-          eq(requerimentosTable.status, "pendente"),
+          inArray(requerimentosTable.status, ["pendente", "em_analise"]),
           inArray(requerimentoAssuntosTable.tipoId, tipoIds),
         )
       )
