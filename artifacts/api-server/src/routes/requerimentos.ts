@@ -5,7 +5,7 @@ import { z } from "zod";
 import {
   db,
   requerimentosTable, requerimentoTiposTable, requerimentoAssuntosTable,
-  requerimentoAssinaturasTable, estudantesTable, usuariosTable,
+  requerimentoAssinaturasTable, requerimentoTipoAnalisadoresTable, estudantesTable, usuariosTable,
   responsaveisEstudantesTable, turmasTable, cursosTable, turnosTable,
   turmaTurnosTable, matriculasTable, usuariosRolesTable, rolesTable,
   cartoesSaidaTable, carteirasTable,
@@ -23,6 +23,15 @@ router.use(requireAuth);
 
 function contarPalavras(texto: string): number {
   return texto.trim().split(/\s+/).filter(Boolean).length;
+}
+
+async function buscarRolesAnalisadoras(assuntoId: string): Promise<string[]> {
+  const rows = await db
+    .select({ roleNome: requerimentoTipoAnalisadoresTable.roleNome })
+    .from(requerimentoTipoAnalisadoresTable)
+    .innerJoin(requerimentoAssuntosTable, eq(requerimentoAssuntosTable.tipoId, requerimentoTipoAnalisadoresTable.tipoId))
+    .where(eq(requerimentoAssuntosTable.id, assuntoId));
+  return rows.map(r => r.roleNome);
 }
 
 function gerarTokenHash(requerimentoId: string, usuarioId: string, senha: string): string {
@@ -196,7 +205,16 @@ router.get("/", requireAuth, async (req, res) => {
   const roles = await buscarRoles(usuarioId);
   const { status } = req.query;
 
-  const isAnalisador = roles.some((r) => ["secretaria", "supervisao_pedagogica"].includes(r));
+  const tiposPermitidos = await db
+    .select({ tipoId: requerimentoTipoAnalisadoresTable.tipoId })
+    .from(requerimentoTipoAnalisadoresTable)
+    .where(inArray(requerimentoTipoAnalisadoresTable.roleNome, roles));
+  const isAnalisador = tiposPermitidos.length > 0;
+
+  // All roles that can analyze any requerimento type (for signature enrichment)
+  const todasRolesAnalisadoras = isAnalisador
+    ? (await db.select({ roleNome: requerimentoTipoAnalisadoresTable.roleNome }).from(requerimentoTipoAnalisadoresTable)).map(r => r.roleNome)
+    : [];
 
   const rows = await db
     .select({
@@ -262,7 +280,7 @@ router.get("/", requireAuth, async (req, res) => {
       .innerJoin(rolesTable, eq(rolesTable.id, usuariosRolesTable.roleId))
       .where(and(
         inArray(usuariosRolesTable.usuarioId, analisadorIds),
-        inArray(rolesTable.nome, ["secretaria", "supervisao_pedagogica"]),
+        inArray(rolesTable.nome, todasRolesAnalisadoras),
       ));
     for (const r of roleRows) roleMapLista.set(r.usuarioId, r.roleNome);
   }
@@ -446,7 +464,8 @@ router.get("/:id", requireAuth, async (req, res) => {
 
   if (!row) return res.status(404).json({ error: "Requerimento não encontrado." });
 
-  const isAnalisador = roles.some((r) => ["secretaria", "supervisao_pedagogica"].includes(r));
+  const rolesAnalisadoras449 = await buscarRolesAnalisadoras(row.assuntoId);
+  const isAnalisador = roles.some(r => rolesAnalisadoras449.includes(r));
   const isProprietario = row.requerenteId === usuarioId;
   const isResponsavel  = !isProprietario && !isAnalisador
     ? !!(await db.select({ id: responsaveisEstudantesTable.id })
@@ -487,7 +506,7 @@ router.get("/:id", requireAuth, async (req, res) => {
       .innerJoin(rolesTable, eq(rolesTable.id, usuariosRolesTable.roleId))
       .where(and(
         inArray(usuariosRolesTable.usuarioId, analisadorIds),
-        inArray(rolesTable.nome, ["secretaria", "supervisao_pedagogica"]),
+        inArray(rolesTable.nome, rolesAnalisadoras449),
       ));
     for (const r of roleRows) roleMap.set(r.usuarioId, r.roleNome);
   }
@@ -577,9 +596,6 @@ const analisarSchema = z.object({
 router.put("/:id/analisar", requireAuth, async (req, res) => {
   const usuarioId = req.usuarioId!;
   const roles = await buscarRoles(usuarioId);
-  const podeAnalisar = roles.some((r) => ["secretaria", "supervisao_pedagogica"].includes(r));
-  if (!podeAnalisar) return res.status(403).json({ error: "Permissão negada." });
-
   const parsed = analisarSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.errors[0].message });
   const { status, parecer } = parsed.data;
@@ -608,6 +624,10 @@ router.put("/:id/analisar", requireAuth, async (req, res) => {
     .where(eq(requerimentosTable.id, String(req.params.id)))
     .limit(1);
   if (!existente) return res.status(404).json({ error: "Requerimento não encontrado." });
+
+  const rolesAnalisadoras = await buscarRolesAnalisadoras(existente.assuntoId);
+  const podeAnalisar = roles.some(r => rolesAnalisadoras.includes(r));
+  if (!podeAnalisar) return res.status(403).json({ error: "Permissão negada." });
 
   const [atualizado] = await db
     .update(requerimentosTable)
@@ -717,19 +737,20 @@ async function processarDeferimento(req_: {
 router.post("/:id/assinar-analise", requireAuth, async (req, res) => {
   const usuarioId = req.usuarioId!;
   const roles = await buscarRoles(usuarioId);
-  const podeAnalisar = roles.some((r) => ["secretaria", "supervisao_pedagogica"].includes(r));
-  if (!podeAnalisar) return res.status(403).json({ error: "Permissão negada." });
-
   const parsed = assinarSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.errors[0].message });
   const { metodo, senha } = parsed.data;
 
   const [req_] = await db
-    .select({ id: requerimentosTable.id, status: requerimentosTable.status })
+    .select({ id: requerimentosTable.id, status: requerimentosTable.status, assuntoId: requerimentosTable.assuntoId })
     .from(requerimentosTable)
     .where(eq(requerimentosTable.id, String(req.params.id)))
     .limit(1);
   if (!req_) return res.status(404).json({ error: "Requerimento não encontrado." });
+
+  const rolesAnalisadoras720 = await buscarRolesAnalisadoras(req_.assuntoId);
+  const podeAnalisar = roles.some(r => rolesAnalisadoras720.includes(r));
+  if (!podeAnalisar) return res.status(403).json({ error: "Permissão negada." });
 
   if (!["deferido", "indeferido"].includes(req_.status)) {
     return res.status(422).json({ error: "Analise o requerimento (deferir ou indeferir) antes de assinar." });
