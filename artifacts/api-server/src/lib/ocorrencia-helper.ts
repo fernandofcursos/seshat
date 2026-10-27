@@ -28,6 +28,7 @@ export async function registrarOcorrenciaComEmail(opts: {
     estudanteId:      opts.estudanteId,
     tipoOcorrenciaId: tipoOcorrencia.id,
     registradoPorId:  opts.registradoPorId,
+    dataOcorrencia:   new Date().toISOString().substring(0, 10),
     observacao:       obs,
   }).returning({ id: ocorrenciasTable.id });
 
