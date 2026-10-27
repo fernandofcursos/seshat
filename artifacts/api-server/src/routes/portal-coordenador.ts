@@ -9,6 +9,10 @@ import {
   estudantesTable,
   ocorrenciasTable,
   tiposOcorrenciasTable,
+  requerimentosTable,
+  requerimentoAssuntosTable,
+  requerimentoTiposTable,
+  requerimentoTipoAnalisadoresTable,
   eq,
   and,
   isNull,
@@ -444,6 +448,72 @@ router.delete("/avisos/:id", async (req: Request, res: Response) => {
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao excluir aviso." });
+  }
+});
+
+// ── GET /api/portal-coordenador/requerimentos-pendentes ───────────────────────
+// Retorna requerimentos com status 'pendente' dos tipos que o coordenador pode
+// analisar, com diasRestantes calculados a partir de criadoEm (prazo: 5 dias corridos).
+
+router.get("/requerimentos-pendentes", async (req: Request, res: Response) => {
+  try {
+    const usuarioId = req.usuarioId!;
+
+    // Busca roles do coordenador
+    const { buscarRoles } = await import("../lib/permissions.js") as any;
+    const roles: string[] = await buscarRoles(usuarioId);
+    if (!roles.length) return res.json({ requerimentos: [] });
+
+    // Tipos que o coordenador pode analisar
+    const tiposPermitidos = await db
+      .select({ tipoId: requerimentoTipoAnalisadoresTable.tipoId })
+      .from(requerimentoTipoAnalisadoresTable)
+      .where(inArray(requerimentoTipoAnalisadoresTable.roleNome, roles));
+    if (!tiposPermitidos.length) return res.json({ requerimentos: [] });
+
+    const tipoIds = tiposPermitidos.map((t: any) => t.tipoId);
+
+    const rows = await db
+      .select({
+        id:           requerimentosTable.id,
+        numero:       requerimentosTable.numero,
+        criadoEm:     requerimentosTable.criadoEm,
+        assuntoNome:  requerimentoAssuntosTable.nome,
+        tipoNome:     requerimentoTiposTable.nome,
+        estudanteNome: estudantesTable.nome,
+      })
+      .from(requerimentosTable)
+      .innerJoin(requerimentoAssuntosTable, eq(requerimentoAssuntosTable.id, requerimentosTable.assuntoId))
+      .innerJoin(requerimentoTiposTable, eq(requerimentoTiposTable.id, requerimentoAssuntosTable.tipoId))
+      .innerJoin(estudantesTable, eq(estudantesTable.id, requerimentosTable.estudanteId))
+      .where(
+        and(
+          eq(requerimentosTable.status, "pendente"),
+          inArray(requerimentoAssuntosTable.tipoId, tipoIds),
+        )
+      )
+      .orderBy(requerimentosTable.criadoEm);
+
+    const agora = Date.now();
+    const PRAZO_MS = 5 * 24 * 60 * 60 * 1000;
+
+    const requerimentos = rows.map((r: any) => {
+      const decorrido = agora - new Date(r.criadoEm).getTime();
+      const diasRestantes = Math.ceil((PRAZO_MS - decorrido) / (24 * 60 * 60 * 1000));
+      return {
+        id: r.id,
+        numero: r.numero,
+        criadoEm: r.criadoEm,
+        assuntoNome: r.assuntoNome,
+        tipoNome: r.tipoNome,
+        estudanteNome: r.estudanteNome,
+        diasRestantes,
+      };
+    });
+
+    res.json({ requerimentos });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao buscar requerimentos pendentes." });
   }
 });
 
