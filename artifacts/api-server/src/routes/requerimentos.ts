@@ -650,12 +650,19 @@ router.put("/:id/analisar", requireAuth, async (req, res) => {
     .returning();
 
   // ── Efeitos do Deferimento ─────────────────────────────────────────────────
+  let cartaoMotivo: string | undefined;
+  let cartaoCriado = false;
   if (status === "deferido") {
     try {
       const resultado = await processarDeferimento(existente, usuarioId);
-      if (!resultado.criado) console.warn(`[deferimento] Cartão não gerado: ${resultado.motivo}`);
+      cartaoCriado = resultado.criado;
+      if (!resultado.criado) {
+        cartaoMotivo = resultado.motivo;
+        console.warn(`[deferimento] Cartão não gerado: ${resultado.motivo}`);
+      }
     } catch (errDef) {
       console.error("[deferimento] Erro ao gerar cartão:", errDef);
+      cartaoMotivo = "Erro interno ao gerar cartão";
     }
   }
 
@@ -665,7 +672,7 @@ router.put("/:id/analisar", requireAuth, async (req, res) => {
     ipOrigem: req.ip,
   });
 
-  res.json(atualizado);
+  res.json({ ...atualizado, cartaoCriado, cartaoMotivo });
 });
 
 // ── Processamento de Deferimento — geração de cartões ─────────────────────────
@@ -716,9 +723,14 @@ async function processarDeferimento(req_: {
         .from(turmasTable)
         .where(eq(turmasTable.id, est.turmaId))
         .limit(1);
-      if (turma?.ano && turma?.semestre) {
-        anoSemestre = { id: null, ano: turma.ano, semestre: turma.semestre };
-        console.info(`[deferimento] req ${req_.id}: matrícula não encontrada — usando turma ${est.turmaId} (ano=${turma.ano} sem=${turma.semestre})`);
+      if (turma !== undefined) {
+        // turmas.ano e turmas.semestre são nullable — usar ano/semestre atual como último recurso
+        const anoAtual = new Date().getFullYear();
+        const semAtual = (new Date().getMonth() < 6 ? 1 : 2) as 1 | 2;
+        const ano = turma.ano ?? anoAtual;
+        const semestre = (turma.semestre ?? semAtual) as 1 | 2;
+        anoSemestre = { id: null, ano, semestre };
+        console.info(`[deferimento] req ${req_.id}: usando turma ${est.turmaId} (ano=${ano} sem=${semestre}${!turma.ano || !turma.semestre ? " — inferido do calendário atual" : ""})`);
       }
     }
 
