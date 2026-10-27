@@ -675,7 +675,11 @@ async function processarDeferimento(req_: {
   exposicaoMotivos: string | null; assuntoSlug: string | null;
 }, analisadoPorId: string): Promise<void> {
   const slug = req_.assuntoSlug;
-  if (!slug || !["saida-semestral", "saida-eventual"].includes(slug)) return;
+  if (!slug || !["saida-semestral", "saida-eventual"].includes(slug)) {
+    if (slug !== null) console.warn(`[deferimento] req ${req_.id}: assuntoSlug="${slug}" não gera cartão automático.`);
+    else console.warn(`[deferimento] req ${req_.id}: assuntoSlug é null — verifique se o assunto tem slug configurado na tabela requerimento_assuntos.`);
+    return;
+  }
 
   // Buscar usuarioId do estudante
   const [est] = await db
@@ -683,19 +687,25 @@ async function processarDeferimento(req_: {
     .from(estudantesTable)
     .where(eq(estudantesTable.id, req_.estudanteId))
     .limit(1);
-  if (!est?.usuarioId) return; // estudante sem conta — não é possível gerar cartão
+  if (!est?.usuarioId) {
+    console.warn(`[deferimento] req ${req_.id}: estudante ${req_.estudanteId} sem usuarioId vinculado — cartão não gerado.`);
+    return;
+  }
 
   if (slug === "saida-semestral") {
-    // Prefere a matriculaId armazenada no requerimento; fallback: qualquer matrícula ativa
+    // Prefere a matriculaId armazenada no requerimento; fallback: qualquer matrícula ativa não deletada
     const matWhere = req_.matriculaId
-      ? eq(matriculasTable.id, req_.matriculaId)
-      : and(eq(matriculasTable.usuarioId, est.usuarioId), eq(matriculasTable.ativo, true));
+      ? and(eq(matriculasTable.id, req_.matriculaId), isNull(matriculasTable.deletadoEm))
+      : and(eq(matriculasTable.usuarioId, est.usuarioId), eq(matriculasTable.ativo, true), isNull(matriculasTable.deletadoEm));
     const [mat] = await db
       .select({ id: matriculasTable.id, ano: matriculasTable.ano, semestre: matriculasTable.semestre })
       .from(matriculasTable)
       .where(matWhere)
       .limit(1);
-    if (!mat) return;
+    if (!mat) {
+      console.warn(`[deferimento] req ${req_.id}: nenhuma matrícula ativa encontrada para estudante ${req_.estudanteId} (usuarioId=${est.usuarioId}) — cartão não gerado.`);
+      return;
+    }
 
     const tipo = "cartao-semestral" as const;
     const jaExiste = await db
@@ -740,6 +750,46 @@ async function processarDeferimento(req_: {
     });
   }
 }
+
+// ── POST /api/requerimentos/:id/reprocessar-deferimento ──────────────────────
+// Permite recriar o cartão para requerimentos já deferidos cujo cartão não foi gerado
+router.post("/:id/reprocessar-deferimento", requireAuth, async (req, res) => {
+  const usuarioId = req.usuarioId!;
+  const roles = await buscarRoles(usuarioId);
+
+  const [existente] = await db
+    .select({
+      id:               requerimentosTable.id,
+      status:           requerimentosTable.status,
+      estudanteId:      requerimentosTable.estudanteId,
+      requerenteId:     requerimentosTable.requerenteId,
+      matriculaId:      requerimentosTable.matriculaId,
+      dataSolicitacao:  requerimentosTable.dataSolicitacao,
+      horaSolicitacao:  requerimentosTable.horaSolicitacao,
+      exposicaoMotivos: requerimentosTable.exposicaoMotivos,
+      assuntoId:        requerimentosTable.assuntoId,
+      assuntoSlug:      requerimentoAssuntosTable.slug,
+    })
+    .from(requerimentosTable)
+    .innerJoin(requerimentoAssuntosTable, eq(requerimentoAssuntosTable.id, requerimentosTable.assuntoId))
+    .where(eq(requerimentosTable.id, String(req.params.id)))
+    .limit(1);
+
+  if (!existente) return res.status(404).json({ error: "Requerimento não encontrado." });
+  if (existente.status !== "deferido") return res.status(422).json({ error: "Reprocessamento disponível apenas para requerimentos deferidos." });
+
+  const rolesAnalisadoras = await buscarRolesAnalisadoras(existente.assuntoId);
+  const podeAnalisar = roles.some(r => rolesAnalisadoras.includes(r));
+  if (!podeAnalisar) return res.status(403).json({ error: "Permissão negada." });
+
+  try {
+    await processarDeferimento(existente, usuarioId);
+    res.json({ ok: true, message: "Cartão reprocessado com sucesso." });
+  } catch (err) {
+    console.error("[reprocessar-deferimento] Erro:", err);
+    res.status(500).json({ error: "Erro ao reprocessar cartão." });
+  }
+});
 
 // ── POST /api/requerimentos/:id/assinar-analise ───────────────────────────────
 router.post("/:id/assinar-analise", requireAuth, async (req, res) => {

@@ -135,7 +135,7 @@ BEGIN
     -- Atualizar assuntos existentes com slug e requer_data_hora (migração de dados)
     SELECT id INTO v_tipo_id FROM requerimento_tipos LIMIT 1;
 
-    -- Renomeia "Pedido de Saída Antecipada" para variante Semestral
+    -- Garante slug 'saida-semestral' para assuntos com qualquer variação do nome, sem slug
     UPDATE requerimento_assuntos
     SET nome = 'Pedido de Saída Antecipada (Semestral)',
         slug = 'saida-semestral',
@@ -143,7 +143,10 @@ BEGIN
         requer_motivos = true,
         requer_data_hora = true
     WHERE tipo_id = v_tipo_id
-      AND nome = 'Pedido de Saída Antecipada'
+      AND (
+        nome ILIKE '%Saída Antecipada%Semestral%'
+        OR nome = 'Pedido de Saída Antecipada'
+      )
       AND slug IS NULL;
 
     -- Garante requer_data_hora=true no saida-semestral já existente
@@ -173,3 +176,18 @@ BEGIN
 
   END IF;
 END $$;
+
+-- ── Fix emergencial: garante slug em assuntos de saída antecipada sem slug ──
+-- Executar se o fluxo de deferimento não está gerando cartão automático
+-- (assuntos criados via UI admin ficam sem slug por padrão)
+UPDATE requerimento_assuntos
+SET slug = 'saida-semestral',
+    requer_data_hora = true
+WHERE nome ILIKE '%Saída Antecipada%Semestral%'
+  AND slug IS NULL;
+
+UPDATE requerimento_assuntos
+SET slug = 'saida-eventual',
+    requer_data_hora = true
+WHERE nome ILIKE '%Saída Antecipada%Eventual%'
+  AND slug IS NULL;
