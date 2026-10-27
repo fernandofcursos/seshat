@@ -186,7 +186,8 @@ export function AppSidebar() {
         nav("Apoio / Operacional", "/carometro/apoio-operacional", Wrench),
       ],
     }] : []),
-    ...((canManageRequerimentos || canManageTiposRequerimentos) ? [{
+    // Grupo "Requerimentos" standalone — não exibido para coordenadores (já têm o link no Portal do Coordenador)
+    ...((canManageRequerimentos || canManageTiposRequerimentos) && !(user?.roles ?? []).includes("coordenador") ? [{
       label: "Requerimentos",
       icon: FileText,
       color: "#0891b2",

@@ -96,11 +96,18 @@ function urgenciaBadge(dias: number) {
   return { label: `${dias} dias`, className: "bg-green-600 text-white" };
 }
 
-function DashboardTab({ dash, pendentes, onCiente }: {
+function DashboardTab({ dash, pendentes, requerimentos, onCiente }: {
   dash: Dashboard;
   pendentes: ReqPendente[];
+  requerimentos: { id: string; status: string }[];
   onCiente: (id: string) => void;
 }) {
+  const reqCounts = {
+    pendente:   requerimentos.filter((r) => ["pendente", "em_analise"].includes(r.status)).length,
+    deferido:   requerimentos.filter((r) => r.status === "deferido").length,
+    indeferido: requerimentos.filter((r) => r.status === "indeferido").length,
+    total:      requerimentos.length,
+  };
   return (
     <div className="space-y-6">
       {/* Stats */}
@@ -127,6 +134,32 @@ function DashboardTab({ dash, pendentes, onCiente }: {
           </CardContent>
         </Card>
       </div>
+
+      {/* KPIs de Requerimentos */}
+      {requerimentos.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base flex items-center gap-2">
+              <FileText className="h-4 w-4 text-cyan-600" /> Requerimentos
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-4 gap-2">
+              {[
+                { label: "Pendentes",   value: reqCounts.pendente,   cls: "text-amber-600"  },
+                { label: "Deferidos",   value: reqCounts.deferido,   cls: "text-green-700"  },
+                { label: "Indeferidos", value: reqCounts.indeferido, cls: "text-red-600"    },
+                { label: "Total",       value: reqCounts.total,      cls: "text-foreground" },
+              ].map((k) => (
+                <div key={k.label} className="text-center rounded-lg bg-muted/40 py-2 px-1">
+                  <p className={`text-xl font-bold ${k.cls}`}>{k.value}</p>
+                  <p className="text-xs text-muted-foreground">{k.label}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Requerimentos pendentes */}
       {pendentes.length > 0 && (
@@ -627,6 +660,15 @@ export default function PortalCoordenadorPage() {
     },
   });
 
+  const { data: requerimentosTodos } = useQuery<{ id: string; status: string }[]>({
+    queryKey: ["coor-requerimentos-todos"],
+    queryFn: async () => {
+      const r = await api("/api/requerimentos");
+      if (!r.ok) return [];
+      return r.json();
+    },
+  });
+
   const cienteMut = useMutation({
     mutationFn: async (id: string) => {
       const r = await apiJson(`/api/portal-coordenador/ocorrencias/${id}/ciente`, { method: "POST" });
@@ -693,7 +735,12 @@ export default function PortalCoordenadorPage() {
           {dashLoading ? (
             <p className="text-sm text-muted-foreground">Carregando...</p>
           ) : dash ? (
-            <DashboardTab dash={dash} pendentes={pendentesData?.requerimentos ?? []} onCiente={(id) => cienteMut.mutate(id)} />
+            <DashboardTab
+              dash={dash}
+              pendentes={pendentesData?.requerimentos ?? []}
+              requerimentos={requerimentosTodos ?? []}
+              onCiente={(id) => cienteMut.mutate(id)}
+            />
           ) : null}
         </TabsContent>
 
