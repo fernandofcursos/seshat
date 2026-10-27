@@ -136,30 +136,28 @@ function DashboardTab({ dash, pendentes, requerimentos, onCiente }: {
       </div>
 
       {/* KPIs de Requerimentos */}
-      {requerimentos.length > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <FileText className="h-4 w-4 text-cyan-600" /> Requerimentos
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-4 gap-2">
-              {[
-                { label: "Pendentes",   value: reqCounts.pendente,   cls: "text-amber-600"  },
-                { label: "Deferidos",   value: reqCounts.deferido,   cls: "text-green-700"  },
-                { label: "Indeferidos", value: reqCounts.indeferido, cls: "text-red-600"    },
-                { label: "Total",       value: reqCounts.total,      cls: "text-foreground" },
-              ].map((k) => (
-                <div key={k.label} className="text-center rounded-lg bg-muted/40 py-2 px-1">
-                  <p className={`text-xl font-bold ${k.cls}`}>{k.value}</p>
-                  <p className="text-xs text-muted-foreground">{k.label}</p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2">
+            <FileText className="h-4 w-4 text-cyan-600" /> Requerimentos
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-4 gap-2">
+            {[
+              { label: "Pendentes",   value: reqCounts.pendente,   cls: "text-amber-600"  },
+              { label: "Deferidos",   value: reqCounts.deferido,   cls: "text-green-700"  },
+              { label: "Indeferidos", value: reqCounts.indeferido, cls: "text-red-600"    },
+              { label: "Total",       value: reqCounts.total,      cls: "text-foreground" },
+            ].map((k) => (
+              <div key={k.label} className="text-center rounded-lg bg-muted/40 py-2 px-1">
+                <p className={`text-xl font-bold ${k.cls}`}>{k.value}</p>
+                <p className="text-xs text-muted-foreground">{k.label}</p>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Requerimentos pendentes */}
       {pendentes.length > 0 && (
