@@ -652,9 +652,9 @@ router.put("/:id/analisar", requireAuth, async (req, res) => {
   // ── Efeitos do Deferimento ─────────────────────────────────────────────────
   if (status === "deferido") {
     try {
-      await processarDeferimento(existente, usuarioId);
+      const resultado = await processarDeferimento(existente, usuarioId);
+      if (!resultado.criado) console.warn(`[deferimento] Cartão não gerado: ${resultado.motivo}`);
     } catch (errDef) {
-      // Log mas não falha a análise — cartão pode ser emitido manualmente
       console.error("[deferimento] Erro ao gerar cartão:", errDef);
     }
   }
@@ -669,31 +669,36 @@ router.put("/:id/analisar", requireAuth, async (req, res) => {
 });
 
 // ── Processamento de Deferimento — geração de cartões ─────────────────────────
+// Retorna string descrevendo o resultado para o endpoint poder reportar diagnóstico.
 async function processarDeferimento(req_: {
   id: string; estudanteId: string; requerenteId: string; matriculaId: string | null;
   dataSolicitacao: string | null; horaSolicitacao: string | null;
   exposicaoMotivos: string | null; assuntoSlug: string | null;
-}, analisadoPorId: string): Promise<void> {
+  horaSolicitacaoOverride?: string | null;
+}, analisadoPorId: string): Promise<{ criado: boolean; motivo?: string }> {
   const slug = req_.assuntoSlug;
   if (!slug || !["saida-semestral", "saida-eventual"].includes(slug)) {
-    if (slug !== null) console.warn(`[deferimento] req ${req_.id}: assuntoSlug="${slug}" não gera cartão automático.`);
-    else console.warn(`[deferimento] req ${req_.id}: assuntoSlug é null — verifique se o assunto tem slug configurado na tabela requerimento_assuntos.`);
-    return;
+    const motivo = slug !== null
+      ? `assuntoSlug="${slug}" não gera cartão automático`
+      : `assuntoSlug é null — configure o slug do assunto em Tipos de Solicitação`;
+    console.warn(`[deferimento] req ${req_.id}: ${motivo}`);
+    return { criado: false, motivo };
   }
 
-  // Buscar usuarioId do estudante
+  // Buscar usuarioId e turmaId do estudante
   const [est] = await db
-    .select({ usuarioId: estudantesTable.usuarioId })
+    .select({ usuarioId: estudantesTable.usuarioId, turmaId: estudantesTable.turmaId })
     .from(estudantesTable)
     .where(eq(estudantesTable.id, req_.estudanteId))
     .limit(1);
   if (!est?.usuarioId) {
-    console.warn(`[deferimento] req ${req_.id}: estudante ${req_.estudanteId} sem usuarioId vinculado — cartão não gerado.`);
-    return;
+    const motivo = `estudante ${req_.estudanteId} sem usuarioId vinculado`;
+    console.warn(`[deferimento] req ${req_.id}: ${motivo} — cartão não gerado`);
+    return { criado: false, motivo };
   }
 
   if (slug === "saida-semestral") {
-    // Prefere a matriculaId armazenada no requerimento; fallback: qualquer matrícula ativa não deletada
+    // 1º: matrícula explícita ou ativa em matriculas
     const matWhere = req_.matriculaId
       ? and(eq(matriculasTable.id, req_.matriculaId), isNull(matriculasTable.deletadoEm))
       : and(eq(matriculasTable.usuarioId, est.usuarioId), eq(matriculasTable.ativo, true), isNull(matriculasTable.deletadoEm));
@@ -702,9 +707,25 @@ async function processarDeferimento(req_: {
       .from(matriculasTable)
       .where(matWhere)
       .limit(1);
-    if (!mat) {
-      console.warn(`[deferimento] req ${req_.id}: nenhuma matrícula ativa encontrada para estudante ${req_.estudanteId} (usuarioId=${est.usuarioId}) — cartão não gerado.`);
-      return;
+
+    // 2º fallback: ano/semestre via estudantes.turmaId → turmas (sistema sem módulo de matrícula)
+    let anoSemestre: { id: string | null; ano: number; semestre: number } | null = mat ?? null;
+    if (!anoSemestre && est.turmaId) {
+      const [turma] = await db
+        .select({ ano: turmasTable.ano, semestre: turmasTable.semestre })
+        .from(turmasTable)
+        .where(eq(turmasTable.id, est.turmaId))
+        .limit(1);
+      if (turma?.ano && turma?.semestre) {
+        anoSemestre = { id: null, ano: turma.ano, semestre: turma.semestre };
+        console.info(`[deferimento] req ${req_.id}: matrícula não encontrada — usando turma ${est.turmaId} (ano=${turma.ano} sem=${turma.semestre})`);
+      }
+    }
+
+    if (!anoSemestre) {
+      const motivo = `nenhuma matrícula ativa nem turma com ano/semestre para estudante ${req_.estudanteId}`;
+      console.warn(`[deferimento] req ${req_.id}: ${motivo} — cartão não gerado`);
+      return { criado: false, motivo };
     }
 
     const tipo = "cartao-semestral" as const;
@@ -714,40 +735,48 @@ async function processarDeferimento(req_: {
       .where(and(
         eq(carteirasTable.usuarioId, est.usuarioId),
         eq(carteirasTable.tipo, tipo),
-        eq(carteirasTable.ano, mat.ano),
-        eq(carteirasTable.semestre, mat.semestre),
+        eq(carteirasTable.ano, anoSemestre.ano),
+        eq(carteirasTable.semestre, anoSemestre.semestre),
         eq(carteirasTable.status, "ativa"),
       ))
       .limit(1);
-    if (jaExiste.length) return; // idempotente
+    if (jaExiste.length) return { criado: false, motivo: "cartão semestral já existe para este período (idempotente)" };
 
-    const token = gerarTokenCarteira(est.usuarioId, tipo, mat.ano, mat.semestre);
+    const horaSaida = req_.horaSolicitacaoOverride ?? req_.horaSolicitacao ?? null;
+    const token = gerarTokenCarteira(est.usuarioId, tipo, anoSemestre.ano, anoSemestre.semestre);
     await db.insert(carteirasTable).values({
-      usuarioId: est.usuarioId,
-      matriculaId: mat.id,
-      tipo, ano: mat.ano, semestre: mat.semestre,
-      horarioSaida: req_.horaSolicitacao ?? null,
+      usuarioId:    est.usuarioId,
+      matriculaId:  anoSemestre.id,
+      tipo, ano: anoSemestre.ano, semestre: anoSemestre.semestre,
+      horarioSaida: horaSaida,
       status: "ativa", token,
     });
+    return { criado: true };
 
-  } else if (slug === "saida-eventual") {
-    // Exige data e horário informados no requerimento
-    if (!req_.dataSolicitacao || !req_.horaSolicitacao) return;
+  } else { // saida-eventual
+    const horaSaida   = req_.horaSolicitacaoOverride ?? req_.horaSolicitacao ?? null;
+    const dataSaida   = req_.dataSolicitacao ?? null;
+    if (!dataSaida || !horaSaida) {
+      const motivo = `dataSolicitacao ou horaSolicitacao ausentes — requerimento criado antes de requerDataHora ser obrigatório; use o override horaSolicitacao + dataSolicitacao no body de reprocessar-deferimento`;
+      console.warn(`[deferimento] req ${req_.id}: ${motivo}`);
+      return { criado: false, motivo };
+    }
 
     const token = gerarTokenCarteira(est.usuarioId, "cartao-saida-eventual",
       new Date().getFullYear(), new Date().getMonth() < 6 ? 1 : 2);
 
     await db.insert(cartoesSaidaTable).values({
-      estudanteId:         req_.estudanteId,
-      responsavelId:       req_.requerenteId,
-      dataSaida:           req_.dataSolicitacao,
-      horarioSaida:        req_.horaSolicitacao,
-      motivo:              req_.exposicaoMotivos?.slice(0, 300) ?? null,
-      status:              "aprovado",
-      aprovadoPorId:       analisadoPorId,
-      aprovadoEm:          new Date(),
+      estudanteId:   req_.estudanteId,
+      responsavelId: req_.requerenteId,
+      dataSaida,
+      horarioSaida:  horaSaida,
+      motivo:        req_.exposicaoMotivos?.slice(0, 300) ?? null,
+      status:        "aprovado",
+      aprovadoPorId: analisadoPorId,
+      aprovadoEm:    new Date(),
       token,
     });
+    return { criado: true };
   }
 }
 
@@ -782,9 +811,19 @@ router.post("/:id/reprocessar-deferimento", requireAuth, async (req, res) => {
   const podeAnalisar = roles.some(r => rolesAnalisadoras.includes(r));
   if (!podeAnalisar) return res.status(403).json({ error: "Permissão negada." });
 
+  // Aceita overrides para requerimentos legados criados sem data/hora
+  const { horaSolicitacao: horaSolicitacaoOverride, dataSolicitacao: dataSolicitacaoOverride } = req.body ?? {};
+
   try {
-    await processarDeferimento(existente, usuarioId);
-    res.json({ ok: true, message: "Cartão reprocessado com sucesso." });
+    const resultado = await processarDeferimento(
+      { ...existente, horaSolicitacaoOverride, dataSolicitacao: dataSolicitacaoOverride ?? existente.dataSolicitacao },
+      usuarioId,
+    );
+    if (resultado.criado) {
+      res.json({ ok: true, criado: true, message: "Cartão emitido com sucesso." });
+    } else {
+      res.status(422).json({ ok: false, criado: false, motivo: resultado.motivo });
+    }
   } catch (err) {
     console.error("[reprocessar-deferimento] Erro:", err);
     res.status(500).json({ error: "Erro ao reprocessar cartão." });
