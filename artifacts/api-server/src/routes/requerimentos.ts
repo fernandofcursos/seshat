@@ -789,7 +789,12 @@ router.post("/:id/assinar-analise", requireAuth, async (req, res) => {
 router.get("/admin/tipos", requirePermissao("roles:manage"), async (_req, res) => {
   const tipos = await db.select().from(requerimentoTiposTable).orderBy(requerimentoTiposTable.ordem);
   const assuntos = await db.select().from(requerimentoAssuntosTable).orderBy(requerimentoAssuntosTable.ordem);
-  res.json(tipos.map(t => ({ ...t, assuntos: assuntos.filter(a => a.tipoId === t.id) })));
+  const analisadores = await db.select().from(requerimentoTipoAnalisadoresTable);
+  res.json(tipos.map(t => ({
+    ...t,
+    assuntos: assuntos.filter(a => a.tipoId === t.id),
+    analisadores: analisadores.filter(a => a.tipoId === t.id).map(a => a.roleNome),
+  })));
 });
 
 router.post("/admin/tipos", requirePermissao("roles:manage"), async (req, res) => {
@@ -807,6 +812,35 @@ router.put("/admin/tipos/:id", requirePermissao("roles:manage"), async (req, res
     .returning();
   if (!atualizado) return res.status(404).json({ error: "Tipo não encontrado." });
   res.json(atualizado);
+});
+
+// ── ADMIN: GET /api/requerimentos/admin/tipos/:id/analisadores ────────────────
+router.get("/admin/tipos/:id/analisadores", requirePermissao("roles:manage"), async (req, res) => {
+  const tipoId = String(req.params.id);
+  const rows = await db
+    .select({ roleNome: requerimentoTipoAnalisadoresTable.roleNome })
+    .from(requerimentoTipoAnalisadoresTable)
+    .where(eq(requerimentoTipoAnalisadoresTable.tipoId, tipoId));
+  res.json({ roles: rows.map(r => r.roleNome) });
+});
+
+// ── ADMIN: PUT /api/requerimentos/admin/tipos/:id/analisadores ────────────────
+router.put("/admin/tipos/:id/analisadores", requirePermissao("roles:manage"), async (req, res) => {
+  const tipoId = String(req.params.id);
+  const { roles: novasRoles } = req.body as { roles: string[] };
+
+  if (!Array.isArray(novasRoles) || novasRoles.length === 0) {
+    return res.status(400).json({ error: "Pelo menos uma role é obrigatória." });
+  }
+
+  // Substituição atômica: DELETE + INSERT
+  await db.delete(requerimentoTipoAnalisadoresTable)
+    .where(eq(requerimentoTipoAnalisadoresTable.tipoId, tipoId));
+
+  await db.insert(requerimentoTipoAnalisadoresTable)
+    .values(novasRoles.map(roleNome => ({ tipoId, roleNome })));
+
+  res.json({ roles: novasRoles });
 });
 
 router.post("/admin/assuntos", requirePermissao("roles:manage"), async (req, res) => {
