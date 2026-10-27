@@ -913,19 +913,29 @@ router.put("/admin/tipos/:id/analisadores", requirePermissao("roles:manage"), as
   res.json({ roles: novasRoles });
 });
 
+// Mapeia o campo de UI "emissaoAutomatica" para slug + requerDataHora
+function resolverSlug(emissao?: string | null): { slug: string | null; requerDataHora: boolean } {
+  if (emissao === "cartao-semestral") return { slug: "saida-semestral", requerDataHora: true };
+  if (emissao === "cartao-diario")    return { slug: "saida-eventual",  requerDataHora: true };
+  return { slug: null, requerDataHora: false };
+}
+
 router.post("/admin/assuntos", requirePermissao("roles:manage"), async (req, res) => {
-  const { tipoId, nome, descricao, requerMotivos, ordem } = req.body;
+  const { tipoId, nome, descricao, requerMotivos, ordem, emissaoAutomatica } = req.body;
   if (!tipoId || !nome) return res.status(400).json({ error: "tipoId e nome obrigatórios." });
+  const { slug, requerDataHora } = resolverSlug(emissaoAutomatica);
   const [novo] = await db.insert(requerimentoAssuntosTable)
-    .values({ tipoId, nome, descricao: descricao ?? null, requerMotivos: !!requerMotivos, ordem: ordem ?? 99, ativo: true })
+    .values({ tipoId, nome, descricao: descricao ?? null, requerMotivos: !!requerMotivos,
+              slug, requerDataHora, ordem: ordem ?? 99, ativo: true })
     .returning();
   res.status(201).json(novo);
 });
 
 router.put("/admin/assuntos/:id", requirePermissao("roles:manage"), async (req, res) => {
-  const { nome, descricao, requerMotivos, ordem, ativo } = req.body;
+  const { nome, descricao, requerMotivos, ordem, ativo, emissaoAutomatica } = req.body;
+  const slugFields = emissaoAutomatica !== undefined ? resolverSlug(emissaoAutomatica) : {};
   const [atualizado] = await db.update(requerimentoAssuntosTable)
-    .set({ nome, descricao, requerMotivos, ordem, ativo })
+    .set({ nome, descricao, requerMotivos, ordem, ativo, ...slugFields })
     .where(eq(requerimentoAssuntosTable.id, String(req.params.id)))
     .returning();
   if (!atualizado) return res.status(404).json({ error: "Assunto não encontrado." });

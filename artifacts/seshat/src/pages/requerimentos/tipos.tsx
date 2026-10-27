@@ -28,12 +28,28 @@ async function fetchJson(url: string, opts?: RequestInit) {
   return res.json();
 }
 
+type EmissaoAutomatica = "nenhuma" | "cartao-semestral" | "cartao-diario";
+
+const EMISSAO_OPTIONS: { value: EmissaoAutomatica; label: string }[] = [
+  { value: "nenhuma",          label: "Nenhuma" },
+  { value: "cartao-semestral", label: "Cartão Semestral" },
+  { value: "cartao-diario",    label: "Cartão Diário" },
+];
+
+function slugToEmissao(slug: string | null | undefined): EmissaoAutomatica {
+  if (slug === "saida-semestral") return "cartao-semestral";
+  if (slug === "saida-eventual")  return "cartao-diario";
+  return "nenhuma";
+}
+
 type Assunto = {
   id: string;
   tipoId: string;
   nome: string;
   descricao: string | null;
+  slug: string | null;
   requerMotivos: boolean;
+  requerDataHora: boolean;
   ordem: number;
   ativo: boolean;
 };
@@ -70,9 +86,10 @@ function AssuntoRow({
   const [nome, setNome] = useState(assunto.nome);
   const [descricao, setDescricao] = useState(assunto.descricao ?? "");
   const [requerMotivos, setRequerMotivos] = useState(assunto.requerMotivos);
+  const [emissao, setEmissao] = useState<EmissaoAutomatica>(slugToEmissao(assunto.slug));
 
   const save = () => {
-    onUpdate(assunto.id, { nome, descricao: descricao || null, requerMotivos });
+    onUpdate(assunto.id, { nome, descricao: descricao || null, requerMotivos, emissaoAutomatica: emissao } as Partial<Assunto> & { emissaoAutomatica: EmissaoAutomatica });
     setEditing(false);
   };
 
@@ -80,6 +97,7 @@ function AssuntoRow({
     setNome(assunto.nome);
     setDescricao(assunto.descricao ?? "");
     setRequerMotivos(assunto.requerMotivos);
+    setEmissao(slugToEmissao(assunto.slug));
     setEditing(false);
   };
 
@@ -99,7 +117,7 @@ function AssuntoRow({
           placeholder="Descrição (opcional)"
           className="h-8 text-sm bg-background"
         />
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <label className="flex items-center gap-2 text-sm cursor-pointer">
             <input
               type="checkbox"
@@ -108,6 +126,16 @@ function AssuntoRow({
               className="rounded"
             />
             Requer exposição de motivos
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            Emissão automática:
+            <select
+              value={emissao}
+              onChange={(e) => setEmissao(e.target.value as EmissaoAutomatica)}
+              className="h-7 rounded border border-input bg-background px-2 text-xs"
+            >
+              {EMISSAO_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
           </label>
           <div className="flex-1" />
           <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600 hover:bg-green-50" onClick={save}>
@@ -131,6 +159,12 @@ function AssuntoRow({
       )}
       {assunto.requerMotivos && (
         <Badge variant="outline" className="text-xs shrink-0">Requer motivos</Badge>
+      )}
+      {assunto.slug === "saida-semestral" && (
+        <Badge className="text-xs shrink-0 bg-green-100 text-green-800 hover:bg-green-100">Cartão Semestral</Badge>
+      )}
+      {assunto.slug === "saida-eventual" && (
+        <Badge className="text-xs shrink-0 bg-blue-100 text-blue-800 hover:bg-blue-100">Cartão Diário</Badge>
       )}
       <Badge
         variant={assunto.ativo ? "default" : "secondary"}
@@ -187,8 +221,8 @@ function TipoCard({
 }: {
   tipo: Tipo;
   onUpdateTipo: (id: string, data: Partial<Tipo>) => void;
-  onAddAssunto: (tipoId: string, nome: string) => void;
-  onUpdateAssunto: (id: string, data: Partial<Assunto>) => void;
+  onAddAssunto: (tipoId: string, nome: string, emissao: EmissaoAutomatica) => void;
+  onUpdateAssunto: (id: string, data: Partial<Assunto> & { emissaoAutomatica?: EmissaoAutomatica }) => void;
   onDeleteAssunto: (id: string) => void;
   onUpdateAnalisadores: (tipoId: string, roles: string[]) => void;
 }) {
@@ -197,6 +231,7 @@ function TipoCard({
   const [nome, setNome] = useState(tipo.nome);
   const [addingAssunto, setAddingAssunto] = useState(false);
   const [novoAssunto, setNovoAssunto] = useState("");
+  const [novoAssuntoEmissao, setNovoAssuntoEmissao] = useState<EmissaoAutomatica>("nenhuma");
   const [editingAnalisadores, setEditingAnalisadores] = useState(false);
   const [rolesAnalisadoras, setRolesAnalisadoras] = useState<string[]>(tipo.analisadores ?? []);
   useEffect(() => { setRolesAnalisadoras(tipo.analisadores ?? []); }, [tipo.analisadores]);
@@ -208,8 +243,9 @@ function TipoCard({
 
   const handleAddAssunto = () => {
     if (novoAssunto.trim()) {
-      onAddAssunto(tipo.id, novoAssunto.trim());
+      onAddAssunto(tipo.id, novoAssunto.trim(), novoAssuntoEmissao);
       setNovoAssunto("");
+      setNovoAssuntoEmissao("nenhuma");
       setAddingAssunto(false);
     }
   };
@@ -344,17 +380,29 @@ function TipoCard({
           ))}
 
           {addingAssunto ? (
-            <div className="flex items-center gap-2 pt-1">
-              <Input
-                value={novoAssunto}
-                onChange={(e) => setNovoAssunto(e.target.value)}
-                placeholder="Nome do novo assunto"
-                className="h-8 text-sm flex-1"
-                autoFocus
-                onKeyDown={(e) => { if (e.key === "Enter") handleAddAssunto(); if (e.key === "Escape") setAddingAssunto(false); }}
-              />
-              <Button size="icon" variant="ghost" className="h-8 w-8 text-green-600" onClick={handleAddAssunto}><Check className="w-4 h-4" /></Button>
-              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setAddingAssunto(false)}><X className="w-4 h-4" /></Button>
+            <div className="space-y-1.5 pt-1">
+              <div className="flex items-center gap-2">
+                <Input
+                  value={novoAssunto}
+                  onChange={(e) => setNovoAssunto(e.target.value)}
+                  placeholder="Nome do novo assunto"
+                  className="h-8 text-sm flex-1"
+                  autoFocus
+                  onKeyDown={(e) => { if (e.key === "Enter") handleAddAssunto(); if (e.key === "Escape") setAddingAssunto(false); }}
+                />
+                <Button size="icon" variant="ghost" className="h-8 w-8 text-green-600" onClick={handleAddAssunto}><Check className="w-4 h-4" /></Button>
+                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setAddingAssunto(false)}><X className="w-4 h-4" /></Button>
+              </div>
+              <label className="flex items-center gap-2 text-xs text-muted-foreground pl-0.5">
+                Emissão automática:
+                <select
+                  value={novoAssuntoEmissao}
+                  onChange={(e) => setNovoAssuntoEmissao(e.target.value as EmissaoAutomatica)}
+                  className="h-7 rounded border border-input bg-background px-2 text-xs"
+                >
+                  {EMISSAO_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </label>
             </div>
           ) : (
             <Button variant="outline" size="sm" className="w-full mt-1 h-8 text-xs gap-1.5 border-dashed" onClick={() => setAddingAssunto(true)}>
@@ -398,14 +446,14 @@ export default function TiposRequerimentosPage() {
   });
 
   const createAssunto = useMutation({
-    mutationFn: (data: { tipoId: string; nome: string }) =>
+    mutationFn: (data: { tipoId: string; nome: string; emissaoAutomatica: EmissaoAutomatica }) =>
       fetchJson(`${BASE}/api/requerimentos/admin/assuntos`, { method: "POST", body: JSON.stringify(data) }),
     onSuccess: () => { invalidate(); toast({ title: "Assunto criado com sucesso." }); },
     onError: (e: Error) => toast({ title: e.message, variant: "destructive" }),
   });
 
   const updateAssunto = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<Assunto> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Partial<Assunto> & { emissaoAutomatica?: EmissaoAutomatica } }) =>
       fetchJson(`${BASE}/api/requerimentos/admin/assuntos/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     onSuccess: () => { invalidate(); toast({ title: "Assunto atualizado." }); },
     onError: (e: Error) => toast({ title: e.message, variant: "destructive" }),
@@ -516,7 +564,7 @@ export default function TiposRequerimentosPage() {
             key={tipo.id}
             tipo={tipo}
             onUpdateTipo={(id, data) => updateTipo.mutate({ id, data })}
-            onAddAssunto={(tipoId, nome) => createAssunto.mutate({ tipoId, nome })}
+            onAddAssunto={(tipoId, nome, emissao) => createAssunto.mutate({ tipoId, nome, emissaoAutomatica: emissao })}
             onUpdateAssunto={(id, data) => updateAssunto.mutate({ id, data })}
             onDeleteAssunto={(id) => deleteAssunto.mutate(id)}
             onUpdateAnalisadores={(id, roles) => updateAnalisadores.mutate({ id, roles })}
