@@ -205,10 +205,12 @@ router.get("/", requireAuth, async (req, res) => {
   const roles = await buscarRoles(usuarioId);
   const { status } = req.query;
 
-  const tiposPermitidos = await db
-    .select({ tipoId: requerimentoTipoAnalisadoresTable.tipoId })
-    .from(requerimentoTipoAnalisadoresTable)
-    .where(inArray(requerimentoTipoAnalisadoresTable.roleNome, roles));
+  const tiposPermitidos = roles.length > 0
+    ? await db
+        .select({ tipoId: requerimentoTipoAnalisadoresTable.tipoId })
+        .from(requerimentoTipoAnalisadoresTable)
+        .where(inArray(requerimentoTipoAnalisadoresTable.roleNome, roles))
+    : [];
   const isAnalisador = tiposPermitidos.length > 0;
 
   // All roles that can analyze any requerimento type (for signature enrichment)
@@ -273,7 +275,7 @@ router.get("/", requireAuth, async (req, res) => {
     assinaturaRows.filter((a) => a.papel === "analisador").map((a) => a.usuarioId)
   )];
   const roleMapLista = new Map<string, string>();
-  if (analisadorIds.length) {
+  if (analisadorIds.length && todasRolesAnalisadoras.length) {
     const roleRows = await db
       .select({ usuarioId: usuariosRolesTable.usuarioId, roleNome: rolesTable.nome })
       .from(usuariosRolesTable)
@@ -499,7 +501,7 @@ router.get("/:id", requireAuth, async (req, res) => {
     assinaturaRows.filter((a) => a.papel === "analisador").map((a) => a.usuarioId)
   )];
   const roleMap = new Map<string, string>();
-  if (analisadorIds.length) {
+  if (analisadorIds.length && rolesAnalisadoras449.length) {
     const roleRows = await db
       .select({ usuarioId: usuariosRolesTable.usuarioId, roleNome: rolesTable.nome })
       .from(usuariosRolesTable)
