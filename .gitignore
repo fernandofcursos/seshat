@@ -49,3 +49,6 @@ lib/api-client-react/dist
 *.tsbuildinfo
 .superpowers/
 .worktrees/
+
+# Não git arquivos textos
+.txt

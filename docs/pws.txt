@@ -1,0 +1,49 @@
+✅  Administrador criado com sucesso!
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   E-mail          : fernandofonsecacursos@gmail.com
+   Código de Acesso: XL8L9GZ7
+   Senha gerada    : Tc!MzF9CUl
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   No primeiro login você deverá definir uma nova senha.
+
+     Escola ETSM garantida (id: 00000000-0000-0000-0000-000000000001).
+
+
+✅  Chaves Ed25519 geradas com sucesso!
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Escola       : ETSM (00000000-0000-0000-0000-000000000001)
+   Chave pública: GhW5vtrp9NhpuQtv7dGHCrYr...
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   A escola está pronta para emitir e verificar tokens JWT.
+
+==============
+Nome Coordenador
+
+E-mail cordenador@gmail.com
+
+Código de Acesso SJ4PLECM
+
+Senha Provisória m41VHkQCAz
+
+===============
+Nome Professor
+
+E-mail professo@gmail.com
+
+Código de Acesso BNY8L3N6
+
+Senha Provisória qMrJZ5iyFz
+=========
+Nome Prof/Coorde
+
+E-mail profcoord@gmail.com
+
+Código de Acesso E4PUE5TR
+
+Senha Provisória YkUpcypC5o
+
+=======
+Código de acesso: VPKSHYQV
+
+Senha temporária: rlxcC1ONzn
+

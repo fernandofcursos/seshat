@@ -1,61 +1,54 @@
-# Carômetro de Equipe Pedagógica
+---
+description: Spec do carômetro de Equipe Pedagógica
+---
+
+# Equipe Pedagógica
 
 ## Spec
 
-Retorna os membros da equipe pedagógica da instituição em formato de carômetro (grade de fotos com nome). O agrupamento é feito por turno/curso quando o membro estiver vinculado a ofertas.
+Retorna os membros da equipe pedagógica da instituição. Os dados são exibidos em formato de carômetro (grade de fotos com nome). Quando os membros estiverem vinculados a turno ou curso específico, o agrupamento é feito por turno/curso.
 
 ## Endpoint
 
 `GET /api/carometro/equipe-pedagogica`
 
-Requer permissão `carometro:view`. Retorna `UsuarioCard[]` — array plano.
+## Response Shape
 
-```typescript
-type UsuarioCard = {
-  id: string;
-  nome: string | null;
-  email: string;
-  fotoUrl: string | null;
-  codigoAcesso: string;
-  roles: { id: string; nome: string }[];
-  ofertas: {
-    ofertaId: string; disciplinaId: string; disciplinaNome: string;
-    cursoId: string; cursoNome: string; turnoId: string; turnoNome: string;
-  }[];
-  cursosCoordenados: { id: string; nome: string }[];
-};
-```
-
-## Roles incluídas
-
-`coordenador`, `soe`, `aee`, `supervisao_pedagogica`
-
-## Regras de Visualização
-
-- **Disciplinas NÃO são exibidas** nos cards da Equipe Pedagógica (`showDisciplinas={false}`)
-- **Coordenador**: exibe abaixo do nome "Coord.: <cursos>" em violeta — obtido de `cursosCoordenados`
-- Agrupamento por turno/curso (via `ofertas`) quando vinculados; sem vínculo → grupo "Sem turno"
-- Apenas usuários ativos retornados
-
-## Implementação Frontend
-
-Componente em `artifacts/seshat/src/pages/seshat-grupo.tsx`:
-
-```tsx
-export function CarometroEquipePedagogica() {
-  return (
-    <CarometroGrupoPage
-      endpoint="/api/carometro/equipe-pedagogica"
-      titulo="Carômetro — Equipe Pedagógica"
-      descricao="Membros da equipe pedagógica agrupados por turno e curso."
-      showDisciplinas={false}
-    />
-  );
+```json
+{
+  "grupos": [
+    {
+      "turno": "Tarde",
+      "curso": "Ensino Fundamental",
+      "membros": [
+        {
+          "id": 3,
+          "nome": "Ana Costa",
+          "foto_url": "https://example.com/fotos/ana-costa.jpg",
+          "role": "coordenador"
+        },
+        {
+          "id": 4,
+          "nome": "Carlos Pereira",
+          "foto_url": "https://example.com/fotos/carlos-pereira.jpg",
+          "role": "supervisao_pedagogica"
+        }
+      ]
+    }
+  ]
 }
 ```
 
-O prop `showDisciplinas={false}` suprime a linha de disciplinas em `UserPhotoCard`. A linha de coordenações (`cursosCoordenados`) é independente e sempre exibida quando `roles` contém `coordenador`.
+## Regras de Negócio
+
+- Roles incluídas: `coordenador`, `soe`, `aee`, `supervisao_pedagogica`
+- Exibe apenas: nome e foto
+- Agrupamento por turno/curso quando o membro estiver vinculado a um turno ou curso específico
+- Membros sem vínculo de turno/curso aparecem em grupo geral sem agrupamento
+- Apenas usuários ativos devem ser retornados
 
 ## Padrão Visual dos Cards
 
-Cards 3:4 (retrato): `w-16 h-[85px]` (small) / `w-20 h-[107px]` (normal), grade `flex flex-wrap gap-2`. Nunca usar `w-24`/`w-28`.
+Ver skill `seshat-carometro-estudantes` — seção "Padrão Visual — Cards Fotográficos (3×4)".
+
+Cards usam proporção 3:4 (retrato), tamanhos `w-16 h-[85px]` (small) / `w-20 h-[107px]` (normal), grade `flex flex-wrap gap-2`. Nunca usar `w-24`/`w-28` nos cards de carômetro.

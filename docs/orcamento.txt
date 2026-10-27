@@ -1,0 +1,71 @@
+### Planejamento de Upgrade e Segurança de Dados - Samsung Book (NP550)
+
+Este documento apresenta duas propostas de upgrade de hardware focadas em confiabilidade e estabilidade para o fluxo de trabalho de doutorado, seguidas por diretrizes recomendadas de backup para evitar perda de dados acadêmicos. 
+
+### 📋 Cenário 1: Excelente Custo-Benefício Acadêmico (16 GB de RAM)
+
+*Recomendado para escrita da tese, gerenciadores de referências bibliográficas (Zotero, Mendeley), leitura simultânea de dezenas de PDFs pesados e planilhas robustas.* 
+
+* **Memória RAM (16 GB Total):** Memória Kingston Fury Impact 8GB DDR4 3200MHz 
+
+  * *Uso:* Adicionada ao slot livre para somar com os 8 GB de fábrica e ativar o Dual Channel.
+  * *Preço Médio:* R$ 260,00
+* **Armazenamento (Confiabilidade TLC):** SSD Crucial P3 Plus 1TB NVMe M.2 
+
+  * *Uso:* Armazenamento principal com chips Micron estáveis e excelente controle de temperatura.
+  * *Preço Médio:* R$ 499,00
+* **Autonomia:** Bateria bringIT Samsung NP550XDA 3900mAh 
+
+  * *Uso:* Substituição do componente interno desgastado.
+  * *Preço Médio:* R$ 230,62
+
+**Total Estimado em Peças (Cenário 1): R$ 989,62** 
+
+### 🚀 Cenário 2: Desempenho Máximo e Longo Prazo (32 GB de RAM)
+
+*Indicado caso sua pesquisa utilize análise de dados massivos, softwares estatísticos pesados (R, Python, SPSS, NVivo) ou processamento de mídias pesadas (como gravações de entrevistas longas).* 
+
+* **Memória RAM (32 GB Total):** 2x Memória Kingston Fury Impact 16GB DDR4 3200MHz 
+
+  * *Uso:* Substituição completa dos módulos antigos pelo teto máximo suportado pelo sistema.
+  * *Preço Médio:* R$ 1.150,00 (par)
+* **Armazenamento (Confiabilidade TLC):** SSD WD Blue SN580 1TB NVMe M.2 
+
+  * *Uso:* Armazenamento de alta durabilidade física (TBW) contra desgaste de gravação massiva de dados.
+  * *Preço Médio:* R$ 520,00
+* **Autonomia:** Bateria bringIT Samsung NP550XDA 3900mAh 
+
+  * *Uso:* Substituição do componente interno desgastado.
+  * *Preço Médio:* R$ 230,62
+
+**Total Estimado em Peças (Cenário 2): R$ 1.900,62** 
+
+### 🛡️ Estratégias de Backup Recomendadas para a Tese
+
+Para garantir o salvamento da sua pesquisa contra falhas físicas, furtos ou infecções por malware, adote a **Estratégia 3-2-1**: tenha pelo menos **3 cópias** dos seus dados, em **2 tipos de mídias diferentes**, com **1 cópia fora do seu ambiente físico**. 
+
+### 1. Sincronização em Nuvem em Tempo Real (Cópia de Trabalho)
+
+Configure o diretório principal da sua pesquisa (onde ficam os arquivos do Word, banco de dados e PDFs) em uma pasta integrada ao seu provedor de nuvem. 
+
+* **OneDrive ou Google Drive:** Utilize o aplicativo nativo configurado para inicializar com o Windows. Garanta que a opção "Sempre manter neste dispositivo" esteja ativa para acesso offline.
+* **Histórico de Versões:** Ambas as ferramentas permitem restaurar o arquivo para minutos ou dias atrás caso você salve por cima ou o arquivo corrompa.
+
+### 2. Backup Local Físico Automatizado (Segunda Mídia)
+
+Não dependa exclusivamente da internet. Tenha uma cópia em um HD Externo ou Pendrive robusto que fique desconectado do notebook quando não estiver em uso. 
+
+* **Histórico de Arquivos do Windows:** Ferramenta nativa que faz backup automático das suas pastas selecionadas para um drive externo de tempos em tempos.
+* **Rotina:** Conecte seu HD externo uma vez por semana (ex: toda sexta-feira) para atualizar o espelhamento físico.
+
+### 3. Gerenciamento de Referências com Nuvem Própria
+
+Teses integradas a gerenciadores de referências bibliográficas demandam atenção extra. 
+
+* **Zotero / Mendeley / EndNote:** Crie uma conta gratuita no servidor do gerenciador utilizado e ative a sincronização da biblioteca de metadados. Isso garante que a lista de citações bibliográficas não seja perdida se o computador quebrar.
+
+### 4. Congelamento de Versões Marcantes (Marco de Progresso)
+
+Sempre que concluir um capítulo, enviar um relatório de qualificação ou receber correções do orientador, gere um arquivo consolidado imutável. 
+
+* **Exportação em PDF:** Guarde cópias no formato AAAA-MM-DD_Nome-do-Arquivo_QUALIFICACAO.pdf em um e-mail enviado para si mesmo ou em um serviço secundário de nuvem. PDF é um formato universal que não sofre com problemas de formatação entre versões do Word.
