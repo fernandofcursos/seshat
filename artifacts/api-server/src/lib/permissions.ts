@@ -40,7 +40,7 @@ export async function buscarRoles(usuarioId: string): Promise<string[]> {
     .innerJoin(rolesTable, eq(rolesTable.id, usuariosRolesTable.roleId))
     .where(eq(usuariosRolesTable.usuarioId, usuarioId));
 
-  const roles = rows.map(r => r.nome);
+  const roles = rows.map(r => r.nome.trim());
   roleCache.set(usuarioId, { roles, expiraEm: Date.now() + TTL_MS });
   return roles;
 }

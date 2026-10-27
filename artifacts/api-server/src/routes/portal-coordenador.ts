@@ -459,9 +459,9 @@ router.get("/requerimentos-pendentes", async (req: Request, res: Response) => {
   try {
     const usuarioId = req.usuarioId!;
 
-    // Busca roles do coordenador
+    // Busca roles do coordenador (trim defensivo contra espaços no banco)
     const { buscarRoles } = await import("../lib/permissions.js") as any;
-    const roles: string[] = await buscarRoles(usuarioId);
+    const roles: string[] = (await buscarRoles(usuarioId)).map((r: string) => r.trim()).filter(Boolean);
     if (!roles.length) return res.json({ requerimentos: [] });
 
     // Tipos que o coordenador pode analisar

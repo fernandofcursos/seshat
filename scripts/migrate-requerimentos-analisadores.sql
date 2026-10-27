@@ -5,12 +5,9 @@ CREATE TABLE IF NOT EXISTS requerimento_tipo_analisadores (
   PRIMARY KEY (tipo_id, role_nome)
 );
 
--- Seed: todos os tipos sem analisadores configurados recebem secretaria + supervisao_pedagogica
+-- Seed: todos os tipos recebem secretaria + supervisao_pedagogica + coordenador como analisadores padrão
 INSERT INTO requerimento_tipo_analisadores (tipo_id, role_nome)
 SELECT rt.id, roles.nome
 FROM requerimento_tipos rt
-CROSS JOIN (VALUES ('secretaria'), ('supervisao_pedagogica')) AS roles(nome)
-WHERE NOT EXISTS (
-  SELECT 1 FROM requerimento_tipo_analisadores rta WHERE rta.tipo_id = rt.id
-)
+CROSS JOIN (VALUES ('secretaria'), ('supervisao_pedagogica'), ('coordenador')) AS roles(nome)
 ON CONFLICT DO NOTHING;
