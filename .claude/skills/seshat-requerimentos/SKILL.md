@@ -20,6 +20,27 @@ Permite ao estudante adulto (≥18 anos) ou ao Pai/Responsável solicitar servi�
 - Análise exclusiva: roles configuradas por tipo via `requerimento_tipo_analisadores` (dinâmico — não hardcoded)
 - Indeferido: parecer obrigatório (máx 1000 palavras)
 
+## Isolamento Multi-Tenant (escola)
+
+**CRÍTICO:** Todos os endpoints de listagem e escrita filtram por `estudantes.escola_id = req.escolaId` (extraído do JWT pelo middleware `requireAuth`). Um coordenador da Escola A jamais pode ver ou modificar requerimentos de estudantes de outra escola.
+
+Endpoints protegidos:
+
+| Endpoint | Filtro |
+|---|---|
+| `GET /api/requerimentos` (branch `isAnalisador`) | `eq(estudantesTable.escolaId, req.escolaId)` no WHERE |
+| `GET /api/requerimentos/:id` | JOIN `estudantes` + `eq(escolaId)` no WHERE → 404 para outro tenant |
+| `PUT /api/requerimentos/:id/analisar` | JOIN `estudantes` + `eq(escolaId)` no WHERE |
+| `POST /api/requerimentos/:id/assinar-analise` | JOIN `estudantes` + `eq(escolaId)` no WHERE |
+| `POST /api/requerimentos/:id/reprocessar-deferimento` | JOIN `estudantes` + `eq(escolaId)` no WHERE |
+
+Endpoints que **não precisam** do filtro de escola (já isolados pelo vínculo do usuário):
+
+| Endpoint | Motivo |
+|---|---|
+| `POST /api/requerimentos` (criação) | Estudante validado via `usuarioId` do JWT ou vínculo responsável |
+| `POST /api/requerimentos/:id/assinar` | Validado por `isProprietario` ou `isResponsavel` com vínculo direto |
+
 ## Tabelas (4NF — 3NF garantida)
 
 ```
