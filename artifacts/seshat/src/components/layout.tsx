@@ -69,7 +69,7 @@ export function AppSidebar() {
   const canManageGeral = canManageCursos || canManageTurnos || canManageTurmas;
   const canImport = hasAny("import:execute");
   const canManageUsuarios = hasAny("usuarios:manage");
-  const canManageRoles = hasAny("roles:manage") && isSuperAdmin;
+  const canManageRoles = hasAny("roles:manage");
   // Estudante e pai/responsável nunca veem o carômetro administrativo
   const canViewCarometro = hasAny("carometro:view") && !isEstudante && !isPaiResponsavel;
   const canViewEstudantes = hasAny("estudantes:view", "estudantes:manage");
@@ -254,6 +254,7 @@ export function AppSidebar() {
       bgColor: "#f5f3ff",
       items: [
         ...(canManageRoles ? [nav("Roles & Permissões", "/roles", ShieldCheck)] : []),
+        ...(canManageTiposRequerimentos ? [nav("Tipos de Solicitação", "/requerimentos/tipos", Tag)] : []),
         ...(canManageUsuarios ? [nav("Usuários", "/usuarios", UserCog)] : []),
         ...(canManageUsuarios ? [nav("Diagnóstico de E-mail", "/mailer-diagnostico", Mail)] : []),
       ],
