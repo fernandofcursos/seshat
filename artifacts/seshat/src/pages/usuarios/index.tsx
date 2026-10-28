@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import {
   useListUsuarios, useCreateUsuario, useUpdateUsuario, useDeleteUsuario,
   useUploadFotoUsuario, useListDisciplinas, useListRoles, useListRolesDisponiveis, useSetUsuarioRoles,
-  useResetarSenhaUsuario, getListUsuariosQueryKey,
+  useResetarSenhaUsuario, getListUsuariosQueryKey, useGetMe,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -592,8 +592,8 @@ function EditarUsuarioModal({
 }
 
 function UsuarioRow({
-  usuario, allRoles, allDisciplinas, onDelete,
-}: { usuario: Usuario; allRoles: RoleSummary[]; allDisciplinas: EnrichedDisc[]; onDelete: (id: string) => void }) {
+  usuario, allRoles, allDisciplinas, onDelete, currentUserId,
+}: { usuario: Usuario; allRoles: RoleSummary[]; allDisciplinas: EnrichedDisc[]; onDelete: (id: string) => void; currentUserId?: string }) {
   const [showEdit, setShowEdit] = useState(false);
   const [showDisc, setShowDisc] = useState(false);
   const [showRoles, setShowRoles] = useState(false);
@@ -668,21 +668,23 @@ function UsuarioRow({
         <Button variant="ghost" size="icon" className="h-8 w-8" title="Editar" onClick={() => setShowEdit(true)}>
           <Edit2 className="w-4 h-4 text-muted-foreground" />
         </Button>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"><Trash2 className="w-4 h-4" /></Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Excluir usuário?</AlertDialogTitle>
-              <AlertDialogDescription>O usuário {usuario.nome ?? usuario.email} será permanentemente excluído.</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction onClick={() => onDelete(usuario.id)} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        {usuario.id !== currentUserId && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"><Trash2 className="w-4 h-4" /></Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Excluir usuário?</AlertDialogTitle>
+                <AlertDialogDescription>O usuário {usuario.nome ?? usuario.email} será permanentemente excluído.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={() => onDelete(usuario.id)} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </div>
 
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
@@ -994,6 +996,7 @@ export default function UsuariosPage() {
   const { data: usuarios, isLoading, isError } = useListUsuarios();
   const { data: roles } = useListRolesDisponiveis();
   const { data: disciplinas } = useListDisciplinas();
+  const { data: me } = useGetMe();
   const del = useDeleteUsuario();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -1042,7 +1045,7 @@ export default function UsuariosPage() {
           </div>
         ) : (
           (usuarios as unknown as Usuario[])?.map((u) => (
-            <UsuarioRow key={u.id} usuario={u} allRoles={allRoles} allDisciplinas={allDisciplinas} onDelete={handleDelete} />
+            <UsuarioRow key={u.id} usuario={u} allRoles={allRoles} allDisciplinas={allDisciplinas} onDelete={handleDelete} currentUserId={me?.id} />
           ))
         )}
       </div>

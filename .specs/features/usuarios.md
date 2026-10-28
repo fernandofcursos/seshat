@@ -49,6 +49,12 @@ CRUD de usuários do sistema com suporte a roles, disciplinas, foto e credenciai
 - Roles de estudante exigem `dataNascimento`
 - Roles incompatíveis entre si retornam HTTP 422 com mensagem descritiva
 
+### Exclusão (DELETE /api/usuarios/:id)
+- **Auto-exclusão proibida:** o administrador não pode excluir o próprio usuário
+  - Backend: retorna HTTP 400 `"Não é possível excluir o próprio usuário"` quando `req.params.id === req.usuarioId`
+  - Frontend: botão de excluir (ícone lixeira) **não é renderizado** na linha do usuário logado — comparando `usuario.id` com `useGetMe().data.id`
+- Exclusão bem-sucedida: soft delete — preenche `deletadoEm` na tabela `usuarios`
+
 ### dataNascimento — regras gerais
 - Presente em `GET /api/usuarios` (lista) e `GET /api/usuarios/:id`
 - Editável via `PUT /api/usuarios/:id` tanto na criação quanto na edição
