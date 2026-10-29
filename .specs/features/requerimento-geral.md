@@ -238,11 +238,91 @@ UNIQUE (requerimento_id, usuario_id, papel)
 
 ## Menu
 
+### Perfil `coordenador`
+
+O `coordenador` acessa o módulo pelo "Portal do Coordenador". Dentro desse portal, a seção Requerimentos contém **apenas** "Análise de Requerimentos":
+
+```
+Portal do Coordenador
+└── Análise de Requerimentos → /requerimentos/analise
+```
+
+### Demais perfis com permissão `roles:manage` (gestão de tipos)
+
+Exibem o grupo autônomo "Requerimentos" fora do portal do coordenador:
+
+```
+Requerimentos
+├── Dashboard              → /requerimentos
+├── Tipos de Solicitação   → /requerimentos/tipos         (canManageTiposRequerimentos)
+├── Texto padrão           → /requerimentos/textos-padrao (canManageTiposRequerimentos)
+└── Análise de Requerimentos → /requerimentos/analise      (canManageRequerimentos)
+```
+
+### Outros portais (estudante, responsável, secretaria, supervisão)
+
 | Perfil | Localização | Link |
 |---|---|---|
 | `estudante` adulto | "Meu Portal" | `/requerimentos` |
 | `pai_responsavel` | "Portal do Responsável" | `/requerimentos` |
 | `secretaria` / `supervisao_pedagogica` | Grupo "Requerimentos" | `/requerimentos/analise` |
+
+### Lógica de controle (`layout.tsx`)
+
+```typescript
+canManageTiposRequerimentos = hasAny("roles:manage")
+canManageRequerimentos      = hasAny("requerimentos:manage") || isSecretaria || isSupervisao
+```
+
+O grupo autônomo "Requerimentos" é exibido somente quando:
+- `(canManageRequerimentos || canManageTiposRequerimentos)`
+- E o usuário **não** tem a role `coordenador` (o coordenador usa o portal dedicado)
+
+---
+
+## Textos Padrão
+
+Permite que administradores com `roles:manage` cadastrem modelos de texto pré-formatados vinculados a tipos de solicitação, reutilizáveis na elaboração de requerimentos.
+
+### Banco de dados — `requerimentos_textos_padrao`
+
+```sql
+CREATE TABLE requerimentos_textos_padrao (
+  id         uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+  tipo_id    uuid        NOT NULL REFERENCES requerimento_tipos(id) ON DELETE CASCADE,
+  titulo     varchar(200) NOT NULL,
+  corpo      text        NOT NULL,
+  ativo      boolean     NOT NULL DEFAULT true,
+  criado_em  timestamptz NOT NULL DEFAULT now(),
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  deletado_em   timestamptz        -- soft delete
+);
+CREATE INDEX idx_req_textos_padrao_tipo ON requerimentos_textos_padrao(tipo_id);
+```
+
+Migração: `scripts/migrate-requerimentos-textos-padrao.sql`
+
+### API — `/api/requerimentos/admin/textos-padrao`
+
+Requer `requireAuth` + `requirePermissao("roles:manage")`.
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| GET    | `/api/requerimentos/admin/textos-padrao` | Lista todos (com join do nome do tipo), ordenado por tipo + título |
+| POST   | `/api/requerimentos/admin/textos-padrao` | Cria `{ tipoId, titulo, corpo, ativo? }` |
+| PUT    | `/api/requerimentos/admin/textos-padrao/:id` | Atualiza campos parcialmente |
+| DELETE | `/api/requerimentos/admin/textos-padrao/:id` | Soft delete (set `deletadoEm`) |
+
+### UI — `/requerimentos/textos-padrao`
+
+- Acessível via permissão `canManageTiposRequerimentos` (`roles:manage`)
+- Listagem com colunas: Título, Tipo de Solicitação, Status (ativo/inativo), Ações
+- Formulário com:
+  - Select de "Tipo de Solicitação" (vinculado a `requerimento_tipos`)
+  - Campo Título
+  - **RichTextEditor** (componente `artifacts/seshat/src/components/ui/rich-text-editor.tsx`) — suporte a formatação estilo Word, colar do Word/Google Docs mantendo formatação
+  - Import de arquivo (.md, .txt, .docx, .pdf) via endpoint existente `/api/textos-padrao/extrair-texto`
+- Toggle de ativo/inativo inline na listagem
 
 ---
 
@@ -251,11 +331,15 @@ UNIQUE (requerimento_id, usuario_id, papel)
 | Arquivo | Responsabilidade |
 |---|---|
 | `lib/db/src/schema/requerimentos.ts` | Schema Drizzle + Zod |
+| `lib/db/src/schema/textos-padrao-requerimentos.ts` | Schema Drizzle para textos padrão |
 | `scripts/migrate-requerimentos.sql` | DDL + seed de assuntos |
+| `scripts/migrate-requerimentos-textos-padrao.sql` | DDL tabela textos_padrao |
 | `artifacts/api-server/src/routes/requerimentos.ts` | 7 endpoints + lógica de negócio |
-| `artifacts/api-server/src/index.ts` | Registra `/api/requerimentos` |
+| `artifacts/api-server/src/routes/requerimentos-textos-padrao.ts` | CRUD textos padrão |
+| `artifacts/api-server/src/index.ts` | Registra `/api/requerimentos` e `/api/requerimentos/admin/textos-padrao` |
 | `artifacts/api-server/src/scripts/seed-admin.ts` | 3 novas permissões + roles |
 | `artifacts/seshat/src/pages/requerimentos/index.tsx` | UI do requerente |
 | `artifacts/seshat/src/pages/requerimentos/analise.tsx` | UI da análise |
-| `artifacts/seshat/src/App.tsx` | Rotas `/requerimentos` e `/requerimentos/analise` |
-| `artifacts/seshat/src/components/layout.tsx` | Menu por perfil |
+| `artifacts/seshat/src/pages/requerimentos/textos-padrao.tsx` | UI textos padrão (RichTextEditor) |
+| `artifacts/seshat/src/App.tsx` | Rotas `/requerimentos`, `/requerimentos/analise`, `/requerimentos/textos-padrao` |
+| `artifacts/seshat/src/components/layout.tsx` | Menu por perfil (coordenador isolado, grupo autônomo) |

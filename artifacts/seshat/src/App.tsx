@@ -62,6 +62,7 @@ import TiposAvisosPage from "@/pages/tipos-avisos/index";
 import RequerimentosPage from "@/pages/requerimentos/index";
 import RequerimentoAnalisePage from "@/pages/requerimentos/analise";
 import TiposRequerimentosPage from "@/pages/requerimentos/tipos";
+import TextosPadraoRequerimentosPage from "@/pages/requerimentos/textos-padrao";
 import EeaaGestaoPage  from "./pages/eeaa/gestao";
 import EeaaAnalisePage from "./pages/eeaa/analise";
 import SoeGestaoPage from "./pages/soe/gestao";
@@ -154,6 +155,7 @@ function AppRoutes() {
           <Route path="/requerimentos" component={RequerimentosPage} />
           <Route path="/requerimentos/analise" component={RequerimentoAnalisePage} />
           <Route path="/requerimentos/tipos" component={TiposRequerimentosPage} />
+          <Route path="/requerimentos/textos-padrao" component={TextosPadraoRequerimentosPage} />
           <Route path="/iso27001" component={Iso27001Page} />
           <Route path="/eeaa/gestao"  component={EeaaGestaoPage} />
           <Route path="/eeaa/analise" component={EeaaAnalisePage} />

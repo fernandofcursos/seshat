@@ -295,11 +295,57 @@ Fiel ao formulário físico:
 
 ## Menu
 
-| Perfil | Grupo | Link |
+| Perfil | Grupo | Itens visíveis |
 |---|---|---|
 | `estudante` adulto | "Meu Portal" | `/requerimentos` |
 | `pai_responsavel` | "Portal do Responsável" | `/requerimentos` |
-| roles analisadoras (dinâmico) | "Requerimentos" | `/requerimentos/analise` |
+| `coordenador` | "Portal do Coordenador" | **Somente** "Análise de Requerimentos" → `/requerimentos/analise` |
+| admin / super-admin (`roles:manage`) | "Requerimentos" (grupo standalone) | Dashboard, Tipos de Solicitação, Texto padrão, Análise (se `requerimentos:manage`) |
+| roles analisadoras sem `coordenador` | "Requerimentos" (grupo standalone) | Dashboard, Análise de Requerimentos |
+
+> **Regra do coordenador:** o coordenador vê apenas "Análise de Requerimentos" no seu portal. Os itens de administração (Tipos de Solicitação, Texto padrão) aparecem somente para quem tem `roles:manage`.
+
+## Textos Padrão
+
+Modelos de texto por tipo de requerimento. Permissão: `roles:manage`.
+
+### Tabela: `requerimentos_textos_padrao`
+
+```sql
+CREATE TABLE requerimentos_textos_padrao (
+  id            uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+  tipo_id       uuid        NOT NULL REFERENCES requerimento_tipos(id) ON DELETE CASCADE,
+  titulo        varchar(200) NOT NULL,
+  corpo         text        NOT NULL,
+  ativo         boolean     NOT NULL DEFAULT true,
+  criado_em     timestamptz NOT NULL DEFAULT now(),
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  deletado_em   timestamptz
+);
+```
+
+### API
+
+| Método | Rota | Permissão |
+|---|---|---|
+| GET | `/api/requerimentos/admin/textos-padrao` | `roles:manage` |
+| POST | `/api/requerimentos/admin/textos-padrao` | `roles:manage` |
+| PUT | `/api/requerimentos/admin/textos-padrao/:id` | `roles:manage` |
+| DELETE | `/api/requerimentos/admin/textos-padrao/:id` | `roles:manage` (soft delete) |
+
+### UI
+
+Página: `artifacts/seshat/src/pages/requerimentos/textos-padrao.tsx` → rota `/requerimentos/textos-padrao`
+
+- `RichTextEditor` — suporte a digitação rica + copiar/colar de Word
+- Importação de arquivos: `.md`, `.txt`, `.docx`, `.pdf` (reutiliza `/api/textos-padrao/extrair-texto`)
+- Vinculado a `requerimento_tipos` (select de tipo ao criar/editar)
+
+### Migração
+
+```bash
+psql $DATABASE_URL -f scripts/migrate-requerimentos-textos-padrao.sql
+```
 
 ## Migração
 

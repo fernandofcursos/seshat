@@ -156,7 +156,6 @@ export function AppSidebar() {
       bgColor: "#eff6ff",
       items: [
         ...portalServiceItems({ carometro: true, ocorrencias: true, almoxarifado: true }),
-        ...(canManageTiposRequerimentos ? [nav("Tipos de Solicitação", "/requerimentos/tipos", Tag)] : []),
         nav("Análise de Requerimentos", "/requerimentos/analise", FileText),
       ],
     }] : []),
@@ -196,6 +195,7 @@ export function AppSidebar() {
       items: [
         nav("Dashboard", "/requerimentos", BarChart2),
         ...(canManageTiposRequerimentos ? [nav("Tipos de Solicitação", "/requerimentos/tipos", Tag)] : []),
+        ...(canManageTiposRequerimentos ? [nav("Texto padrão", "/requerimentos/textos-padrao", FileText)] : []),
         ...(canManageRequerimentos ? [nav("Análise de Requerimentos", "/requerimentos/analise", FileText)] : []),
       ],
     }] : []),
