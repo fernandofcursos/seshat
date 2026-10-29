@@ -291,7 +291,7 @@ Fiel ao formulário físico:
 | `requerimentos:view` | `estudante`, `pai_responsavel`, qualquer role com entrada em `requerimento_tipo_analisadores` |
 | `requerimentos:manage` | qualquer role com entrada em `requerimento_tipo_analisadores` |
 
-> **IMPORTANTE:** a lista de roles analisadoras não é hardcoded — toda verificação consulta `requerimento_tipo_analisadores`. Use `buscarRolesAnalisadoras(assuntoId)` nos endpoints que precisam autorizar análise.
+> **IMPORTANTE:** `buscarRolesAnalisadoras(assuntoId)` sempre retorna a união de `ROLES_ANALISADORAS_FIXAS` (`secretaria`, `supervisao_pedagogica`, `coordenador`) com as roles da tabela `requerimento_tipo_analisadores`. Isso garante que coordenador sempre possa analisar, mesmo sem o seed aplicado. Para o `GET /` (lista), usuários com role fixa recebem acesso a todos os tipos sem filtro de tabela.
 
 ## Menu
 
