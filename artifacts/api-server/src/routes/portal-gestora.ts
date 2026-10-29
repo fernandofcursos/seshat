@@ -19,6 +19,7 @@ import {
   sql,
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
+import { buscarPermissoes } from "../lib/permissions.js";
 import { z, ZodError } from "zod";
 
 const router = Router();
@@ -45,6 +46,10 @@ router.get("/me", async (req: Request, res: Response) => {
 
 router.get("/dashboard", async (req: Request, res: Response) => {
   try {
+    if (!req.escolaId) {
+      const perms = await buscarPermissoes(req.usuarioId!);
+      if (!perms.includes("admin-escolas:manage")) return res.json({ escolaId: null });
+    }
     const usuarioId = req.usuarioId!;
     const hoje = new Date();
     const hojeStr = hoje.toISOString().slice(0, 10);
