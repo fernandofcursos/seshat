@@ -255,7 +255,8 @@ router.get("/", requireAuth, async (req, res) => {
               tiposPermitidos.map((t) => t.tipoId),
             ),
             status ? eq(requerimentosTable.status, String(status)) : undefined,
-            req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined,
+            // Aceita estudantes sem escola_id definida (dados incompletos) para não excluir pendentes válidos
+            req.escolaId ? or(eq(estudantesTable.escolaId, req.escolaId), isNull(estudantesTable.escolaId)) : undefined,
           )
         : or(
             eq(requerimentosTable.requerenteId, usuarioId),
@@ -478,7 +479,7 @@ router.get("/:id", requireAuth, async (req, res) => {
     .leftJoin(turnosMat,                  eq(turnosMat.id, matriculasTable.turnoId))
     .where(and(
       eq(requerimentosTable.id, String(req.params.id)),
-      req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined,
+      req.escolaId ? or(eq(estudantesTable.escolaId, req.escolaId), isNull(estudantesTable.escolaId)) : undefined,
     ))
     .limit(1);
 
@@ -644,7 +645,7 @@ router.put("/:id/analisar", requireAuth, async (req, res) => {
     .innerJoin(estudantesTable, eq(estudantesTable.id, requerimentosTable.estudanteId))
     .where(and(
       eq(requerimentosTable.id, String(req.params.id)),
-      req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined,
+      req.escolaId ? or(eq(estudantesTable.escolaId, req.escolaId), isNull(estudantesTable.escolaId)) : undefined,
     ))
     .limit(1);
   if (!existente) return res.status(404).json({ error: "Requerimento não encontrado." });
@@ -832,7 +833,7 @@ router.post("/:id/reprocessar-deferimento", requireAuth, async (req, res) => {
     .innerJoin(estudantesTable, eq(estudantesTable.id, requerimentosTable.estudanteId))
     .where(and(
       eq(requerimentosTable.id, String(req.params.id)),
-      req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined,
+      req.escolaId ? or(eq(estudantesTable.escolaId, req.escolaId), isNull(estudantesTable.escolaId)) : undefined,
     ))
     .limit(1);
 
@@ -876,7 +877,7 @@ router.post("/:id/assinar-analise", requireAuth, async (req, res) => {
     .innerJoin(estudantesTable, eq(estudantesTable.id, requerimentosTable.estudanteId))
     .where(and(
       eq(requerimentosTable.id, String(req.params.id)),
-      req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined,
+      req.escolaId ? or(eq(estudantesTable.escolaId, req.escolaId), isNull(estudantesTable.escolaId)) : undefined,
     ))
     .limit(1);
   if (!req_) return res.status(404).json({ error: "Requerimento não encontrado." });
