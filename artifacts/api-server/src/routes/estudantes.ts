@@ -53,6 +53,7 @@ router.get("/", requirePermissao("estudantes:view"), async (req: Request, res: R
     const termoBusca = (busca || search) as string | undefined;
 
     const condicoes = [isNull(estudantesTable.deletadoEm)];
+    if (req.escolaId) condicoes.push(eq(estudantesTable.escolaId, req.escolaId));
     if (turmaId) condicoes.push(eq(estudantesTable.turmaId, turmaId as string));
     if (usuarioIdFilter) condicoes.push(eq(estudantesTable.usuarioId, usuarioIdFilter as string));
     if (termoBusca) {
@@ -147,7 +148,10 @@ router.get("/:id", requirePermissao("estudantes:view"), async (req: Request, res
       ))
       .leftJoin(turnosTable, eq(turnosTable.id, matriculasTable.turnoId))
       .leftJoin(usuariosTable, eq(estudantesTable.usuarioId, usuariosTable.id))
-      .where(eq(estudantesTable.id, String(req.params.id)));
+      .where(and(
+        eq(estudantesTable.id, String(req.params.id)),
+        req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined,
+      ));
 
     if (!e || e.deletadoEm) return res.status(404).json({ error: "Estudante não encontrado" });
 
@@ -352,7 +356,10 @@ router.put("/:id", requirePermissao("estudantes:manage"), async (req: Request, r
     const [estudante] = await db
       .update(estudantesTable)
       .set({ ...data, atualizadoEm: new Date() })
-      .where(eq(estudantesTable.id, String(req.params.id)))
+      .where(and(
+        eq(estudantesTable.id, String(req.params.id)),
+        req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined,
+      ))
       .returning({ id: estudantesTable.id, nome: estudantesTable.nome, registro: estudantesTable.registro, usuarioId: estudantesTable.usuarioId, fotoId: estudantesTable.fotoId, fotoStorageKey: estudantesTable.fotoStorageKey });
     if (!estudante) return res.status(404).json({ error: "Estudante não encontrado" });
 
@@ -452,7 +459,10 @@ router.delete("/:id", requirePermissao("estudantes:manage"), async (req: Request
     const [estudante] = await db
       .update(estudantesTable)
       .set({ deletadoEm: new Date() })
-      .where(eq(estudantesTable.id, String(req.params.id)))
+      .where(and(
+        eq(estudantesTable.id, String(req.params.id)),
+        req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined,
+      ))
       .returning({ id: estudantesTable.id });
     if (!estudante) return res.status(404).json({ error: "Estudante não encontrado" });
     await registrarAuditoria({
