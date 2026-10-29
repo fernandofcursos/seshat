@@ -47,6 +47,7 @@ import portalSecretariaRouter from "./routes/portal-secretaria.js";
 // Módulo Avisos e Informes
 import avisosInformesRouter from "./routes/avisos-informes.js";
 import requerimentosRouter from "./routes/requerimentos.js";
+import requerimentosTextosPadraoRouter from "./routes/requerimentos-textos-padrao.js";
 import eeaaRouter from "./routes/eeaa.js";
 import encaminhamentosRouter from "./routes/encaminhamentos.js";
 import soeRouter from "./routes/soe.js";
@@ -162,6 +163,7 @@ app.use("/api/portal-secretaria", portalSecretariaRouter);
 // Módulo Avisos e Informes
 app.use("/api/avisos-informes", avisosInformesRouter);
 app.use("/api/requerimentos", requerimentosRouter);
+app.use("/api/requerimentos/admin/textos-padrao", requerimentosTextosPadraoRouter);
 // Módulo EEAA — Equipe Especializada de Apoio à Aprendizagem
 app.use("/api/eeaa", eeaaRouter);
 app.use("/api/encaminhamentos", encaminhamentosRouter);
