@@ -9,7 +9,7 @@ import {
   eq, and, inArray,
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao } from "../lib/permissions.js";
+import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { gerarTokenCartaoSaida } from "./portal-responsavel.js";
 import { descriptografarFoto } from "../lib/crypto.js";
 
@@ -21,6 +21,10 @@ router.use(requireAuth);
 // GET /api/responsaveis-estudantes — listar vínculos
 router.get("/", requirePermissao("estudantes:manage"), async (req: Request, res: Response) => {
   try {
+    if (!req.escolaId) {
+      const perms = await buscarPermissoes(req.usuarioId!);
+      if (!perms.includes("admin-escolas:manage")) return res.json([]);
+    }
     const { estudanteId, usuarioId } = req.query as Record<string, string>;
 
     const rows = await db

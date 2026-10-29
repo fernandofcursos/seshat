@@ -241,6 +241,10 @@ async function notificarEstudante(
 
 router.get("/", requirePermissao("ocorrencias:view"), async (req: Request, res: Response) => {
   try {
+    if (!req.escolaId) {
+      const perms = await buscarPermissoes(req.usuarioId!);
+      if (!perms.includes("admin-escolas:manage")) return res.json([]);
+    }
     const { estudanteId } = req.query;
     const ocorrencias = await db
       .select({

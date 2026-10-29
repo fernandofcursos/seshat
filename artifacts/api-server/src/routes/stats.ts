@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { db, estudantesTable, turmasTable, cursosTable, turnosTable, isNull, sql, and, eq } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
+import { buscarPermissoes } from "../lib/permissions.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -8,6 +9,10 @@ router.use(requireAuth);
 // GET /api/stats — estatísticas gerais do sistema
 router.get("/", async (req: Request, res: Response) => {
   try {
+    if (!req.escolaId) {
+      const perms = await buscarPermissoes(req.usuarioId!);
+      if (!perms.includes("admin-escolas:manage")) return res.json({});
+    }
     const [[estudantes], [turmas], [cursos], [turnos]] = await Promise.all([
       db.select({ total: sql<number>`count(*)::int`, comFoto: sql<number>`count(*) filter (where foto_id is not null or foto_storage_key is not null)::int` })
         .from(estudantesTable)

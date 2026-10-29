@@ -10,7 +10,7 @@ import {
   eq, isNull, and, sql, inArray, ne,
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao } from "../lib/permissions.js";
+import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { enviarEmailBoasVindas } from "../lib/mailer.js";
 import { emitirCarteirasParaMatricula } from "./carteiras.js";
@@ -117,6 +117,10 @@ const enturmarSchema = z.object({
 
 router.get("/", requirePermissao("estudantes:manage"), async (req: Request, res: Response) => {
   try {
+    if (!req.escolaId) {
+      const perms = await buscarPermissoes(req.usuarioId!);
+      if (!perms.includes("admin-escolas:manage")) return res.json([]);
+    }
     // 1. Usuários com role 'estudante' (mesmo sem matrícula)
     const comRole = await db
       .select({ id: usuariosTable.id, nome: usuariosTable.nome, criadoEm: usuariosTable.criadoEm })
