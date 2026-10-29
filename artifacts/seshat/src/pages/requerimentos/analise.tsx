@@ -522,7 +522,7 @@ export default function RequerimentoAnalisePage() {
           <FileText className="h-6 w-6" /> Análise de Requerimentos
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Gerencie as solicitações recebidas pela Secretaria.
+          Gerencie as solicitações recebidas e pendentes de análise.
         </p>
       </div>
 
