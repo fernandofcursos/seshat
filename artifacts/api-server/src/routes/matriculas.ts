@@ -115,7 +115,7 @@ const enturmarSchema = z.object({
 // Retorna TODOS os estudantes: usuários com role 'estudante' + usuários com
 // matrícula ativa (UNION deduplicada). Inclui disciplinas cursadas por cada um.
 
-router.get("/", requirePermissao("estudantes:manage"), async (_req: Request, res: Response) => {
+router.get("/", requirePermissao("estudantes:manage"), async (req: Request, res: Response) => {
   try {
     // 1. Usuários com role 'estudante' (mesmo sem matrícula)
     const comRole = await db
@@ -123,7 +123,7 @@ router.get("/", requirePermissao("estudantes:manage"), async (_req: Request, res
       .from(usuariosTable)
       .innerJoin(usuariosRolesTable, eq(usuariosRolesTable.usuarioId, usuariosTable.id))
       .innerJoin(rolesTable, and(eq(rolesTable.id, usuariosRolesTable.roleId), eq(rolesTable.nome, "estudante")))
-      .where(isNull(usuariosTable.deletadoEm));
+      .where(and(isNull(usuariosTable.deletadoEm), req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : undefined));
 
     // 2. Usuários com matrícula ativa (mesmo sem role)
     const comMatricula = await db
@@ -133,7 +133,7 @@ router.get("/", requirePermissao("estudantes:manage"), async (_req: Request, res
         eq(matriculasTable.usuarioId, usuariosTable.id),
         isNull(matriculasTable.deletadoEm),
       ))
-      .where(isNull(usuariosTable.deletadoEm));
+      .where(and(isNull(usuariosTable.deletadoEm), req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : undefined));
 
     // UNION deduplicada por id
     const map = new Map<string, { id: string; nome: string | null; criadoEm: Date; matriculas: unknown[]; disciplinas: unknown[] }>();
@@ -298,6 +298,7 @@ router.post("/", requirePermissao("estudantes:manage"), async (req: Request, res
           codigoAcesso,
           senhaHash,
           primeiroAcesso: true,
+          escolaId: req.escolaId ?? null,
         }).returning();
 
         usuarioId = novoUsuario.id;
@@ -420,6 +421,7 @@ router.post("/", requirePermissao("estudantes:manage"), async (req: Request, res
         registro: body.registro,
         ano:      body.ano,
         semestre: body.semestre,
+        escolaId: req.escolaId ?? null,
       })
       .returning();
 
@@ -535,7 +537,7 @@ router.patch("/:id", requirePermissao("estudantes:manage"), async (req: Request,
       .from(matriculasTable)
       .innerJoin(turmasTable, eq(matriculasTable.turmaId, turmasTable.id))
       .innerJoin(cursosTable, eq(turmasTable.cursoId, cursosTable.id))
-      .where(and(eq(matriculasTable.id, String(req.params.id)), isNull(matriculasTable.deletadoEm)));
+      .where(and(eq(matriculasTable.id, String(req.params.id)), isNull(matriculasTable.deletadoEm), req.escolaId ? eq(matriculasTable.escolaId, req.escolaId) : undefined));
 
     if (!matAtual) return res.status(404).json({ error: "Enturmação não encontrada." });
 
@@ -617,7 +619,7 @@ router.delete("/:id", requirePermissao("estudantes:manage"), async (req: Request
     const [m] = await db
       .update(matriculasTable)
       .set({ deletadoEm: new Date(), ativo: false, atualizadoEm: new Date() })
-      .where(and(eq(matriculasTable.id, String(req.params.id)), isNull(matriculasTable.deletadoEm)))
+      .where(and(eq(matriculasTable.id, String(req.params.id)), isNull(matriculasTable.deletadoEm), req.escolaId ? eq(matriculasTable.escolaId, req.escolaId) : undefined))
       .returning();
 
     if (!m) return res.status(404).json({ error: "Enturmação não encontrada." });

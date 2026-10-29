@@ -53,13 +53,13 @@ router.get("/dashboard", async (req: Request, res: Response) => {
     const [{ value: totalEstudantes }] = await db
       .select({ value: count() })
       .from(matriculasTable)
-      .where(and(eq(matriculasTable.ativo, true), isNull(matriculasTable.deletadoEm)));
+      .where(and(eq(matriculasTable.ativo, true), isNull(matriculasTable.deletadoEm), req.escolaId ? eq(matriculasTable.escolaId, req.escolaId) : undefined));
 
     // totalTurmas
     const [{ value: totalTurmas }] = await db
       .select({ value: count() })
       .from(turmasTable)
-      .where(isNull(turmasTable.deletadoEm));
+      .where(and(isNull(turmasTable.deletadoEm), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined));
 
     // totalProfessores
     const profRows = await db
@@ -67,7 +67,7 @@ router.get("/dashboard", async (req: Request, res: Response) => {
       .from(usuariosTable)
       .innerJoin(usuariosRolesTable, eq(usuariosRolesTable.usuarioId, usuariosTable.id))
       .innerJoin(rolesTable, eq(rolesTable.id, usuariosRolesTable.roleId))
-      .where(and(eq(rolesTable.nome, "professor"), isNull(usuariosTable.deletadoEm)));
+      .where(and(eq(rolesTable.nome, "professor"), isNull(usuariosTable.deletadoEm), req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : undefined));
     const totalProfessores = profRows.length;
 
     // ocorrenciasHoje
@@ -77,6 +77,7 @@ router.get("/dashboard", async (req: Request, res: Response) => {
       .where(and(
         eq(ocorrenciasTable.dataOcorrencia, hojeStr as any),
         isNull(ocorrenciasTable.deletadoEm),
+        req.escolaId ? eq(ocorrenciasTable.escolaId, req.escolaId) : undefined,
       ));
 
     // ocorrenciasSemana — desde segunda-feira desta semana
@@ -89,6 +90,7 @@ router.get("/dashboard", async (req: Request, res: Response) => {
       .where(and(
         gte(ocorrenciasTable.dataOcorrencia, segStr as any),
         isNull(ocorrenciasTable.deletadoEm),
+        req.escolaId ? eq(ocorrenciasTable.escolaId, req.escolaId) : undefined,
       ));
 
     // ocorrenciasRecentes (limit 10)
@@ -107,7 +109,7 @@ router.get("/dashboard", async (req: Request, res: Response) => {
       .innerJoin(tiposOcorrenciasTable, eq(tiposOcorrenciasTable.id, ocorrenciasTable.tipoOcorrenciaId))
       .leftJoin(disciplinasTable, eq(disciplinasTable.id, ocorrenciasTable.disciplinaId))
       .leftJoin(usuariosTable, eq(usuariosTable.id, ocorrenciasTable.registradoPorId))
-      .where(isNull(ocorrenciasTable.deletadoEm))
+      .where(and(isNull(ocorrenciasTable.deletadoEm), req.escolaId ? eq(ocorrenciasTable.escolaId, req.escolaId) : undefined))
       .orderBy(desc(ocorrenciasTable.criadoEm))
       .limit(10);
 
@@ -172,7 +174,7 @@ router.get("/ocorrencias", async (req: Request, res: Response) => {
       .innerJoin(tiposOcorrenciasTable, eq(tiposOcorrenciasTable.id, ocorrenciasTable.tipoOcorrenciaId))
       .leftJoin(disciplinasTable, eq(disciplinasTable.id, ocorrenciasTable.disciplinaId))
       .leftJoin(usuariosTable, eq(usuariosTable.id, ocorrenciasTable.registradoPorId))
-      .where(isNull(ocorrenciasTable.deletadoEm))
+      .where(and(isNull(ocorrenciasTable.deletadoEm), req.escolaId ? eq(ocorrenciasTable.escolaId, req.escolaId) : undefined))
       .orderBy(desc(ocorrenciasTable.dataOcorrencia))
       .limit(50)
       .offset(offset);

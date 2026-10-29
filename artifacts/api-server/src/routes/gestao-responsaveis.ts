@@ -38,6 +38,7 @@ router.get("/", requirePermissao("estudantes:manage"), async (req: Request, res:
       .where(and(
         usuarioId   ? eq(responsaveisEstudantesTable.usuarioId,   usuarioId)   : undefined,
         estudanteId ? eq(responsaveisEstudantesTable.estudanteId, estudanteId) : undefined,
+        req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined,
       ))
       .orderBy(estudantesTable.nome);
 
@@ -54,6 +55,12 @@ router.post("/", requirePermissao("estudantes:manage"), async (req: Request, res
     const { usuarioId, estudanteId } = req.body as { usuarioId: string; estudanteId: string };
     if (!usuarioId || !estudanteId) return res.status(400).json({ error: "usuarioId e estudanteId são obrigatórios." });
 
+    if (req.escolaId) {
+      const [est] = await db.select({ id: estudantesTable.id }).from(estudantesTable)
+        .where(and(eq(estudantesTable.id, estudanteId), eq(estudantesTable.escolaId, req.escolaId))).limit(1);
+      if (!est) return res.status(404).json({ error: "Estudante não encontrado." });
+    }
+
     const [row] = await db
       .insert(responsaveisEstudantesTable)
       .values({ usuarioId, estudanteId, criadoPorId: operadorId })
@@ -69,6 +76,15 @@ router.post("/", requirePermissao("estudantes:manage"), async (req: Request, res
 // DELETE /api/responsaveis-estudantes/:id — remover vínculo
 router.delete("/:id", requirePermissao("estudantes:manage"), async (req: Request, res: Response) => {
   try {
+    if (req.escolaId) {
+      const [vinculo] = await db
+        .select({ estudanteId: responsaveisEstudantesTable.estudanteId })
+        .from(responsaveisEstudantesTable)
+        .innerJoin(estudantesTable, eq(responsaveisEstudantesTable.estudanteId, estudantesTable.id))
+        .where(and(eq(responsaveisEstudantesTable.id, String(req.params.id)), eq(estudantesTable.escolaId, req.escolaId)))
+        .limit(1);
+      if (!vinculo) return res.status(404).json({ error: "Vínculo não encontrado." });
+    }
     await db.delete(responsaveisEstudantesTable).where(eq(responsaveisEstudantesTable.id, String(req.params.id)));
     res.json({ ok: true });
   } catch (err) {
@@ -105,6 +121,7 @@ router.get("/cartoes-saida", requirePermissao("estudantes:manage"), async (req: 
       .where(and(
         estudanteId ? eq(cartoesSaidaTable.estudanteId, estudanteId) : undefined,
         status      ? eq(cartoesSaidaTable.status, status)           : undefined,
+        req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined,
       ))
       .orderBy(cartoesSaidaTable.dataSaida);
 

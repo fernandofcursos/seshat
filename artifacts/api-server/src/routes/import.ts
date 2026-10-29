@@ -358,7 +358,7 @@ router.post("/estudantes", requirePermissao("import:execute"), async (req: Reque
     const turmas = await db
       .select({ id: turmasTable.id, sigla: turmasTable.sigla })
       .from(turmasTable)
-      .where(isNull(turmasTable.deletadoEm));
+      .where(and(isNull(turmasTable.deletadoEm), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined));
     const turmaMap = new Map(turmas.map((t) => [t.sigla.toLowerCase(), t.id]));
 
     const { estudantesTable: est } = await import("@workspace/db");
@@ -378,14 +378,14 @@ router.post("/estudantes", requirePermissao("import:execute"), async (req: Reque
         const [existente] = await db
           .select({ id: est.id })
           .from(est)
-          .where(eq(est.registro, registro));
+          .where(and(eq(est.registro, registro), req.escolaId ? eq(est.escolaId, req.escolaId) : undefined));
 
         if (existente) {
           await db.update(est)
             .set({ nome, turmaId, observacao, atualizadoEm: new Date() })
             .where(eq(est.id, existente.id));
         } else {
-          await db.insert(est).values({ nome, registro, turmaId, observacao });
+          await db.insert(est).values({ nome, registro, turmaId, observacao, escolaId: req.escolaId ?? null });
         }
         imported++;
       } catch (err) {
