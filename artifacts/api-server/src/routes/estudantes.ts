@@ -11,7 +11,7 @@ import {
   descriptografarEmail as descriptografarEmailLib,
 } from "../lib/crypto.js";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao } from "../lib/permissions.js";
+import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 
 
@@ -49,6 +49,10 @@ async function carregarEmails(ids: string[]) {
 // Filtros: ?turmaId=uuid&busca=texto&search=texto
 router.get("/", requirePermissao("estudantes:view"), async (req: Request, res: Response) => {
   try {
+    if (!req.escolaId) {
+      const perms = await buscarPermissoes(req.usuarioId!);
+      if (!perms.includes("admin-escolas:manage")) return res.json([]);
+    }
     const { turmaId, busca, search, usuarioId: usuarioIdFilter } = req.query;
     const termoBusca = (busca || search) as string | undefined;
 
