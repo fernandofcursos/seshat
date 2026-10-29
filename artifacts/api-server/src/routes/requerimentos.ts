@@ -25,13 +25,17 @@ function contarPalavras(texto: string): number {
   return texto.trim().split(/\s+/).filter(Boolean).length;
 }
 
+// Roles que sempre podem analisar requerimentos, independente do seed da tabela.
+const ROLES_ANALISADORAS_FIXAS = ["secretaria", "supervisao_pedagogica", "coordenador"];
+
 async function buscarRolesAnalisadoras(assuntoId: string): Promise<string[]> {
   const rows = await db
     .select({ roleNome: requerimentoTipoAnalisadoresTable.roleNome })
     .from(requerimentoTipoAnalisadoresTable)
     .innerJoin(requerimentoAssuntosTable, eq(requerimentoAssuntosTable.tipoId, requerimentoTipoAnalisadoresTable.tipoId))
     .where(eq(requerimentoAssuntosTable.id, assuntoId));
-  return rows.map(r => r.roleNome);
+  const fromDb = rows.map(r => r.roleNome);
+  return [...new Set([...ROLES_ANALISADORAS_FIXAS, ...fromDb])];
 }
 
 function gerarTokenHash(requerimentoId: string, usuarioId: string, senha: string): string {
@@ -205,11 +209,15 @@ router.get("/", requireAuth, async (req, res) => {
   const roles = await buscarRoles(usuarioId);
   const { status } = req.query;
 
+  const temRoleFixa = roles.some(r => ROLES_ANALISADORAS_FIXAS.includes(r));
   const tiposPermitidos = roles.length > 0
-    ? await db
-        .select({ tipoId: requerimentoTipoAnalisadoresTable.tipoId })
-        .from(requerimentoTipoAnalisadoresTable)
-        .where(inArray(requerimentoTipoAnalisadoresTable.roleNome, roles))
+    ? temRoleFixa
+      // Role fixa: acessa todos os tipos sem restrição
+      ? await db.select({ tipoId: requerimentoTiposTable.id }).from(requerimentoTiposTable)
+      : await db
+          .select({ tipoId: requerimentoTipoAnalisadoresTable.tipoId })
+          .from(requerimentoTipoAnalisadoresTable)
+          .where(inArray(requerimentoTipoAnalisadoresTable.roleNome, roles))
     : [];
   const isAnalisador = tiposPermitidos.length > 0;
 

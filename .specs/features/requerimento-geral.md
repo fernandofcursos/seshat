@@ -199,10 +199,12 @@ UNIQUE (requerimento_id, usuario_id, papel)
 | Verificação | Roles permitidas |
 |---|---|
 | Criar requerimento | `estudante` (≥18 anos), `pai_responsavel` |
-| Visualizar requerimentos | `estudante`, `pai_responsavel`, `secretaria`, `supervisao_pedagogica` |
-| Analisar / Assinar análise | `secretaria`, `supervisao_pedagogica` |
+| Visualizar requerimentos | `estudante`, `pai_responsavel`, `secretaria`, `supervisao_pedagogica`, `coordenador` |
+| Analisar / Assinar análise | `secretaria`, `supervisao_pedagogica`, `coordenador` |
 
 > Controle feito via `buscarRoles` (não via tabela `permissoes`). Seed de `roles_permissoes` é opcional — o módulo funciona sem ele.
+
+> **Roles analisadoras fixas:** `secretaria`, `supervisao_pedagogica` e `coordenador` são tratadas como analisadoras de **todos os tipos** diretamente no código (`ROLES_ANALISADORAS_FIXAS` em `routes/requerimentos.ts`), independente do conteúdo da tabela `requerimento_tipo_analisadores`. Isso garante que o dashboard do coordenador sempre compute os requerimentos mesmo sem o seed aplicado.
 
 ---
 
