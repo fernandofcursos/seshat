@@ -187,13 +187,14 @@ export function AppSidebar() {
         nav("Apoio / Operacional", "/carometro/apoio-operacional", Wrench),
       ],
     }] : []),
-    // Grupo "Requerimentos" standalone — não exibido para coordenadores nem admins (já têm o link no Portal do Coordenador)
-    ...((canManageRequerimentos || canManageTiposRequerimentos) && !((user?.roles ?? []).includes("coordenador") || isAdmin) ? [{
+    // Grupo "Requerimentos" standalone — não exibido para coordenadores (já têm no Portal do Coordenador)
+    ...((canManageRequerimentos || canManageTiposRequerimentos) && !(user?.roles ?? []).includes("coordenador") ? [{
       label: "Requerimentos",
       icon: FileText,
       color: "#0891b2",
       bgColor: "#ecfeff",
       items: [
+        nav("Dashboard", "/requerimentos", BarChart2),
         ...(canManageTiposRequerimentos ? [nav("Tipos de Solicitação", "/requerimentos/tipos", Tag)] : []),
         ...(canManageRequerimentos ? [nav("Análise de Requerimentos", "/requerimentos/analise", FileText)] : []),
       ],
