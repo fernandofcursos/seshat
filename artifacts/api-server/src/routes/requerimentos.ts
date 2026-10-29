@@ -13,7 +13,7 @@ import {
 } from "@workspace/db";
 import { gerarTokenCarteira } from "./carteiras.js";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao, buscarRoles } from "../lib/permissions.js";
+import { requirePermissao, buscarRoles, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 
 const router = Router();
@@ -206,6 +206,10 @@ router.get("/elegibilidade", async (req, res) => {
 // Secretaria/Supervisor: lista todos (com filtro de status).
 router.get("/", requireAuth, async (req, res) => {
   const usuarioId = req.usuarioId!;
+  if (!req.escolaId) {
+    const perms = await buscarPermissoes(usuarioId);
+    if (!perms.includes("admin-escolas:manage")) return res.json([]);
+  }
   const roles = await buscarRoles(usuarioId);
   const { status } = req.query;
 
