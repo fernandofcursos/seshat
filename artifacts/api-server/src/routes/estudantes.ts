@@ -242,7 +242,7 @@ router.post("/", requirePermissao("estudantes:manage"), async (req: Request, res
     const { fotoBase64, ...body } = req.body;
     const { emails, ...data } = insertEstudanteSchema.parse(body);
 
-    const [estudante] = await db.insert(estudantesTable).values(data).returning();
+    const [estudante] = await db.insert(estudantesTable).values({ ...data, escolaId: req.escolaId ?? null }).returning();
 
     if (fotoBase64) {
       if (fotoBase64.length > 5_000_000) return res.status(413).json({ error: "Foto muito grande. Máximo: ~3.7MB" });
@@ -312,7 +312,7 @@ router.post("/:id/foto", requirePermissao("estudantes:manage"), async (req: Requ
         fotoStorageKey: null, fotoIv: null, fotoMimeType: null,
         fotoTamanhoBytes: null, fotoHashIntegridade: null, fotoDados: null,
       })
-      .where(eq(estudantesTable.id, estudanteId))
+      .where(and(eq(estudantesTable.id, estudanteId), req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined))
       .returning({ id: estudantesTable.id, usuarioId: estudantesTable.usuarioId });
 
     if (!estudante) return res.status(404).json({ error: "Estudante não encontrado" });

@@ -74,7 +74,7 @@ async function usuarioTemRole(usuarioId: string, roleName: string): Promise<bool
 
 // ── Helper: busca campos completos de uma ocorrência ─────────────────────────
 
-async function fetchOcorrenciaFull(id: string) {
+async function fetchOcorrenciaFull(id: string, escolaId?: string) {
   const [row] = await db
     .select({
       id:                       ocorrenciasTable.id,
@@ -103,7 +103,7 @@ async function fetchOcorrenciaFull(id: string) {
     .leftJoin(disciplinasTable,      eq(ocorrenciasTable.disciplinaId,      disciplinasTable.id))
     .leftJoin(turnosTable,           eq(ocorrenciasTable.turnoId,           turnosTable.id))
     .leftJoin(usuariosTable,         eq(ocorrenciasTable.registradoPorId,   usuariosTable.id))
-    .where(eq(ocorrenciasTable.id, id))
+    .where(and(eq(ocorrenciasTable.id, id), escolaId ? eq(ocorrenciasTable.escolaId, escolaId) : undefined))
     .limit(1);
   return row ?? null;
 }
@@ -270,8 +270,8 @@ router.get("/", requirePermissao("ocorrencias:view"), async (req: Request, res: 
       .leftJoin(turnosTable,           eq(ocorrenciasTable.turnoId,           turnosTable.id))
       .leftJoin(usuariosTable,         eq(ocorrenciasTable.registradoPorId,   usuariosTable.id))
       .where(estudanteId
-        ? and(isNull(ocorrenciasTable.deletadoEm), eq(ocorrenciasTable.estudanteId, estudanteId as string))
-        : isNull(ocorrenciasTable.deletadoEm))
+        ? and(isNull(ocorrenciasTable.deletadoEm), eq(ocorrenciasTable.estudanteId, estudanteId as string), req.escolaId ? eq(ocorrenciasTable.escolaId, req.escolaId) : undefined)
+        : and(isNull(ocorrenciasTable.deletadoEm), req.escolaId ? eq(ocorrenciasTable.escolaId, req.escolaId) : undefined))
       .orderBy(ocorrenciasTable.dataOcorrencia);
     res.json(ocorrencias);
   } catch (err) {
@@ -350,7 +350,7 @@ router.get("/estudante/:estudanteId", async (req: Request, res: Response) => {
 
 router.get("/:id", requirePermissao("ocorrencias:view"), async (req: Request, res: Response) => {
   try {
-    const row = await fetchOcorrenciaFull(String(req.params.id));
+    const row = await fetchOcorrenciaFull(String(req.params.id), req.escolaId);
     if (!row || (row as { deletadoEm?: unknown }).deletadoEm) {
       return res.status(404).json({ error: "Ocorrência não encontrada" });
     }
@@ -381,6 +381,7 @@ router.post("/", requirePermissao("ocorrencias:create"), async (req: Request, re
     const [ocorrencia] = await db.insert(ocorrenciasTable).values({
       ...data,
       registradoPorId: req.usuarioId,
+      escolaId: req.escolaId ?? null,
     }).returning();
 
     // Notificação: ambas são opt-in via flags do request
@@ -397,7 +398,7 @@ router.post("/", requirePermissao("ocorrencias:create"), async (req: Request, re
       endpoint: "POST /api/ocorrencias", metodoHttp: "POST", statusHttp: 201,
       duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
     });
-    res.status(201).json(await fetchOcorrenciaFull(ocorrencia.id));
+    res.status(201).json(await fetchOcorrenciaFull(ocorrencia.id, req.escolaId));
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Dados inválidos";
     res.status(400).json({ error: msg });
@@ -412,7 +413,7 @@ router.put("/:id", requirePermissao("ocorrencias:create"), async (req: Request, 
     const [ocorrencia] = await db
       .update(ocorrenciasTable)
       .set({ ...data, atualizadoEm: new Date() })
-      .where(and(eq(ocorrenciasTable.id, String(req.params.id)), isNull(ocorrenciasTable.deletadoEm)))
+      .where(and(eq(ocorrenciasTable.id, String(req.params.id)), isNull(ocorrenciasTable.deletadoEm), req.escolaId ? eq(ocorrenciasTable.escolaId, req.escolaId) : undefined))
       .returning();
     if (!ocorrencia) return res.status(404).json({ error: "Ocorrência não encontrada" });
     await registrarAuditoria({
@@ -421,7 +422,7 @@ router.put("/:id", requirePermissao("ocorrencias:create"), async (req: Request, 
       endpoint: "PUT /api/ocorrencias/:id", metodoHttp: "PUT", statusHttp: 200,
       duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
     });
-    res.json(await fetchOcorrenciaFull(ocorrencia.id));
+    res.json(await fetchOcorrenciaFull(ocorrencia.id, req.escolaId));
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : "Dados inválidos" });
   }
@@ -434,7 +435,7 @@ router.delete("/:id", requirePermissao("ocorrencias:create"), async (req: Reques
     const [ocorrencia] = await db
       .update(ocorrenciasTable)
       .set({ deletadoEm: new Date() })
-      .where(and(eq(ocorrenciasTable.id, String(req.params.id)), isNull(ocorrenciasTable.deletadoEm)))
+      .where(and(eq(ocorrenciasTable.id, String(req.params.id)), isNull(ocorrenciasTable.deletadoEm), req.escolaId ? eq(ocorrenciasTable.escolaId, req.escolaId) : undefined))
       .returning();
     if (!ocorrencia) return res.status(404).json({ error: "Ocorrência não encontrada" });
     await registrarAuditoria({
@@ -456,7 +457,7 @@ router.post("/:id/ciente", async (req: Request, res: Response) => {
     const [existente] = await db
       .select({ id: ocorrenciasTable.id, cienteEm: ocorrenciasTable.cienteEm, estudanteId: ocorrenciasTable.estudanteId })
       .from(ocorrenciasTable)
-      .where(and(eq(ocorrenciasTable.id, String(req.params.id)), isNull(ocorrenciasTable.deletadoEm)))
+      .where(and(eq(ocorrenciasTable.id, String(req.params.id)), isNull(ocorrenciasTable.deletadoEm), req.escolaId ? eq(ocorrenciasTable.escolaId, req.escolaId) : undefined))
       .limit(1);
 
     if (!existente) return res.status(404).json({ error: "Ocorrência não encontrada." });
@@ -522,7 +523,7 @@ router.post("/:id/ciente", async (req: Request, res: Response) => {
 
 router.post("/:id/notificar-pais", requirePermissao("ocorrencias:create"), async (req: Request, res: Response) => {
   try {
-    const ocorr = await fetchOcorrenciaFull(String(req.params.id));
+    const ocorr = await fetchOcorrenciaFull(String(req.params.id), req.escolaId);
     if (!ocorr) return res.status(404).json({ error: "Ocorrência não encontrada." });
 
     const resultado = await notificarPais(ocorr.id, ocorr.estudanteId, ocorr.turnoNome, ocorr.disciplinaNome);
@@ -545,7 +546,7 @@ router.post("/:id/notificar-pais", requirePermissao("ocorrencias:create"), async
 
 router.post("/:id/notificar-estudante", requirePermissao("ocorrencias:create"), async (req: Request, res: Response) => {
   try {
-    const ocorr = await fetchOcorrenciaFull(String(req.params.id));
+    const ocorr = await fetchOcorrenciaFull(String(req.params.id), req.escolaId);
     if (!ocorr) return res.status(404).json({ error: "Ocorrência não encontrada." });
 
     const resultado = await notificarEstudante(ocorr.id, ocorr.estudanteId, ocorr.turnoNome, ocorr.disciplinaNome);

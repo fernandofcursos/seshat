@@ -401,7 +401,7 @@ router.put("/:id/foto", requirePermissao("usuarios:manage"), async (req: Request
     const [u] = await db
       .update(usuariosTable)
       .set({ fotoId: fotoRow.id, atualizadoEm: new Date() })
-      .where(eq(usuariosTable.id, usuarioId))
+      .where(and(eq(usuariosTable.id, usuarioId), req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : undefined))
       .returning({ id: usuariosTable.id });
 
     if (!u) return res.status(404).json({ error: "Usuário não encontrado" });
@@ -502,7 +502,9 @@ router.put("/:id/roles", requirePermissao("usuarios:manage"), async (req: Reques
     const [usuario] = await db
       .select({ dataNascimento: usuariosTable.dataNascimento })
       .from(usuariosTable)
-      .where(eq(usuariosTable.id, String(req.params.id)));
+      .where(and(eq(usuariosTable.id, String(req.params.id)), req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : undefined));
+
+    if (!usuario && req.escolaId) return res.status(404).json({ error: "Usuário não encontrado" });
 
     const erroRegra = await validarRegrasRoles(roleIds, usuario?.dataNascimento);
     if (erroRegra) return res.status(422).json({ error: erroRegra });
@@ -536,6 +538,12 @@ router.put("/:id/cursos", requirePermissao("usuarios:manage"), async (req: Reque
 
     const usuarioId = String(req.params.id);
 
+    if (req.escolaId) {
+      const [alvo] = await db.select({ id: usuariosTable.id }).from(usuariosTable)
+        .where(and(eq(usuariosTable.id, usuarioId), eq(usuariosTable.escolaId, req.escolaId))).limit(1);
+      if (!alvo) return res.status(404).json({ error: "Usuário não encontrado" });
+    }
+
     await db.delete(coordenadorCursosTable).where(eq(coordenadorCursosTable.usuarioId, usuarioId));
 
     if (cursoIds.length > 0) {
@@ -565,6 +573,12 @@ router.put("/:id/disciplinas", requirePermissao("usuarios:manage"), async (req: 
       .parse(req.body);
 
     const usuarioId = String(req.params.id);
+
+    if (req.escolaId) {
+      const [alvo] = await db.select({ id: usuariosTable.id }).from(usuariosTable)
+        .where(and(eq(usuariosTable.id, usuarioId), eq(usuariosTable.escolaId, req.escolaId))).limit(1);
+      if (!alvo) return res.status(404).json({ error: "Usuário não encontrado" });
+    }
 
     await db.delete(usuarioDisciplinasTable).where(eq(usuarioDisciplinasTable.usuarioId, usuarioId));
 
@@ -596,7 +610,7 @@ router.post("/:id/resetar-senha", requirePermissao("usuarios:manage"), async (re
     const [u] = await db
       .update(usuariosTable)
       .set({ senhaHash, primeiroAcesso: true, atualizadoEm: new Date() })
-      .where(and(eq(usuariosTable.id, String(req.params.id)), isNull(usuariosTable.deletadoEm)))
+      .where(and(eq(usuariosTable.id, String(req.params.id)), isNull(usuariosTable.deletadoEm), req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : undefined))
       .returning();
 
     if (!u) return res.status(404).json({ error: "Usuário não encontrado" });

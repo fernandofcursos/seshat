@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { ZodError } from "zod";
-import { db, turmasTable, turmaTurnosTable, cursosTable, turnosTable, eq, isNull, inArray } from "@workspace/db";
+import { db, turmasTable, turmaTurnosTable, cursosTable, turnosTable, eq, isNull, inArray, and } from "@workspace/db";
 import { insertTurmaSchema } from "@workspace/db/schema";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
@@ -54,7 +54,7 @@ router.get("/", requirePermissao("turmas:manage"), async (req: Request, res: Res
       })
       .from(turmasTable)
       .leftJoin(cursosTable, eq(turmasTable.cursoId, cursosTable.id))
-      .where(isNull(turmasTable.deletadoEm))
+      .where(and(isNull(turmasTable.deletadoEm), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined))
       .orderBy(turmasTable.sigla);
 
     // Buscar turnos de cada turma
@@ -86,7 +86,7 @@ router.get("/", requirePermissao("turmas:manage"), async (req: Request, res: Res
 // GET /api/turmas/:id
 router.get("/:id", requirePermissao("turmas:manage"), async (req: Request, res: Response) => {
   try {
-    const [turma] = await db.select().from(turmasTable).where(eq(turmasTable.id, String(req.params.id)));
+    const [turma] = await db.select().from(turmasTable).where(and(eq(turmasTable.id, String(req.params.id)), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined));
     if (!turma || turma.deletadoEm) return res.status(404).json({ error: "Turma não encontrada" });
 
     const turnos = await db
@@ -105,7 +105,7 @@ router.get("/:id", requirePermissao("turmas:manage"), async (req: Request, res: 
 router.post("/", requirePermissao("turmas:manage"), async (req: Request, res: Response) => {
   try {
     const { turnoIds, ...turmaData } = insertTurmaSchema.parse(req.body);
-    const [turma] = await db.insert(turmasTable).values(turmaData).returning();
+    const [turma] = await db.insert(turmasTable).values({ ...turmaData, escolaId: req.escolaId ?? null }).returning();
 
     await db.insert(turmaTurnosTable).values(
       turnoIds.map((turnoId) => ({ turmaId: turma.id, turnoId }))
@@ -133,7 +133,7 @@ router.put("/:id", requirePermissao("turmas:manage"), async (req: Request, res: 
     const [turma] = await db
       .update(turmasTable)
       .set({ ...turmaData, atualizadoEm: new Date() })
-      .where(eq(turmasTable.id, id))
+      .where(and(eq(turmasTable.id, id), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined))
       .returning();
     if (!turma) return res.status(404).json({ error: "Turma não encontrada" });
 
@@ -162,7 +162,7 @@ router.delete("/:id", requirePermissao("turmas:manage"), async (req: Request, re
     const [turma] = await db
       .update(turmasTable)
       .set({ deletadoEm: new Date(), ativo: false })
-      .where(eq(turmasTable.id, String(req.params.id)))
+      .where(and(eq(turmasTable.id, String(req.params.id)), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined))
       .returning();
     if (!turma) return res.status(404).json({ error: "Turma não encontrada" });
     await registrarAuditoria({
