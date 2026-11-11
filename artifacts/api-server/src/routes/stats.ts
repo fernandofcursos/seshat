@@ -14,9 +14,10 @@ router.get("/", async (req: Request, res: Response) => {
       if (!perms.includes("admin-escolas:manage")) return res.json({});
     }
     const [[estudantes], [turmas], [cursos], [turnos]] = await Promise.all([
-      db.select({ total: sql<number>`count(*)::int`, comFoto: sql<number>`count(*) filter (where foto_id is not null or foto_storage_key is not null)::int` })
+      db.select({ total: sql<number>`count(*)::int`, comFoto: sql<number>`count(*) filter (where ${estudantesTable.fotoId} is not null or ${estudantesTable.fotoStorageKey} is not null)::int` })
         .from(estudantesTable)
-        .where(and(isNull(estudantesTable.deletadoEm), req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined)),
+        .innerJoin(turmasTable, eq(turmasTable.id, estudantesTable.turmaId))
+        .where(and(isNull(estudantesTable.deletadoEm), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined)),
       db.select({ total: sql<number>`count(*)::int` }).from(turmasTable).where(req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined),
       db.select({ total: sql<number>`count(*)::int` }).from(cursosTable),
       db.select({ total: sql<number>`count(*)::int` }).from(turnosTable),
