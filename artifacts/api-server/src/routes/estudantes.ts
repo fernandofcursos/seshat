@@ -57,7 +57,7 @@ router.get("/", requirePermissao("estudantes:view"), async (req: Request, res: R
     const termoBusca = (busca || search) as string | undefined;
 
     const condicoes = [isNull(estudantesTable.deletadoEm)];
-    if (req.escolaId) condicoes.push(eq(estudantesTable.escolaId, req.escolaId));
+    if (req.escolaId) condicoes.push(eq(turmasTable.escolaId, req.escolaId));
     if (turmaId) condicoes.push(eq(estudantesTable.turmaId, turmaId as string));
     if (usuarioIdFilter) condicoes.push(eq(estudantesTable.usuarioId, usuarioIdFilter as string));
     if (termoBusca) {

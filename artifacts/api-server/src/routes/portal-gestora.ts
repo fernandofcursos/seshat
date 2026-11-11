@@ -54,11 +54,12 @@ router.get("/dashboard", async (req: Request, res: Response) => {
     const hoje = new Date();
     const hojeStr = hoje.toISOString().slice(0, 10);
 
-    // totalEstudantes
+    // totalEstudantes — via turma como autoridade de tenant (escolaId pode ser NULL em estudantes legados)
     const [{ value: totalEstudantes }] = await db
       .select({ value: count() })
-      .from(matriculasTable)
-      .where(and(eq(matriculasTable.ativo, true), isNull(matriculasTable.deletadoEm), req.escolaId ? eq(matriculasTable.escolaId, req.escolaId) : undefined));
+      .from(estudantesTable)
+      .innerJoin(turmasTable, eq(turmasTable.id, estudantesTable.turmaId))
+      .where(and(isNull(estudantesTable.deletadoEm), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined));
 
     // totalTurmas
     const [{ value: totalTurmas }] = await db
