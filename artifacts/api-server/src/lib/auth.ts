@@ -79,7 +79,7 @@ export function setAuthCookie(res: Response, token: string): void {
     // Secure = apenas HTTPS em produção (HTTP em dev para localhost)
     secure: process.env.NODE_ENV === "production",
     // SameSite = apenas requisições do mesmo site (protege contra CSRF)
-    sameSite: "lax",
+    sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
     // 8 horas = mesma validade do JWT
     maxAge: 8 * 60 * 60 * 1000,
     // Path = disponível em todas as rotas
@@ -92,7 +92,7 @@ export function setTempCookie(res: Response, token: string): void {
   res.cookie("temp_token", token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
     maxAge: 5 * 60 * 1000, // 5 minutos
     path: "/",
   });

@@ -11,6 +11,7 @@ import {
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
 import multer from "multer";
+import { fileTypeFromBuffer } from "file-type";
 import path from "node:path";
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -515,6 +516,15 @@ router.post("/avisos/:id/anexos", requireAuth, requirePermissao("avisos:manage")
   async (req: Request, res: Response) => {
     try {
       if (!req.file) return res.status(400).json({ error: "Arquivo não enviado." });
+      // Validar magic bytes — impede bypass via MIME tipo declarado
+      const detected = await fileTypeFromBuffer(req.file.buffer);
+      // .doc/.xls (OLE2) são detectados como application/x-cfb; aceitar somente quando o MIME declarado for um desses formatos legados
+      const legacyOle = detected?.mime === "application/x-cfb" &&
+        (req.file.mimetype === "application/msword" || req.file.mimetype === "application/vnd.ms-excel");
+      // SVG deve ser bloqueado explicitamente mesmo que magic bytes pareçam válidos (XSS vector)
+      if (!detected || detected.mime === "image/svg+xml" || (!legacyOle && !ALLOWED_MIME[detected.mime])) {
+        return res.status(415).json({ error: "Tipo de arquivo não permitido." });
+      }
       const ext = ALLOWED_MIME[req.file.mimetype];
       const nomeArquivo = `${randomUUID()}.${ext}`;
       fs.writeFileSync(path.join(UPLOADS_DIR, nomeArquivo), req.file.buffer);

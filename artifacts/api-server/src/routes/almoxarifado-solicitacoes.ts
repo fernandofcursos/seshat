@@ -14,6 +14,7 @@ import {
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
+import { registrarAuditoria } from "../lib/audit.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -224,6 +225,16 @@ router.put("/solicitacoes/:id/aprovar", requirePermissao("almoxarifado:manage"),
     return res.status(status).json({ error: err.message });
   }
 
+  void registrarAuditoria({
+    tabela: "almoxarifado_solicitacoes",
+    operacao: "UPDATE",
+    registroId: String(req.params.id),
+    usuarioId: req.usuarioId,
+    ipOrigem: req.ip,
+    endpoint: "PUT /api/almoxarifado/solicitacoes/:id/aprovar",
+    metodoHttp: "PUT",
+    statusHttp: 200,
+  });
   res.json({ ok: true });
 });
 
@@ -240,6 +251,16 @@ router.put("/solicitacoes/:id/rejeitar", requirePermissao("almoxarifado:manage")
     .set({ status: "rejeitada", parecer, atualizadoEm: new Date() })
     .where(eq(almoxarifadoSolicitacoesTable.id, sol.id))
     .returning();
+  void registrarAuditoria({
+    tabela: "almoxarifado_solicitacoes",
+    operacao: "UPDATE",
+    registroId: String(req.params.id),
+    usuarioId: req.usuarioId,
+    ipOrigem: req.ip,
+    endpoint: "PUT /api/almoxarifado/solicitacoes/:id/rejeitar",
+    metodoHttp: "PUT",
+    statusHttp: 200,
+  });
   res.json(updated);
 });
 

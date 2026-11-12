@@ -7,6 +7,7 @@ import { Request, Response, NextFunction } from "express";
 import {
   registry, httpRequestsTotal, httpRequestDuration, httpRequestsInFlight, normalizeRoute
 } from "./lib/metrics.js";
+import { checkEnvironment } from "./lib/startup-check.js";
 import authRouter from "./routes/auth.js";
 // Fase 3: Importar rotas de LGPD e auditoria
 import lgpdRouter from "./routes/lgpd.js";
@@ -199,6 +200,7 @@ app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
 
 // Inicializar servidor Express na porta configurada
 const PORT = Number(process.env.PORT ?? 8080);
+checkEnvironment();
 app.listen(PORT, () => {
   console.log(`✅ API rodando na porta ${PORT}`);
 });

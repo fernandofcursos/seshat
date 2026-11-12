@@ -6,12 +6,13 @@ import {
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
+import { registrarAuditoria } from "../lib/audit.js";
 import { assinarEd25519, calcularExp, hashToken, type TokenPayload } from "../lib/token.js";
 
 const router = Router();
 router.use(requireAuth);
 
-const HMAC_KEY = process.env.SESSION_SECRET ?? "carometro-secret";
+const HMAC_KEY = process.env.SESSION_SECRET ?? (() => { throw new Error("[startup] SESSION_SECRET não definida.") })();
 
 // ── helper: buscar chave Ed25519 da escola ────────────────────────────────────
 
@@ -207,6 +208,16 @@ router.post("/:id/revogar", requirePermissao("estudantes:manage"), async (req: R
       .set({ status: "revogada", revogadoEm: new Date(), revogadoPorId: operadorId, atualizadoEm: new Date() })
       .where(eq(carteirasTable.id, carteira.id));
 
+    void registrarAuditoria({
+      tabela: "carteiras",
+      operacao: "UPDATE",
+      registroId: String(req.params.id),
+      usuarioId: req.usuarioId,
+      ipOrigem: req.ip,
+      endpoint: "POST /api/carteiras/:id/revogar",
+      metodoHttp: "POST",
+      statusHttp: 200,
+    });
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao revogar carteira" });
@@ -322,6 +333,16 @@ router.post("/emitir-liberacao/:usuarioId", requirePermissao("estudantes:manage"
       ...(tokenHashLib ? { tokenHash: tokenHashLib } : {}),
     }).returning();
 
+    void registrarAuditoria({
+      tabela: "carteiras",
+      operacao: "INSERT",
+      registroId: cartao.id,
+      usuarioId: req.usuarioId,
+      ipOrigem: req.ip,
+      endpoint: "POST /api/carteiras/emitir-liberacao",
+      metodoHttp: "POST",
+      statusHttp: 201,
+    });
     res.status(201).json({ ok: true, cartao });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao emitir cartão de liberação" });

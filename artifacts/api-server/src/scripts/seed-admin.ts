@@ -26,7 +26,7 @@ function getKey(): Buffer {
     return createHash("sha256").update(raw).digest();
   }
   // Fallback: derivar da SESSION_SECRET (compatibilidade com instalações sem ENCRYPTION_KEY)
-  const secret = process.env.SESSION_SECRET ?? "default-dev-secret-change-in-production";
+  const secret = process.env.SESSION_SECRET ?? (() => { throw new Error("[startup] SESSION_SECRET não definida.") })();
   return createHash("sha256").update(secret).digest();
 }
 
