@@ -13,6 +13,7 @@ import { signToken, signTempToken, setAuthCookie, setTempCookie, clearAuthCookie
 import { descriptografarEmail } from "../lib/crypto.js";
 import { enviarEmailRecuperacao } from "../lib/mailer.js";
 import { invalidarCachePermissoes } from "../lib/permissions.js";
+import { registrarAuditoria } from "../lib/audit.js";
 
 const router = Router();
 
@@ -171,6 +172,16 @@ router.post("/login", loginRateLimit, async (req: Request, res: Response) => {
     let email = "";
     try { email = descriptografarEmail(usuario.emailEncrypted); } catch { /* mantém vazio */ }
 
+    void registrarAuditoria({
+      tabela: "usuarios",
+      operacao: "SELECT",
+      registroId: usuario.id,
+      usuarioId: usuario.id,
+      ipOrigem: req.ip,
+      endpoint: "POST /api/auth/login",
+      metodoHttp: "POST",
+      statusHttp: 200,
+    });
     return res.json({
       id:            usuario.id,
       nome:          usuario.nome,
@@ -233,6 +244,16 @@ router.post("/change-password", requireAuth, async (req: Request, res: Response)
       .set({ senhaHash: novaSenhaHash, primeiroAcesso: false, atualizadoEm: new Date() })
       .where(eq(usuariosTable.id, usuario.id));
 
+    void registrarAuditoria({
+      tabela: "usuarios",
+      operacao: "UPDATE",
+      registroId: req.usuarioId,
+      usuarioId: req.usuarioId,
+      ipOrigem: req.ip,
+      endpoint: "POST /api/auth/change-password",
+      metodoHttp: "POST",
+      statusHttp: 200,
+    });
     return res.status(204).send();
   } catch {
     res.status(500).json({ error: "Erro ao alterar senha" });

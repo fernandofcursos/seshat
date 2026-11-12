@@ -13,6 +13,7 @@ import {
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
+import { registrarAuditoria } from "../lib/audit.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -84,6 +85,16 @@ router.put("/emprestimos/:id/retirar", async (req, res) => {
     .set({ status: "retirado", dataRetirada: new Date(), registradoPorId: req.usuarioId, atualizadoEm: new Date() })
     .where(eq(almoxarifadoEmprestimosTable.id, emp.id))
     .returning();
+  void registrarAuditoria({
+    tabela: "almoxarifado_emprestimos",
+    operacao: "UPDATE",
+    registroId: emp.id,
+    usuarioId: req.usuarioId,
+    ipOrigem: req.ip,
+    endpoint: "PUT /api/almoxarifado/emprestimos/:id/retirar",
+    metodoHttp: "PUT",
+    statusHttp: 200,
+  });
   res.json(updated);
 });
 

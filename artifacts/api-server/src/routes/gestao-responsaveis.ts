@@ -10,6 +10,7 @@ import {
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
+import { registrarAuditoria } from "../lib/audit.js";
 import { gerarTokenCartaoSaida } from "./portal-responsavel.js";
 import { descriptografarFoto } from "../lib/crypto.js";
 
@@ -156,6 +157,16 @@ router.post("/cartoes-saida/:id/aprovar", requirePermissao("estudantes:manage"),
       .set({ status: "aprovado", aprovadoPorId: operadorId, aprovadoEm: new Date(), observacaoAprovador: observacao ?? null, token, atualizadoEm: new Date() })
       .where(eq(cartoesSaidaTable.id, cartao.id));
 
+    void registrarAuditoria({
+      tabela: "cartoes_saida",
+      operacao: "UPDATE",
+      registroId: String(req.params.id),
+      usuarioId: req.usuarioId,
+      ipOrigem: req.ip,
+      endpoint: "POST /api/gestao-responsaveis/cartoes-saida/:id/aprovar",
+      metodoHttp: "POST",
+      statusHttp: 200,
+    });
     res.json({ ok: true, token });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao aprovar cartão" });
@@ -181,6 +192,16 @@ router.post("/cartoes-saida/:id/recusar", requirePermissao("estudantes:manage"),
       .set({ status: "recusado", aprovadoPorId: operadorId, aprovadoEm: new Date(), observacaoAprovador: observacao ?? null, atualizadoEm: new Date() })
       .where(eq(cartoesSaidaTable.id, cartao.id));
 
+    void registrarAuditoria({
+      tabela: "cartoes_saida",
+      operacao: "UPDATE",
+      registroId: String(req.params.id),
+      usuarioId: req.usuarioId,
+      ipOrigem: req.ip,
+      endpoint: "POST /api/gestao-responsaveis/cartoes-saida/:id/recusar",
+      metodoHttp: "POST",
+      statusHttp: 200,
+    });
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao recusar cartão" });
