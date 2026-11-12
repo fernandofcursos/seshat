@@ -9,6 +9,7 @@ import pinoHttp from "pino-http";
 export function createApp(): Express {
   // Instanciar aplicação Express
   const app = express();
+  app.set("trust proxy", false);
 
   // ISO 27001 — A.8.26: segurança em aplicações (headers de segurança)
   // Helmet adiciona headers HTTP importantes para mitigação de ataques comuns
