@@ -36,7 +36,7 @@ function getKey(): Buffer {
     if (/^[0-9a-fA-F]{64}$/.test(raw)) return Buffer.from(raw, "hex");
     return createHash("sha256").update(raw).digest();
   }
-  const secret = process.env.SESSION_SECRET ?? "default-dev-secret-change-in-production";
+  const secret = process.env.SESSION_SECRET ?? (() => { throw new Error("[startup] SESSION_SECRET não definida.") })();
   return createHash("sha256").update(secret).digest();
 }
 

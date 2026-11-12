@@ -11,7 +11,7 @@ import { assinarEd25519, calcularExp, hashToken, type TokenPayload } from "../li
 const router = Router();
 router.use(requireAuth);
 
-const HMAC_KEY = process.env.SESSION_SECRET ?? "carometro-secret";
+const HMAC_KEY = process.env.SESSION_SECRET ?? (() => { throw new Error("[startup] SESSION_SECRET não definida.") })();
 
 // ── helper: buscar chave Ed25519 da escola ────────────────────────────────────
 

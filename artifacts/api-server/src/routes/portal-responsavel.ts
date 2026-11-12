@@ -26,7 +26,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from "crypto";
 const router = Router();
 router.use(requireAuth);
 
-const HMAC_KEY = process.env.SESSION_SECRET ?? "carometro-secret";
+const HMAC_KEY = process.env.SESSION_SECRET ?? (() => { throw new Error("[startup] SESSION_SECRET não definida.") })();
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 

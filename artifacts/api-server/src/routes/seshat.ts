@@ -64,7 +64,7 @@ function decryptEmail(encrypted: string, secret: string): string {
 }
 
 async function getUsuariosPorRoles(nomes: string[], escolaId?: string | null): Promise<UsuarioCardAPI[]> {
-  const secret = process.env["SESSION_SECRET"] ?? "default-dev-secret-change-in-production";
+  const secret = process.env["SESSION_SECRET"] ?? (() => { throw new Error("[startup] SESSION_SECRET não definida.") })();
 
   // 1. Buscar usuários com as roles informadas, isolados pela escola do solicitante
   const whereClause = escolaId

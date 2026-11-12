@@ -13,7 +13,7 @@ export function getChaveEncriptacao(): Buffer {
 // Chave de e-mail: usa ENCRYPTION_KEY se disponível, senão SESSION_SECRET como fallback
 // (compatibilidade com registros antigos criados antes de ENCRYPTION_KEY existir)
 function getChaveEmail(): Buffer {
-  const raw = process.env.ENCRYPTION_KEY ?? process.env.SESSION_SECRET ?? "default-dev-secret-change-in-production";
+  const raw = process.env.ENCRYPTION_KEY ?? process.env.SESSION_SECRET ?? (() => { throw new Error("[startup] SESSION_SECRET não definida.") })();
   if (/^[0-9a-fA-F]{64}$/.test(raw)) return Buffer.from(raw, "hex");
   return createHash("sha256").update(raw).digest();
 }
@@ -120,7 +120,7 @@ export function descriptografarEmail(encrypted: string): string {
     // Fallback: tenta com SESSION_SECRET puro (registros muito antigos)
     try {
       const fallbackKey = createHash("sha256")
-        .update(process.env.SESSION_SECRET ?? "default-dev-secret-change-in-production")
+        .update(process.env.SESSION_SECRET ?? (() => { throw new Error("[startup] SESSION_SECRET não definida.") })())
         .digest();
       const decipher2 = createDecipheriv("aes-256-cbc", fallbackKey, iv);
       return Buffer.concat([decipher2.update(encBuf), decipher2.final()]).toString("utf8");
