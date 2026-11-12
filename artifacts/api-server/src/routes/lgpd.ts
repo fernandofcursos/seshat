@@ -135,7 +135,7 @@ router.post("/consentimentos", requireAuth, async (req: Request, res: Response) 
       .returning();
 
     // Registrar auditoria de consentimento (LGPD Art. 37)
-    await registrarAuditoria({
+    void registrarAuditoria({
       tabela: "consentimentos_lgpd",
       operacao: "INSERT",
       registroId: novo.id,
@@ -199,7 +199,7 @@ router.post("/solicitacoes-lgpd", requireAuth, async (req: Request, res: Respons
       .returning();
 
     // Registrar auditoria de solicitação de direito (LGPD Art. 37)
-    await registrarAuditoria({
+    void registrarAuditoria({
       tabela: "solicitacoes_lgpd",
       operacao: "INSERT",
       registroId: solicitacao.id,
