@@ -1,4 +1,5 @@
 import { Router, Request, Response } from "express";
+import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { createHash, randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
@@ -14,6 +15,10 @@ import { enviarEmailRecuperacao } from "../lib/mailer.js";
 import { invalidarCachePermissoes } from "../lib/permissions.js";
 
 const router = Router();
+
+const loginRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Muitas tentativas. Tente novamente em 15 minutos." } });
+const recuperacaoRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Muitas tentativas. Tente novamente em 15 minutos." } });
+const redefinirRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Muitas tentativas. Tente novamente em 15 minutos." } });
 
 // Aceita e-mail ou código de acesso como identificador
 const loginSchema = z.object({
@@ -62,7 +67,7 @@ async function buscarRolesEPermissoes(usuarioId: string) {
 }
 
 // POST /api/auth/login
-router.post("/login", async (req: Request, res: Response) => {
+router.post("/login", loginRateLimit, async (req: Request, res: Response) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -416,7 +421,7 @@ router.post("/selecionar-escola", async (req: Request, res: Response) => {
 
 // POST /api/auth/solicitar-recuperacao — solicitar redefinição de senha
 // Resposta sempre 200 para não revelar se o e-mail existe (LGPD + user enumeration)
-router.post("/solicitar-recuperacao", async (req: Request, res: Response) => {
+router.post("/solicitar-recuperacao", recuperacaoRateLimit, async (req: Request, res: Response) => {
   try {
     const schema = z.object({ email: z.string().email("E-mail inválido") });
     const parsed = schema.safeParse(req.body);
@@ -457,7 +462,7 @@ router.post("/solicitar-recuperacao", async (req: Request, res: Response) => {
 });
 
 // POST /api/auth/redefinir-senha — redefinir senha com token recebido
-router.post("/redefinir-senha", async (req: Request, res: Response) => {
+router.post("/redefinir-senha", redefinirRateLimit, async (req: Request, res: Response) => {
   try {
     const schema = z.object({
       token: z.string().min(1, "Token obrigatório"),
