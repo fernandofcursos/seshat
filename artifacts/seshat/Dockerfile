@@ -37,11 +37,14 @@ RUN pnpm --filter @workspace/seshat run build
 # -----------------------------------------------------------------------------
 FROM nginx:alpine AS runtime
 
-# Remover config padrão do nginx (será sobrescrita pelo docker-compose)
+# Remover config padrão do nginx
 RUN rm /etc/nginx/conf.d/default.conf
 
 # Copiar estáticos do build
 COPY --from=builder /app/artifacts/seshat/dist/public /usr/share/nginx/html
+
+# Config de produção embutida (HTTP; monta nginx.conf externo para sobrescrever com TLS)
+COPY nginx/nginx.prod.conf /etc/nginx/nginx.conf
 
 EXPOSE 80
 

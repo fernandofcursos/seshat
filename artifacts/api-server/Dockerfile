@@ -37,12 +37,8 @@ WORKDIR /app
 # Fase 6: usuário sem privilégios (não rodar como root)
 RUN addgroup -S seshat && adduser -S seshat -G seshat
 
-# Copiar apenas o bundle final
+# Copiar apenas o bundle final — esbuild --bundle inclui todas as deps JS
 COPY --from=builder /app/artifacts/api-server/dist/ ./dist/
-
-# Instalar dependências de produção (sem devDependencies)
-COPY artifacts/api-server/package.json ./
-RUN npm install --omit=dev --silent
 
 USER seshat
 
