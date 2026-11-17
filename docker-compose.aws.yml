@@ -1,0 +1,56 @@
+# =============================================================================
+# docker-compose.aws.yml — PoC AWS Free Tier (HTTP, banco no RDS)
+#
+# Uso na EC2:
+#   cp .env.example .env.aws && nano .env.aws   # preencher vars abaixo
+#   docker compose -f docker-compose.aws.yml --env-file .env.aws up -d --build
+#   docker compose -f docker-compose.aws.yml --env-file .env.aws logs -f
+#
+# Variáveis obrigatórias em .env.aws:
+#   DATABASE_URL    — postgres://seshat:<senha>@<endpoint-rds>:5432/seshat
+#   SESSION_SECRET  — string aleatória >= 64 chars
+#   ENCRYPTION_KEY  — string aleatória >= 32 chars
+#   FRONTEND_URL    — http://<IP-público-da-EC2> (sem barra final)
+#
+# Notas:
+#   - Banco no RDS (sem container db local)
+#   - HTTP na porta 80 (sem TLS) — adequado para PoC sem domínio
+#   - Para adicionar TLS: trocar nginx.prod.conf por nginx.conf + certbot
+# =============================================================================
+
+name: seshat-aws
+
+services:
+
+  api-server:
+    build:
+      context: .
+      dockerfile: artifacts/api-server/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.aws
+    environment:
+      NODE_ENV: production
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/healthz || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: artifacts/seshat/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      api-server:
+        condition: service_healthy
+
+networks:
+  default:
+    name: seshat-aws-net
