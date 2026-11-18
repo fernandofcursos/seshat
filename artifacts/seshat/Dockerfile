@@ -28,6 +28,7 @@ RUN npm install -g pnpm@10 --silent && \
 # Build de produção (Fase 6: sem source maps, sem HMR)
 ENV NODE_ENV=production
 ENV BASE_PATH=/
+ENV NODE_OPTIONS="--max-old-space-size=768"
 RUN pnpm --filter @workspace/seshat run build
 
 # -----------------------------------------------------------------------------
