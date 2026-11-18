@@ -28,26 +28,9 @@ RUN npm install -g pnpm@10 --silent && \
 ENV NODE_ENV=production
 RUN pnpm --filter @workspace/api-server run build
 
-# -----------------------------------------------------------------------------
-# Estágio 2: runtime mínimo — ISO 27001 A.8.2 (superfície de ataque mínima)
-# -----------------------------------------------------------------------------
-FROM node:24-alpine AS runtime
-WORKDIR /app
-
-# Fase 6: usuário sem privilégios (não rodar como root)
-RUN addgroup -S seshat && adduser -S seshat -G seshat
-
-# Copiar bundle e pacotes externos não bundlados
-COPY --from=builder /app/artifacts/api-server/dist/ ./dist/
-COPY --from=builder /app/node_modules/pdf-parse/ ./node_modules/pdf-parse/
-COPY --from=builder /app/node_modules/mammoth/ ./node_modules/mammoth/
-
-USER seshat
-
 EXPOSE 8080
 
-# Fase 6: healthcheck — usado pelo nginx depends_on e load balancers
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD wget -qO- http://localhost:8080/api/healthz || exit 1
 
-CMD ["node", "dist/server.cjs"]
+CMD ["node", "artifacts/api-server/dist/server.cjs"]
