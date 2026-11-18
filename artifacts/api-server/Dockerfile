@@ -37,8 +37,10 @@ WORKDIR /app
 # Fase 6: usuário sem privilégios (não rodar como root)
 RUN addgroup -S seshat && adduser -S seshat -G seshat
 
-# Copiar apenas o bundle final — esbuild --bundle inclui todas as deps JS
+# Copiar bundle e pacotes externos não bundlados
 COPY --from=builder /app/artifacts/api-server/dist/ ./dist/
+COPY --from=builder /app/node_modules/pdf-parse/ ./node_modules/pdf-parse/
+COPY --from=builder /app/node_modules/mammoth/ ./node_modules/mammoth/
 
 USER seshat
 
