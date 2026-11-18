@@ -12,7 +12,7 @@
 # -----------------------------------------------------------------------------
 # Estágio 1: build do frontend
 # -----------------------------------------------------------------------------
-FROM node:24 AS builder
+FROM node:24-bookworm AS builder
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
