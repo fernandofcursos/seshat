@@ -12,7 +12,7 @@
 # -----------------------------------------------------------------------------
 # Estágio 1: build do frontend
 # -----------------------------------------------------------------------------
-FROM node:24-alpine AS builder
+FROM node:24-slim AS builder
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -23,8 +23,7 @@ COPY lib/             ./lib/
 COPY artifacts/seshat/ ./artifacts/seshat/
 
 RUN npm install -g pnpm@10 --silent && \
-    pnpm install --frozen-lockfile --silent && \
-    pnpm add -D @rollup/rollup-linux-x64-musl --ignore-workspace-root-check --silent 2>/dev/null || true
+    pnpm install --frozen-lockfile --silent
 
 # Build de produção (Fase 6: sem source maps, sem HMR)
 ENV NODE_ENV=production

@@ -9,7 +9,7 @@
 # -----------------------------------------------------------------------------
 # Estágio 1: build
 # -----------------------------------------------------------------------------
-FROM node:24-alpine AS builder
+FROM node:24-slim AS builder
 WORKDIR /app
 
 # Copiar apenas os arquivos de workspace necessários (sem o monorepo inteiro)
