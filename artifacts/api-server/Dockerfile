@@ -9,11 +9,8 @@
 # -----------------------------------------------------------------------------
 # Estágio 1: build
 # -----------------------------------------------------------------------------
-FROM node:24-slim AS builder
+FROM node:24 AS builder
 WORKDIR /app
-
-RUN apt-get update -qq && apt-get install -y --no-install-recommends \
-    python3 make g++ && rm -rf /var/lib/apt/lists/*
 
 # Copiar apenas os arquivos de workspace necessários (sem o monorepo inteiro)
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
