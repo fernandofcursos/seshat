@@ -1,5 +1,6 @@
 import fs from "node:fs";
-const UPLOADS_DIR = new URL("../uploads/avisos/", import.meta.url).pathname;
+import path from "node:path";
+const UPLOADS_DIR = path.join(__dirname, "../uploads/avisos/");
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 import { createApp } from "./app.js";
