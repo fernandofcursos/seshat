@@ -23,7 +23,8 @@ COPY lib/             ./lib/
 COPY artifacts/seshat/ ./artifacts/seshat/
 
 RUN npm install -g pnpm@10 --silent && \
-    pnpm install --frozen-lockfile --silent
+    pnpm install --frozen-lockfile --silent && \
+    pnpm add -D @rollup/rollup-linux-x64-musl --ignore-workspace-root-check --silent 2>/dev/null || true
 
 # Build de produção (Fase 6: sem source maps, sem HMR)
 ENV NODE_ENV=production
