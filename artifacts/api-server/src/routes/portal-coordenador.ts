@@ -24,12 +24,13 @@ import {
 import { requireAuth } from "../lib/auth.js";
 import { z, ZodError } from "zod";
 
-// coordenadorCursosTable pode ainda não existir — importar com try/catch
+// coordenadorCursosTable importado de forma lazy para evitar top-level await
 let coordenadorCursosTable: any = null;
 try {
-  const mod = await import("@workspace/db/schema") as any;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const mod = require("@workspace/db/schema");
   coordenadorCursosTable = mod.coordenadorCursosTable ?? null;
-} catch { /* tabela ainda não existe */ }
+} catch { /* tabela ainda não existe no schema */ }
 
 const router = Router();
 router.use(requireAuth);
