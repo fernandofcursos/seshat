@@ -1,13 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" fill="#080E1A"/>
-  <!-- Estrela de sete pontas — heliê de Seshat -->
-  <!-- centro (32,23) raio-ext=13 raio-int=5.4 7 pontas -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1a2f7a"/>
   <polygon
-    points="32,10 34.25,18.09 42.16,14.89 37.26,21.80 44.67,25.89 36.22,26.37 37.41,34.82 32,28.40 26.59,34.82 27.78,26.37 19.33,25.89 26.74,21.80 21.84,14.89 29.75,18.09"
+    points="256,75 270.8,114.25 322.8,95.9 286.65,127.2 338.65,170 278.3,173.65 288.3,226.35 256,197 223.7,226.35 233.7,173.65 173.35,170 225.35,127.2 189.2,95.9 241.2,114.25"
     fill="#C8A84B"/>
-  <!-- Bastão -->
-  <line x1="32" y1="36" x2="32" y2="57" stroke="#C8A84B" stroke-width="2.5" stroke-linecap="round"/>
-  <!-- Chifres descendentes -->
-  <path d="M 30.5,36 Q 21,42 16,53" stroke="#C8A84B" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-  <path d="M 33.5,36 Q 43,42 48,53" stroke="#C8A84B" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <line x1="256" y1="230" x2="256" y2="310" stroke="#C8A84B" stroke-width="14" stroke-linecap="round"/>
+  <path d="M 243,230 Q 173,268 143,330" stroke="#C8A84B" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <path d="M 269,230 Q 339,268 369,330" stroke="#C8A84B" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <text
+    x="256" y="430"
+    font-family="'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif"
+    font-size="80"
+    font-weight="400"
+    letter-spacing="12"
+    fill="#C8A84B"
+    text-anchor="middle">SESHAT</text>
 </svg>
