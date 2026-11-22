@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Upload, FileText, Download, AlertCircle, CheckCircle2, ChevronDown, ChevronRight } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
+import { BaseAlunosCard } from "./base-alunos-card";
 
 type ImportResult = { imported: number; errors: string[] } | null;
 
@@ -433,6 +434,8 @@ export default function ImportarPage() {
           result={estudantesResult}
         />
       </div>
+
+      <BaseAlunosCard />
     </div>
   );
 }
