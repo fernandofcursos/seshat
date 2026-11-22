@@ -28,7 +28,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-const MODULOS = ["I", "II", "III", "IV", "V", "VI"] as const;
+const MODULOS = ["I", "II", "III", "IV", "V", "VI", "Bimestre", "Semestre", "Anual"] as const;
+const rotuloModulo = (m: string) => (/^[IVX]+$/.test(m) ? `Módulo ${m}` : m);
 type Modulo = typeof MODULOS[number];
 
 type Turno = { id: string; nome: string };
@@ -117,7 +118,7 @@ function TurmaRow({ turma, onDelete }: { turma: Turma; onDelete: (id: string) =>
             <Label className="text-xs">Módulo <span className="text-destructive">*</span></Label>
             <Select value={modulo} onValueChange={(v) => setModulo(v as Modulo)}>
               <SelectTrigger className="h-8 text-sm bg-background"><SelectValue placeholder="Selecione…" /></SelectTrigger>
-              <SelectContent>{MODULOS.map((m) => <SelectItem key={m} value={m}>Módulo {m}</SelectItem>)}</SelectContent>
+              <SelectContent>{MODULOS.map((m) => <SelectItem key={m} value={m}>{rotuloModulo(m)}</SelectItem>)}</SelectContent>
             </Select>
           </div>
         </div>
@@ -148,7 +149,7 @@ function TurmaRow({ turma, onDelete }: { turma: Turma; onDelete: (id: string) =>
           <span className="text-xs bg-violet-100 text-violet-700 px-2 rounded-full">{turma.cursoNome}</span>
           {turma.modulo && (
             <span className="text-xs bg-amber-100 text-amber-700 px-2 rounded-full font-semibold">
-              Módulo {turma.modulo}
+              {rotuloModulo(turma.modulo)}
             </span>
           )}
           {turma.turnos.map((t) => (
@@ -261,7 +262,7 @@ export default function TurmasList() {
                 <Label className="text-xs text-muted-foreground">Módulo <span className="text-destructive">*</span></Label>
                 <Select value={selectedModulo} onValueChange={(v) => setSelectedModulo(v as Modulo)}>
                   <SelectTrigger className="bg-background"><SelectValue placeholder="Selecione o módulo" /></SelectTrigger>
-                  <SelectContent>{MODULOS.map((m) => <SelectItem key={m} value={m}>Módulo {m}</SelectItem>)}</SelectContent>
+                  <SelectContent>{MODULOS.map((m) => <SelectItem key={m} value={m}>{rotuloModulo(m)}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </div>

@@ -5,17 +5,17 @@ import { sql } from "drizzle-orm";
 import { cursosTable } from "./cursos";
 import { escolasTable } from "./escolas";
 
-export const MODULOS = ["I", "II", "III", "IV", "V", "VI"] as const;
+export const MODULOS = ["I", "II", "III", "IV", "V", "VI", "Bimestre", "Semestre", "Anual"] as const;
 export type Modulo = typeof MODULOS[number];
 
 export const turmasTable = pgTable("turmas", {
   id: uuid("id").primaryKey().defaultRandom(),
   escolaId: uuid("escola_id").references(() => escolasTable.id, { onDelete: "restrict" }),
-  sigla: varchar("sigla", { length: 30 }).notNull(),
+  sigla: varchar("sigla", { length: 150 }).notNull(),
   descricao: text("descricao").notNull(),
   cursoId: uuid("curso_id").notNull().references(() => cursosTable.id, { onDelete: "restrict" }),
-  // Módulo do curso: I a VI — seleção obrigatória única (um por turma)
-  modulo: varchar("modulo", { length: 4 }),
+  // Módulo do curso: I a VI, ou Bimestre/Semestre/Anual para cursos de módulo único
+  modulo: varchar("modulo", { length: 10 }),
   ano: integer("ano"),
   semestre: smallint("semestre"),
   ativo: boolean("ativo").notNull().default(true),
@@ -24,7 +24,7 @@ export const turmasTable = pgTable("turmas", {
   deletadoEm: timestamp("deletado_em", { withTimezone: true }),
 }, (t) => [
   uniqueIndex("uq_turmas_sigla_curso").on(t.sigla, t.cursoId),
-  check("ck_turma_modulo", sql`${t.modulo} IN ('I','II','III','IV','V','VI')`),
+  check("ck_turma_modulo", sql`${t.modulo} IN ('I','II','III','IV','V','VI','Bimestre','Semestre','Anual')`),
 ]);
 
 export const insertTurmaSchema = createInsertSchema(turmasTable, {
