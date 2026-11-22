@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import { z } from "zod";
 import { createHash, randomBytes } from "crypto";
-import { db, estudantesTable, estudanteEmailsTable, usuariosTable, turmasTable, cursosTable, turnosTable, matriculasTable, responsaveisEstudantesTable, eq, isNull, and, inArray, ilike, or, ne } from "@workspace/db";
+import { db, estudantesTable, estudanteEmailsTable, usuariosTable, turmasTable, cursosTable, turnosTable, matriculasTable, responsaveisEstudantesTable, estudanteTurmasTable, responsaveisTable, responsavelEstudantesTable, eq, isNull, and, inArray, ilike, or, ne } from "@workspace/db";
 import { fotosTable } from "@workspace/db/schema";
 import {
   criptografarFoto,
@@ -13,6 +13,7 @@ import {
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
+import { mascararCpf } from "../lib/importar-base-alunos/regras.js";
 
 
 const router = Router();
@@ -133,6 +134,9 @@ router.get("/:id", requirePermissao("estudantes:view"), async (req: Request, res
         id: estudantesTable.id, nome: estudantesTable.nome, registro: estudantesTable.registro,
         observacao: estudantesTable.observacao, turmaId: estudantesTable.turmaId,
         dataNascimento: estudantesTable.dataNascimento,
+        nomeMae: estudantesTable.nomeMae, filiacao2: estudantesTable.filiacao2, sexo: estudantesTable.sexo,
+        cpfEncrypted: estudantesTable.cpfEncrypted, telefones: estudantesTable.telefones, anee: estudantesTable.anee,
+        dataMatricula: estudantesTable.dataMatricula, idBancoGeral: estudantesTable.idBancoGeral,
         fotoId: estudantesTable.fotoId,
         fotoStorageKey: estudantesTable.fotoStorageKey, criadoEm: estudantesTable.criadoEm,
         turmaSigla: turmasTable.sigla, turmaDescricao: turmasTable.descricao,
@@ -188,9 +192,39 @@ router.get("/:id", requirePermissao("estudantes:view"), async (req: Request, res
       email: descriptografarEmailLib(r.emailEncrypted),
     }));
 
+    // Turmas (estudante_turmas) e contatos (responsáveis-contato) — dados do Banco Geral
+    const turmasEstudante = await db
+      .select({ id: turmasTable.id, sigla: turmasTable.sigla })
+      .from(estudanteTurmasTable)
+      .innerJoin(turmasTable, eq(turmasTable.id, estudanteTurmasTable.turmaId))
+      .where(eq(estudanteTurmasTable.estudanteId, e.id));
+
+    const contatos = await db
+      .select({
+        id: responsaveisTable.id, nome: responsaveisTable.nome, parentesco: responsavelEstudantesTable.parentesco,
+        legal: responsavelEstudantesTable.legal, telefones: responsaveisTable.telefones, usuarioId: responsaveisTable.usuarioId,
+      })
+      .from(responsavelEstudantesTable)
+      .innerJoin(responsaveisTable, eq(responsaveisTable.id, responsavelEstudantesTable.responsavelId))
+      .where(and(eq(responsavelEstudantesTable.estudanteId, e.id), isNull(responsaveisTable.deletadoEm)));
+
+    // CPF só sai mascarado da API
+    let cpfMascarado: string | null = null;
+    if (e.cpfEncrypted) {
+      try { cpfMascarado = mascararCpf(descriptografarEmailLib(e.cpfEncrypted)); } catch { cpfMascarado = null; }
+    }
+
     res.json({
       id: e.id, nome: e.nome, registro: e.registro, observacao: e.observacao ?? null,
       dataNascimento: e.dataNascimento ?? null,
+      nomeMae: e.nomeMae ?? null, filiacao2: e.filiacao2 ?? null, sexo: e.sexo ?? null,
+      cpf: cpfMascarado, telefones: e.telefones ?? [], anee: e.anee ?? null,
+      dataMatricula: e.dataMatricula ?? null, idBancoGeral: e.idBancoGeral ?? null,
+      turmas: turmasEstudante,
+      contatos: contatos.map((c) => ({
+        id: c.id, nome: c.nome, parentesco: c.parentesco, legal: c.legal,
+        telefones: c.telefones ?? [], temUsuario: !!c.usuarioId,
+      })),
       turmaId: e.turmaId, turmaSigla: e.turmaSigla ?? "", turmaDescricao: e.turmaDescricao ?? "",
       turnoNome: e.turnoNome ?? "", cursoNome: e.cursoNome ?? "",
       criadoEm: e.criadoEm.toISOString(),

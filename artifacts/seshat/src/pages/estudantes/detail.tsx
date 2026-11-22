@@ -18,6 +18,7 @@ import { CameraCapture } from "@/components/camera-capture";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save, Camera, Edit2, AlertTriangle, Plus, Trash2, Download, Search, X, Users } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DadosBancoGeralCards, type DadosBancoGeralEstudante } from "./dados-banco-geral";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -522,6 +523,7 @@ export default function EstudantesDetail() {
                   )}
                 </CardContent>
               </Card>
+              {!isEditing && <DadosBancoGeralCards dados={estudante as DadosBancoGeralEstudante} />}
             </div>
           </div>
         </TabsContent>
