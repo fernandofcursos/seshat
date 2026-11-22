@@ -25,6 +25,8 @@ export * from "./textos-padrao-ocorrencias";
 export * from "./coordenador-cursos";
 export * from "./carteiras";
 export * from "./responsaveis-estudantes";
+export * from "./estudante-turmas";
+export * from "./responsaveis";
 export * from "./cartoes-saida";
 export * from "./atestados-medicos";
 export * from "./calendario";

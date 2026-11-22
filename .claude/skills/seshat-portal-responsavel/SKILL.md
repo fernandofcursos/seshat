@@ -163,3 +163,12 @@ if (!vinculo.length) return res.status(403).json({ error: "Sem vínculo com este
 | `artifacts/seshat/src/pages/portal-responsavel/index.tsx` | UI do portal |
 | `scripts/migrate-responsaveis.sql` | DDL |
 | `.specs/features/portal-responsavel.md` | Spec completa |
+
+## Responsáveis-contato (Banco Geral)
+
+Além do vínculo usuário↔estudante (`responsaveis_estudantes`), existe o cadastro de **contato**:
+
+- `responsaveis` (nome, CPF criptografado, telefones, e-mail opcional, `usuario_id` opcional, `chave_hash` = SHA-256 da chave do JSON) — `lib/db/src/schema/responsaveis.ts`
+- `responsavel_estudantes` (responsável-contato ↔ estudante, `parentesco`, `legal`)
+
+`responsaveis_estudantes` é **derivado**: quando um contato tem `usuario_id`, cada vínculo dele em `responsavel_estudantes` gera a linha `(usuario_id, estudante_id)` (ON CONFLICT DO NOTHING). Isso acontece na importação (e-mail igual ao de um usuário do tenant) e em `POST /api/usuarios` (`ligarResponsavelAoUsuario`). O portal continua lendo só `responsaveis_estudantes`.

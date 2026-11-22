@@ -42,3 +42,7 @@ Permite importação em lote de dados a partir de arquivos CSV enviados pelo fro
 ## Permissão
 
 Todos os endpoints exigem: `import:execute`
+
+## Importação da base de alunos (JSON v1)
+
+Ver [import-base-alunos.md](./import-base-alunos.md) — `POST /api/import/alunos-seshat`.

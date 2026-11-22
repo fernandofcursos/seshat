@@ -1,10 +1,12 @@
 import { pgTable, uuid, text, timestamp, boolean, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { escolasTable } from "./escolas";
 
 export const cursosTable = pgTable("cursos", {
   id: uuid("id").primaryKey().defaultRandom(),
-  sigla: varchar("sigla", { length: 4 }).notNull().unique(),
+  escolaId: uuid("escola_id").references(() => escolasTable.id, { onDelete: "restrict" }),
+  sigla: varchar("sigla", { length: 30 }).notNull().unique(),
   nome: text("nome").notNull().unique(),
   descricao: text("descricao"),
   // Cursos de módulo menor têm limite de 2 disciplinas por estudante
@@ -16,7 +18,7 @@ export const cursosTable = pgTable("cursos", {
 });
 
 export const insertCursoSchema = createInsertSchema(cursosTable, {
-  sigla: z.string().min(1).max(4).toUpperCase(),
+  sigla: z.string().min(1).max(30).toUpperCase(),
 }).omit({
   id: true, criadoEm: true, atualizadoEm: true, deletadoEm: true,
 });

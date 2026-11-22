@@ -8,6 +8,10 @@ import { requirePermissao } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { createHash, createCipheriv, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
+import { requireTenant } from "../middleware/tenant.js";
+import { contratoV1Schema } from "../lib/importar-base-alunos/contrato.js";
+import { importarBaseAlunos } from "../lib/importar-base-alunos/importar.js";
+import { criarRepositorioDrizzle } from "../lib/importar-base-alunos/repositorio-drizzle.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -403,6 +407,35 @@ router.post("/estudantes", requirePermissao("import:execute"), async (req: Reque
     res.json({ imported, errors });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : "Dados inválidos" });
+  }
+});
+
+// POST /api/import/alunos-seshat — JSON v1 da automação importar_base_dados_alunos_seshat.
+// Upsert por chave no tenant ativo; nunca apaga; null não sobrescreve; listas aditivas.
+router.post("/alunos-seshat", requirePermissao("import:execute"), requireTenant, async (req: Request, res: Response) => {
+  const parsed = contratoV1Schema.safeParse(req.body);
+  if (!parsed.success) {
+    const p = parsed.error.issues[0];
+    return res.status(400).json({ error: `JSON fora do contrato v1: ${p?.path.join(".") || "corpo"} — ${p?.message ?? "inválido"}` });
+  }
+  try {
+    const resultado = await importarBaseAlunos(criarRepositorioDrizzle(req.escolaId!), parsed.data);
+
+    // Auditoria só com contagens — nunca CPF, telefones ou chaves
+    const base = {
+      usuarioId: req.usuarioId, ipOrigem: req.ip,
+      endpoint: "POST /api/import/alunos-seshat", metodoHttp: "POST", statusHttp: 200,
+      duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
+    };
+    await registrarAuditoria({ ...base, tabela: "estudantes", operacao: "INSERT", dadosDepois: { ...resultado.estudantes, erros: resultado.erros.length } });
+    await registrarAuditoria({ ...base, tabela: "responsaveis", operacao: "INSERT", dadosDepois: { ...resultado.responsaveis } });
+    await registrarAuditoria({ ...base, tabela: "turmas", operacao: "INSERT", dadosDepois: { ...resultado.turmas, cursosCriados: resultado.cursos.criados, turnosCriados: resultado.turnos.criados } });
+
+    res.json(resultado);
+  } catch (err) {
+    // Nunca devolver err.message: erros do banco trazem os parâmetros (dados pessoais)
+    console.error("[import/alunos-seshat] falha:", (err as { cause?: { code?: string } })?.cause?.code ?? "erro");
+    res.status(500).json({ error: "Erro ao importar a base de alunos" });
   }
 });
 

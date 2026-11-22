@@ -8,6 +8,8 @@ import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { enviarEmailBoasVindas } from "../lib/mailer.js";
+import { ligarResponsavelAoUsuario } from "../lib/importar-base-alunos/importar.js";
+import { criarRepositorioDrizzle } from "../lib/importar-base-alunos/repositorio-drizzle.js";
 import { criptografarFoto, descriptografarFoto, verificarIntegridade, criptografarEmail, descriptografarEmail as descriptografarEmailLib } from "../lib/crypto.js";
 
 const router = Router();
@@ -271,6 +273,15 @@ router.post("/", requirePermissao("usuarios:manage"), async (req: Request, res: 
       primeiroAcesso: true,
       ...(req.escolaId ? { escolaId: req.escolaId } : {}),
     }).returning();
+
+    // Responsável-contato (importado do Banco Geral) com o mesmo e-mail vira este usuário
+    if (req.escolaId) {
+      try {
+        await ligarResponsavelAoUsuario(criarRepositorioDrizzle(req.escolaId), u.emailHash, u.id);
+      } catch (err) {
+        console.warn("[usuarios] falha ao ligar responsável-contato ao usuário:", (err as { cause?: { code?: string } })?.cause?.code ?? "erro");
+      }
+    }
 
     // Vincular roles
     if (roleIds.length > 0) {
