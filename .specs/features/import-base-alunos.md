@@ -47,4 +47,9 @@ Auditoria: um registro por tabela (`estudantes`, `responsaveis`, `turmas`) com a
 | Upsert, null não sobrescreve, listas aditivas, irmãos, responsável sem CPF, turmas existentes/ambíguas, registro em uso, ligação de usuário | `artifacts/api-server/src/tests/importar-base-alunos.test.ts` |
 | Guards, tenant, versão, auditoria sem dados sensíveis | `artifacts/api-server/src/tests/importar-base-alunos-rota.test.ts` |
 | Schema e migração | `artifacts/api-server/src/tests/importar-base-alunos-schema.test.ts` |
+| `withTenant` usa `set_config` (SET não aceita parâmetro) | `artifacts/api-server/src/tests/tenant.test.ts` |
 | JSON real (opcional, local) | `artifacts/api-server/src/tests/importar-base-alunos-real.test.ts` com `JSON_REAL=<arquivo>` |
+
+## Verificação em Postgres real
+
+`artifacts/api-server/src/scripts/e2e-importar-base-alunos.ts` importa um JSON duas vezes num banco de desenvolvimento e imprime só contagens e tempos. Com o JSON real (1.904 alunos) num Postgres 16 local: 31 s na primeira rodada, 17 s na segunda, 0 erros. O nginx tem `proxy_read_timeout 600s` só para esta rota.

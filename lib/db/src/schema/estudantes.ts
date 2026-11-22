@@ -1,4 +1,5 @@
-import { pgTable, uuid, text, timestamp, date, integer, varchar, char, customType } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, date, integer, varchar, char, customType, uniqueIndex } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { turmasTable } from "./turmas";
 import { usuariosTable } from "./usuarios";
 import { fotosTable } from "./fotos";
@@ -41,7 +42,12 @@ export const estudantesTable = pgTable("estudantes", {
   criadoEm: timestamp("criado_em", { withTimezone: true }).defaultNow().notNull(),
   atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).defaultNow().notNull(),
   deletadoEm: timestamp("deletado_em", { withTimezone: true }),
-});
+}, (t) => [
+  // Identidade da importação do Banco Geral (JSON v1): uma chave por escola
+  uniqueIndex("uq_estudantes_chave_importacao")
+    .on(t.escolaId, t.chaveImportacao)
+    .where(sql`${t.chaveImportacao} IS NOT NULL AND ${t.deletadoEm} IS NULL`),
+]);
 
 export const estudanteEmailsTable = pgTable("estudante_emails", {
   id: uuid("id").primaryKey().defaultRandom(),

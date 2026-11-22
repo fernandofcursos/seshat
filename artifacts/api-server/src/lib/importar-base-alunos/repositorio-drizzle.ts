@@ -6,7 +6,7 @@ import {
   responsaveisTable, responsavelEstudantesTable, responsaveisEstudantesTable, usuariosTable,
 } from "@workspace/db";
 import { withTenant } from "../../middleware/tenant.js";
-import { ErroRegistroDuplicado, type RepositorioImportacao } from "./repositorio.js";
+import { ErroImportacao, ErroRegistroDuplicado, type RepositorioImportacao } from "./repositorio.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Tx = any;
@@ -45,7 +45,7 @@ function operacoes(tx: Tx, escolaId: string): Omit<RepositorioImportacao, "trans
           return c.id as string;
         });
       } catch (err) {
-        if (violouUnicidade(err)) throw new Error("curso já existe em outra escola");
+        if (violouUnicidade(err)) throw new ErroImportacao("curso já existe em outra escola");
         throw err;
       }
     },
@@ -140,6 +140,11 @@ function operacoes(tx: Tx, escolaId: string): Omit<RepositorioImportacao, "trans
         .where(and(eq(usuariosTable.emailHash, emailHash), eq(usuariosTable.escolaId, escolaId), isNull(usuariosTable.deletadoEm)))
         .limit(1);
       return u?.id ?? null;
+    },
+    async responsavelDoUsuario(usuarioId) {
+      const [r] = await tx.select({ id: responsaveisTable.id }).from(responsaveisTable)
+        .where(eq(responsaveisTable.usuarioId, usuarioId)).limit(1);
+      return r?.id ?? null;
     },
     async responsaveisSemUsuarioPorEmailHash(emailHash) {
       const rows = await tx.select({ id: responsaveisTable.id }).from(responsaveisTable)

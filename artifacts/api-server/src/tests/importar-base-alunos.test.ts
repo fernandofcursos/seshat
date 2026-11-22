@@ -8,6 +8,7 @@ import { importarBaseAlunos, ligarResponsavelAoUsuario } from "../lib/importar-b
 import { contratoV1Schema, type ContratoV1 } from "../lib/importar-base-alunos/contrato.js";
 import { hashCpf, sha256 } from "../lib/importar-base-alunos/regras.js";
 import { descriptografarEmail } from "../lib/crypto.js";
+import { ErroImportacao } from "../lib/importar-base-alunos/repositorio.js";
 
 const T_A = "TDS_A_Mód_1_Matutino";
 const T_B = "OC_C_Noturno_4ºbi";
@@ -286,5 +287,68 @@ describe("ligarResponsavelAoUsuario", () => {
   it("não faz nada sem responsável com aquele e-mail", async () => {
     const repo = criarRepositorioMemoria();
     expect(await ligarResponsavelAoUsuario(repo, sha256("x@y.test"), "u")).toBe(0);
+  });
+});
+
+describe("correções da revisão final", () => {
+  it("erro de banco não vaza parâmetros (dados pessoais) na lista de erros", async () => {
+    const repo = criarRepositorioMemoria();
+    repo.adicionarEmailProprio = async () => {
+      throw new Error("Failed query: insert into estudante_emails\nparams: ana@exemplo.test,61 90000-0100");
+    };
+    const b = contratoBruto();
+    b.estudantes[0].email = "ana@exemplo.test";
+    const r = await importarBaseAlunos(repo, parse(b));
+    expect(r.erros).toEqual([`Aluno "Ana Souza": erro ao gravar`]);
+    expect(r.erros.join()).not.toMatch(/params|exemplo|90000/);
+  });
+
+  it("e-mail de usuário já ligado a outro contato não bloqueia o aluno", async () => {
+    const repo = criarRepositorioMemoria();
+    repo.dados.usuarios.push({ id: "user-familia", emailHash: sha256("familia@exemplo.test") });
+    const b = contratoBruto();
+    b.estudantes[0].responsaveis = [respMae({ email: "familia@exemplo.test" })];
+    b.estudantes[2].responsaveis = [{ chave: `aluno:${K.carla}|Pai`, parentesco: "Pai", nome: "Pai Carla", cpf: null, telefones: null, email: "familia@exemplo.test", legal: true }];
+    const r = await importarBaseAlunos(repo, parse(b));
+    expect(r.erros).toEqual([]);
+    expect(est(repo, K.carla)).toBeDefined();
+    expect(repo.dados.responsaveis.filter((x) => x.usuarioId === "user-familia")).toHaveLength(1);
+    expect(repo.dados.vinculosUsuario.map((v) => v.estudanteId)).toContain(est(repo, K.carla).id);
+  });
+
+  it("falha ao buscar a turma vira erro só daquele aluno", async () => {
+    const repo = criarRepositorioMemoria();
+    const original = repo.buscarTurmasPorSigla.bind(repo);
+    repo.buscarTurmasPorSigla = async (sigla) => {
+      if (sigla === "Quebrada") throw new Error("Failed query: params: segredo");
+      return original(sigla);
+    };
+    const b = contratoBruto();
+    b.estudantes[1].turmas = ["Quebrada"];
+    const r = await importarBaseAlunos(repo, parse(b));
+    expect(r.erros).toEqual([`Aluno "Bruno Souza": turma "Quebrada" erro ao consultar`]);
+    expect(r.estudantes.criados).toBe(3);
+  });
+
+  it("contagens só incluem o que foi efetivado", async () => {
+    const repo = criarRepositorioMemoria();
+    repo.criarCurso = async () => { throw new ErroImportacao("curso já existe em outra escola"); };
+    const b = contratoBruto();
+    b.estudantes = [b.estudantes[0]];
+    const r = await importarBaseAlunos(repo, parse(b));
+    expect(r.turnos.criados).toBe(0);
+    expect(repo.dados.turnos).toHaveLength(0);
+    expect(r.erros).toContain(`Turma "${T_A}": curso já existe em outra escola`);
+  });
+
+  it("responsável criado e depois desfeito não é contado", async () => {
+    const repo = criarRepositorioMemoria();
+    repo.garantirVinculo = async () => { throw new Error("falha"); };
+    const b = contratoBruto();
+    b.estudantes = [b.estudantes[0]];
+    const r = await importarBaseAlunos(repo, parse(b));
+    expect(r.responsaveis.criados).toBe(0);
+    expect(r.estudantes.criados).toBe(0);
+    expect(repo.dados.responsaveis).toHaveLength(0);
   });
 });

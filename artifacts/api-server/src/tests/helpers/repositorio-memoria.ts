@@ -79,8 +79,15 @@ export function criarRepositorioMemoria(): RepositorioImportacao & { dados: Dado
       const r = dados.responsaveis.find((x) => x.chaveHash === chaveHash);
       return r ? { ...r } : null;
     },
-    async criarResponsavel(d: NovoResponsavel) { const id = randomUUID(); dados.responsaveis.push({ id, ...d }); return id; },
-    async atualizarResponsavel(id, patch) { Object.assign(dados.responsaveis.find((r) => r.id === id)!, patch); },
+    async criarResponsavel(d: NovoResponsavel) {
+      if (d.usuarioId && dados.responsaveis.some((r) => r.usuarioId === d.usuarioId)) throw new Error("unique usuario_id");
+      const id = randomUUID(); dados.responsaveis.push({ id, ...d }); return id;
+    },
+    async atualizarResponsavel(id, patch) {
+      if (patch.usuarioId && dados.responsaveis.some((r) => r.id !== id && r.usuarioId === patch.usuarioId)) throw new Error("unique usuario_id");
+      Object.assign(dados.responsaveis.find((r) => r.id === id)!, patch);
+    },
+    async responsavelDoUsuario(usuarioId) { return dados.responsaveis.find((r) => r.usuarioId === usuarioId)?.id ?? null; },
     async garantirVinculo(responsavelId, estudanteId, parentesco, legal) {
       const v = dados.vinculos.find((x) => x.responsavelId === responsavelId && x.estudanteId === estudanteId);
       if (!v) { dados.vinculos.push({ responsavelId, estudanteId, parentesco, legal: legal ?? true }); return; }

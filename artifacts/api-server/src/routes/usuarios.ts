@@ -279,7 +279,7 @@ router.post("/", requirePermissao("usuarios:manage"), async (req: Request, res: 
       try {
         await ligarResponsavelAoUsuario(criarRepositorioDrizzle(req.escolaId), u.emailHash, u.id);
       } catch (err) {
-        console.warn("[usuarios] falha ao ligar responsável-contato ao usuário:", err instanceof Error ? err.message : String(err));
+        console.warn("[usuarios] falha ao ligar responsável-contato ao usuário:", (err as { cause?: { code?: string } })?.cause?.code ?? "erro");
       }
     }
 

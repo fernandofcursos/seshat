@@ -3,8 +3,9 @@ import { db, sql } from "@workspace/db";
 
 export async function withTenant<T>(escolaId: string, fn: (tx: any) => Promise<T>): Promise<T> {
   return await db.transaction(async (tx) => {
-    await tx.execute(sql`SET LOCAL app.current_escola_id = ${escolaId}`);
-    await tx.execute(sql`SET LOCAL app.is_super_admin = 'false'`);
+    // SET não aceita parâmetro ($1) no Postgres; set_config(..., true) equivale a SET LOCAL
+    await tx.execute(sql`select set_config('app.current_escola_id', ${escolaId}, true)`);
+    await tx.execute(sql`select set_config('app.is_super_admin', 'false', true)`);
     return await fn(tx);
   });
 }

@@ -3,7 +3,7 @@
 // Mensagens de erro identificam o aluno pelo nome — nunca CPF, telefone ou chave.
 import { criptografarEmail, descriptografarEmail } from "../crypto.js";
 import type { ContratoV1, EstudanteJson, ResponsavelJson, TurmaJson } from "./contrato.js";
-import { ErroRegistroDuplicado, type EstudanteRegistro, type NovoEstudante, type RepositorioImportacao } from "./repositorio.js";
+import { ErroImportacao, ErroRegistroDuplicado, type EstudanteRegistro, type NovoEstudante, type RepositorioImportacao } from "./repositorio.js";
 import { hashCpf, mapearModulo, mesclar, registroCandidato, sha256, unirTelefones } from "./regras.js";
 
 export type ResultadoImportacao = {
@@ -20,8 +20,29 @@ const MAX_TENTATIVAS_REGISTRO = 20;
 
 type Resolucao = { id: string } | { erro: string };
 
-function mensagem(err: unknown): string {
-  return err instanceof Error ? err.message : "erro";
+// Só mensagens nossas (ErroImportacao) chegam ao usuário. Erros do banco trazem a SQL
+// e os parâmetros (dados pessoais) na mensagem — viram texto genérico.
+function mensagem(err: unknown, generica = "erro ao gravar"): string {
+  return err instanceof ErroImportacao ? err.message : generica;
+}
+
+// Contagens de uma transação; somadas ao resultado só depois do commit.
+type Delta = {
+  turnosCriados: number; cursosCriados: number; turmasCriadas: number; turmasExistentes: number;
+  responsaveisCriados: number; responsaveisAtualizados: number; responsaveisVistos: string[];
+};
+const novoDelta = (): Delta => ({
+  turnosCriados: 0, cursosCriados: 0, turmasCriadas: 0, turmasExistentes: 0,
+  responsaveisCriados: 0, responsaveisAtualizados: 0, responsaveisVistos: [],
+});
+function somar(r: ResultadoImportacao, d: Delta, vistos: Set<string>): void {
+  r.turnos.criados += d.turnosCriados;
+  r.cursos.criados += d.cursosCriados;
+  r.turmas.criadas += d.turmasCriadas;
+  r.turmas.existentes += d.turmasExistentes;
+  r.responsaveis.criados += d.responsaveisCriados;
+  r.responsaveis.atualizados += d.responsaveisAtualizados;
+  for (const id of d.responsaveisVistos) vistos.add(id);
 }
 
 function cpfMudou(cpfEncryptedAtual: string | null, cpfNovo: string): boolean {
@@ -51,7 +72,9 @@ export async function importarBaseAlunos(repo: RepositorioImportacao, c: Contrat
     const k = t.sigla.toLowerCase();
     if (!usadas.has(k) || turmas.has(k)) continue;
     try {
-      const id = await repo.transacao((tx) => resolverTurma(tx, t, r));
+      const d = novoDelta();
+      const id = await repo.transacao((tx) => resolverTurma(tx, t, d));
+      somar(r, d, new Set());
       turmas.set(k, { id });
     } catch (err) {
       turmas.set(k, { erro: mensagem(err) });
@@ -64,9 +87,14 @@ export async function importarBaseAlunos(repo: RepositorioImportacao, c: Contrat
     const k = sigla.toLowerCase();
     const conhecida = turmas.get(k);
     if (conhecida) return conhecida;
-    const achadas = await repo.buscarTurmasPorSigla(sigla);
-    const res: Resolucao = achadas.length === 1 ? { id: achadas[0].id }
-      : { erro: achadas.length === 0 ? "não encontrada" : "ambígua" };
+    let res: Resolucao;
+    try {
+      const achadas = await repo.buscarTurmasPorSigla(sigla);
+      res = achadas.length === 1 ? { id: achadas[0].id }
+        : { erro: achadas.length === 0 ? "não encontrada" : "ambígua" };
+    } catch {
+      res = { erro: "erro ao consultar" };
+    }
     turmas.set(k, res);
     return res;
   }
@@ -82,7 +110,9 @@ export async function importarBaseAlunos(repo: RepositorioImportacao, c: Contrat
       else errosTurma.push(`Aluno "${e.nome}": turma "${sigla}" ${res.erro}`);
     }
     try {
-      const status = await repo.transacao((tx) => gravarAluno(tx, e, turmaIds, responsaveisVistos, r));
+      const d = novoDelta();
+      const status = await repo.transacao((tx) => gravarAluno(tx, e, turmaIds, responsaveisVistos, d));
+      somar(r, d, responsaveisVistos);
       if (status === "sem-turma") {
         r.erros.push(...errosTurma, ...(errosTurma.length ? [] : [`Aluno "${e.nome}": nenhuma turma válida`]));
         continue;
@@ -98,29 +128,29 @@ export async function importarBaseAlunos(repo: RepositorioImportacao, c: Contrat
   return r;
 }
 
-async function resolverTurma(tx: RepositorioImportacao, t: TurmaJson, r: ResultadoImportacao): Promise<string> {
+async function resolverTurma(tx: RepositorioImportacao, t: TurmaJson, d: Delta): Promise<string> {
   let turnoId: string | null = null;
   if (t.turno) {
     turnoId = await tx.buscarTurno(t.turno);
-    if (!turnoId) { turnoId = await tx.criarTurno(t.turno); r.turnos.criados++; }
+    if (!turnoId) { turnoId = await tx.criarTurno(t.turno); d.turnosCriados++; }
   }
   const modulo = mapearModulo(t.modulo, t.periodo);
   const achadas = await tx.buscarTurmasPorSigla(t.sigla);
-  if (achadas.length > 1) throw new Error("sigla ambígua");
+  if (achadas.length > 1) throw new ErroImportacao("sigla ambígua");
 
   let turmaId: string;
   if (achadas.length === 1) {
     turmaId = achadas[0].id;
     if (!achadas[0].modulo && modulo) await tx.definirModuloTurma(turmaId, modulo);
-    r.turmas.existentes++;
+    d.turmasExistentes++;
   } else {
     const siglaCurso = t.sigla_curso ?? t.curso;
     const nomeCurso = t.curso ?? t.sigla_curso;
-    if (!siglaCurso || !nomeCurso) throw new Error("curso não informado");
+    if (!siglaCurso || !nomeCurso) throw new ErroImportacao("curso não informado");
     let cursoId = await tx.buscarCurso(siglaCurso, nomeCurso);
-    if (!cursoId) { cursoId = await tx.criarCurso({ sigla: siglaCurso, nome: nomeCurso }); r.cursos.criados++; }
+    if (!cursoId) { cursoId = await tx.criarCurso({ sigla: siglaCurso, nome: nomeCurso }); d.cursosCriados++; }
     turmaId = await tx.criarTurma({ sigla: t.sigla, descricao: t.sigla, cursoId, modulo });
-    r.turmas.criadas++;
+    d.turmasCriadas++;
   }
   if (turnoId) await tx.garantirTurmaTurno(turmaId, turnoId);
   return turmaId;
@@ -141,7 +171,7 @@ function camposPessoais(e: EstudanteJson): Partial<Omit<EstudanteRegistro, "id" 
 
 async function gravarAluno(
   tx: RepositorioImportacao, e: EstudanteJson, turmaIds: string[],
-  responsaveisVistos: Set<string>, r: ResultadoImportacao,
+  responsaveisVistos: Set<string>, d: Delta,
 ): Promise<"criado" | "atualizado" | "sem-turma"> {
   const atual = await tx.buscarEstudantePorChave(e.chave);
   let estudanteId: string;
@@ -183,7 +213,7 @@ async function gravarAluno(
     if (!emails.some((m) => m.toLowerCase() === e.email!.toLowerCase())) await tx.adicionarEmailProprio(estudanteId, e.email);
   }
 
-  for (const resp of e.responsaveis ?? []) await gravarResponsavel(tx, resp, estudanteId, responsaveisVistos, r);
+  for (const resp of e.responsaveis ?? []) await gravarResponsavel(tx, resp, estudanteId, responsaveisVistos, d);
   return status;
 }
 
@@ -201,19 +231,30 @@ async function criarComRegistroLivre(
       throw err;
     }
   }
-  throw new Error("não foi possível gerar um registro livre");
+  throw new ErroImportacao("não foi possível gerar um registro livre");
 }
 
 async function gravarResponsavel(
   tx: RepositorioImportacao, resp: ResponsavelJson, estudanteId: string,
-  vistos: Set<string>, r: ResultadoImportacao,
+  vistos: Set<string>, d: Delta,
 ): Promise<void> {
   const chaveHash = sha256(resp.chave);
   const emailHash = resp.email ? sha256(resp.email.toLowerCase()) : null;
   const atual = await tx.buscarResponsavel(chaveHash);
-  let id: string;
-  let usuarioId: string | null;
 
+  // Usuário com o mesmo e-mail: liga ao contato só se ainda não estiver ligado a outro
+  // (usuario_id é único). Mesmo sem ligar, o usuário passa a ver os alunos deste contato.
+  let usuarioDoEmail: string | null = null;
+  let podeLigar = false;
+  if (emailHash && !atual?.usuarioId) {
+    usuarioDoEmail = await tx.buscarUsuarioPorEmailHash(emailHash);
+    if (usuarioDoEmail) {
+      const dono = await tx.responsavelDoUsuario(usuarioDoEmail);
+      podeLigar = dono === null || dono === atual?.id;
+    }
+  }
+
+  let id: string;
   if (atual) {
     const patch: Parameters<RepositorioImportacao["atualizarResponsavel"]>[1] = mesclar(atual, { nome: resp.nome });
     if (resp.cpf && cpfMudou(atual.cpfEncrypted, resp.cpf)) {
@@ -226,16 +267,11 @@ async function gravarResponsavel(
     }
     const telefones = unirTelefones(atual.telefones, resp.telefones);
     if (telefones.length !== (atual.telefones ?? []).length) patch.telefones = telefones;
-    usuarioId = atual.usuarioId;
-    if (!usuarioId && emailHash) {
-      usuarioId = await tx.buscarUsuarioPorEmailHash(emailHash);
-      if (usuarioId) patch.usuarioId = usuarioId;
-    }
+    if (usuarioDoEmail && podeLigar) patch.usuarioId = usuarioDoEmail;
     if (Object.keys(patch).length) await tx.atualizarResponsavel(atual.id, patch);
     id = atual.id;
-    if (!vistos.has(id)) r.responsaveis.atualizados++;
+    if (!vistos.has(id) && !d.responsaveisVistos.includes(id)) d.responsaveisAtualizados++;
   } else {
-    usuarioId = emailHash ? await tx.buscarUsuarioPorEmailHash(emailHash) : null;
     id = await tx.criarResponsavel({
       chaveHash,
       nome: resp.nome,
@@ -244,13 +280,14 @@ async function gravarResponsavel(
       emailEncrypted: resp.email ? criptografarEmail(resp.email) : null,
       emailHash,
       telefones: resp.telefones ? unirTelefones(null, resp.telefones) : null,
-      usuarioId,
+      usuarioId: usuarioDoEmail && podeLigar ? usuarioDoEmail : null,
     });
-    r.responsaveis.criados++;
+    d.responsaveisCriados++;
   }
-  vistos.add(id);
+  if (!d.responsaveisVistos.includes(id)) d.responsaveisVistos.push(id);
 
   await tx.garantirVinculo(id, estudanteId, resp.parentesco, resp.legal);
+  const usuarioId = atual?.usuarioId ?? usuarioDoEmail;
   if (usuarioId) {
     for (const est of await tx.estudantesDoResponsavel(id)) await tx.garantirVinculoUsuario(usuarioId, est);
   }

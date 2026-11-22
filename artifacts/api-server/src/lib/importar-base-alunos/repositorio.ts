@@ -1,6 +1,9 @@
 // Operações de banco usadas pela importação da base de alunos.
 // Todas já restritas ao tenant (escola) do repositório.
 
+// Erro com mensagem segura para devolver ao usuário (sem dados pessoais).
+export class ErroImportacao extends Error {}
+
 export class ErroRegistroDuplicado extends Error {
   constructor(registro: string) {
     super(`registro ${registro} já está em uso`);
@@ -70,6 +73,8 @@ export interface RepositorioImportacao {
   garantirVinculo(responsavelId: string, estudanteId: string, parentesco: string | null, legal: boolean | null): Promise<void>;
   estudantesDoResponsavel(responsavelId: string): Promise<string[]>;
   buscarUsuarioPorEmailHash(emailHash: string): Promise<string | null>;
+  /** Responsável-contato que já está ligado a este usuário (usuario_id é único). */
+  responsavelDoUsuario(usuarioId: string): Promise<string | null>;
   responsaveisSemUsuarioPorEmailHash(emailHash: string): Promise<string[]>;
   /** Vínculo do portal (responsaveis_estudantes); não faz nada se já existe. */
   garantirVinculoUsuario(usuarioId: string, estudanteId: string): Promise<void>;

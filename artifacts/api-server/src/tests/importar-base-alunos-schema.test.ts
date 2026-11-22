@@ -40,4 +40,9 @@ describe("schema da importação da base de alunos", () => {
     expect(SQL).toMatch(/CREATE POLICY tenant_isolation/);
     expect(SQL).toMatch(new RegExp(`CREATE TABLE IF NOT EXISTS ${tabela}\\b`));
   });
+
+  it("schema Drizzle declara o índice parcial (push-force não o apaga)", () => {
+    const fonte = readFileSync(path.resolve(__dirname, "../../../../lib/db/src/schema/estudantes.ts"), "utf8");
+    expect(fonte).toMatch(/uniqueIndex\("uq_estudantes_chave_importacao"\)\s*\.on\(t\.escolaId, t\.chaveImportacao\)\s*\.where\(/);
+  });
 });

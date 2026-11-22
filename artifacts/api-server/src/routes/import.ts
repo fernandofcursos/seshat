@@ -433,7 +433,9 @@ router.post("/alunos-seshat", requirePermissao("import:execute"), requireTenant,
 
     res.json(resultado);
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao importar a base de alunos" });
+    // Nunca devolver err.message: erros do banco trazem os parâmetros (dados pessoais)
+    console.error("[import/alunos-seshat] falha:", (err as { cause?: { code?: string } })?.cause?.code ?? "erro");
+    res.status(500).json({ error: "Erro ao importar a base de alunos" });
   }
 });
 
