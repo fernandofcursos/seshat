@@ -745,6 +745,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/ImportResult"
 
+  /import/alunos-seshat:
+    post:
+      operationId: importBaseAlunos
+      tags: [import]
+      summary: Importa o JSON v1 da base de alunos (Banco Geral) no tenant ativo
+      description: >
+        Upsert de alunos pela chave (nome|data_nascimento|filiacao_1) e de responsáveis pela
+        chave do responsável; nunca apaga; null não sobrescreve; listas aditivas. Cria turmas,
+        cursos e turnos que faltam. Requer import:execute e tenant (escolaId) no token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportBaseAlunosBody"
+      responses:
+        "200":
+          description: Resultado da importação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportBaseAlunosResult"
+        "400":
+          description: JSON fora do contrato v1 ou sem tenant
+
   /import/disciplinas:
     post:
       operationId: importDisciplinas
@@ -1588,6 +1613,133 @@ components:
           type: string
         criadoEm:
           type: string
+        nomeMae:
+          type: string
+          nullable: true
+        filiacao2:
+          type: string
+          nullable: true
+        sexo:
+          type: string
+          nullable: true
+        cpf:
+          type: string
+          nullable: true
+          description: CPF mascarado (***.***.*00-00); o CPF completo não sai da API
+        telefones:
+          type: array
+          items:
+            type: string
+        anee:
+          type: string
+          nullable: true
+        dataMatricula:
+          type: string
+          nullable: true
+        idBancoGeral:
+          type: string
+          nullable: true
+        turmas:
+          type: array
+          items:
+            type: object
+            required: [id, sigla]
+            properties:
+              id:
+                type: string
+                format: uuid
+              sigla:
+                type: string
+        contatos:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContatoEstudante"
+
+    ContatoEstudante:
+      type: object
+      required: [id, nome, parentesco, legal, telefones, temUsuario]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+          nullable: true
+        parentesco:
+          type: string
+          nullable: true
+        legal:
+          type: boolean
+        telefones:
+          type: array
+          items:
+            type: string
+        temUsuario:
+          type: boolean
+
+    ImportBaseAlunosBody:
+      type: object
+      required: [versao, estudantes]
+      description: Contrato v1 gerado pela automação importar_base_dados_alunos_seshat
+      additionalProperties: true
+      properties:
+        versao:
+          type: integer
+          enum: [1]
+        turmas:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        estudantes:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+    ImportBaseAlunosResult:
+      type: object
+      required: [estudantes, responsaveis, turmas, cursos, turnos, erros, imported]
+      properties:
+        estudantes:
+          $ref: "#/components/schemas/ContagemCriadosAtualizados"
+        responsaveis:
+          $ref: "#/components/schemas/ContagemCriadosAtualizados"
+        turmas:
+          type: object
+          required: [criadas, existentes]
+          properties:
+            criadas:
+              type: integer
+            existentes:
+              type: integer
+        cursos:
+          type: object
+          required: [criados]
+          properties:
+            criados:
+              type: integer
+        turnos:
+          type: object
+          required: [criados]
+          properties:
+            criados:
+              type: integer
+        erros:
+          type: array
+          items:
+            type: string
+        imported:
+          type: integer
+
+    ContagemCriadosAtualizados:
+      type: object
+      required: [criados, atualizados]
+      properties:
+        criados:
+          type: integer
+        atualizados:
+          type: integer
 
     EstudanteInput:
       type: object
