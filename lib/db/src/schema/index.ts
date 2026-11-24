@@ -31,6 +31,7 @@ export * from "./cartoes-saida";
 export * from "./atestados-medicos";
 export * from "./calendario";
 export * from "./horarios";
+export * from "./servidores";
 export * from "./avisos";
 export * from "./tipos-avisos-informes";
 export * from "./avisos-anexos";
