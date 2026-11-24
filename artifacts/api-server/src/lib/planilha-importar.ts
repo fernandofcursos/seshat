@@ -23,6 +23,7 @@ import type {
   DisciplinaExtraida,
   ProfessorExtraido,
 } from "./planilha-parser.js";
+import { criptografarEmail } from "./crypto.js";
 
 export interface EntityResult {
   novos: number;
@@ -32,13 +33,6 @@ export interface EntityResult {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function encryptEmail(email: string): Buffer {
-  const key = Buffer.from(process.env.ENCRYPTION_KEY!, "hex");
-  const iv = crypto.randomBytes(16);
-  const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
-  return Buffer.concat([iv, cipher.update(email, "utf8"), cipher.final()]);
-}
 
 function hashEmail(email: string): string {
   return crypto.createHash("sha256").update(email.toLowerCase()).digest("hex");
@@ -308,7 +302,7 @@ export async function importarProfessores(
         const tempSenha = crypto.randomBytes(16).toString("hex");
         const senhaHash = await bcrypt.hash(tempSenha, 10);
         const codigoAcesso = generateCodigoAcesso();
-        const emailEncrypted = encryptEmail(p.email);
+        const emailEncrypted = criptografarEmail(p.email);
 
         const [novo] = await db
           .insert(usuariosTable)

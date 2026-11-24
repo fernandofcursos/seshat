@@ -25,7 +25,7 @@ async function buscarChaveEscola(escolaId: string) {
   }).from(escolasTable).where(eq(escolasTable.id, escolaId)).limit(1);
 
   if (!escola?.signingPrivateKey || !escola?.signingPublicKey) return null;
-  return escola;
+  return { ...escola, signingPrivateKey: escola.signingPrivateKey, signingPublicKey: escola.signingPublicKey };
 }
 
 // ── helper: gerar + armazenar carteira ───────────────────────────────────────
@@ -56,7 +56,7 @@ export async function emitirCarteirasParaMatricula(
   usuarioId: string,
   matriculaId: string,
   ano: number,
-  semestre: number,
+  semestre: 1 | 2,
 ): Promise<void> {
   const tipo = "carteira" as const;
 
@@ -87,14 +87,15 @@ export async function emitirCarteirasParaMatricula(
   const [usuario] = await db.select({ nome: usuariosTable.nome })
     .from(usuariosTable).where(eq(usuariosTable.id, usuarioId)).limit(1);
 
-  const chave = turmaInfo ? await buscarChaveEscola(turmaInfo.escolaId) : null;
+  const escolaDaTurma = turmaInfo?.escolaId ?? null;
+  const chave = escolaDaTurma ? await buscarChaveEscola(escolaDaTurma) : null;
 
   let token: string;
   let tokenHashVal: string | undefined;
 
-  if (chave && turmaInfo) {
+  if (chave && turmaInfo && escolaDaTurma) {
     const payload: TokenPayload = {
-      v: 1, tipo, escolaId: turmaInfo.escolaId, escolaNome: chave.nome ?? "",
+      v: 1, tipo, escolaId: escolaDaTurma, escolaNome: chave.nome ?? "",
       usuarioId, estudanteNome: usuario?.nome ?? "",
       cursoNome: turmaInfo.cursoNome, turmaSigla: turmaInfo.sigla,
       ano, semestre, ts: Date.now(), exp: calcularExp(ano, semestre),
@@ -304,14 +305,15 @@ router.post("/emitir-liberacao/:usuarioId", requirePermissao("estudantes:manage"
     const usuarioLib = await db.select({ nome: usuariosTable.nome })
       .from(usuariosTable).where(eq(usuariosTable.id, usuarioId)).limit(1).then((r) => r[0]);
 
-    const chaveLib = turmaInfoLiberacao ? await buscarChaveEscola(turmaInfoLiberacao.escolaId) : null;
+    const escolaLib = turmaInfoLiberacao?.escolaId ?? null;
+    const chaveLib = escolaLib ? await buscarChaveEscola(escolaLib) : null;
 
     let token: string;
     let tokenHashLib: string | undefined;
 
-    if (chaveLib && turmaInfoLiberacao) {
+    if (chaveLib && turmaInfoLiberacao && escolaLib) {
       const payload: TokenPayload = {
-        v: 1, tipo, escolaId: turmaInfoLiberacao.escolaId, escolaNome: chaveLib.nome ?? "",
+        v: 1, tipo, escolaId: escolaLib, escolaNome: chaveLib.nome ?? "",
         usuarioId, estudanteNome: usuarioLib?.nome ?? "",
         cursoNome: turmaInfoLiberacao.cursoNome, turmaSigla: turmaInfoLiberacao.sigla,
         ano, semestre, ts: Date.now(), exp: calcularExp(ano, semestre),

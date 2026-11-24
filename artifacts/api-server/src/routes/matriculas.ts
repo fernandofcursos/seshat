@@ -105,7 +105,7 @@ const enturmarSchema = z.object({
   turnoId:   z.string().uuid().optional(), // turno específico (obrigatório se turma tem múltiplos turnos)
   registro:  z.string().min(1).max(20).regex(/^\d+$/, "Registro deve ser numérico"),
   ano:       z.number().int().min(2000).max(2100),
-  semestre:  z.number().int().refine((v) => v === 1 || v === 2, "Semestre deve ser 1 ou 2"),
+  semestre:  z.number().int().refine((v): v is 1 | 2 => v === 1 || v === 2, "Semestre deve ser 1 ou 2"),
 }).refine((d) => d.usuarioId || d.email, {
   message: "Informe o usuário (usuarioId) ou o e-mail do estudante.",
   path: ["email"],

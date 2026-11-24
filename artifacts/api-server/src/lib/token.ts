@@ -94,7 +94,7 @@ export async function verificarEd25519(
       );
       return await crypto.subtle.verify(
         "Ed25519", cryptoKey,
-        b64urlToBuffer(sigB64),
+        new Uint8Array(b64urlToBuffer(sigB64)),
         Buffer.from(payloadB64, "utf8"),
       );
     } catch {
