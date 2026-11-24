@@ -46,3 +46,7 @@ Todos os endpoints exigem: `import:execute`
 ## Importação da base de alunos (JSON v1)
 
 Ver [import-base-alunos.md](./import-base-alunos.md) — `POST /api/import/alunos-seshat`.
+
+## Importação de professores e grade (JSON v1)
+
+Ver [import-professores-seshat.md](./import-professores-seshat.md) — `POST /api/import/professores-seshat`. Importe a base de alunos antes (as turmas vêm dela).
