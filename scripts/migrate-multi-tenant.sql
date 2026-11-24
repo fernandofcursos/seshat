@@ -210,7 +210,7 @@ BEGIN
     EXECUTE format('DROP POLICY IF EXISTS super_admin_bypass ON %I', tabela);
 
     -- Política de isolamento por tenant
-    EXECUTE format($$
+    EXECUTE format($pol$
       CREATE POLICY tenant_isolation ON %I
         USING (
           escola_id = current_setting('app.current_escola_id', true)::uuid
@@ -220,7 +220,7 @@ BEGIN
           escola_id = current_setting('app.current_escola_id', true)::uuid
           OR current_setting('app.is_super_admin', true) = 'true'
         )
-    $$, tabela);
+    $pol$, tabela);
 
     RAISE NOTICE 'RLS habilitado em %', tabela;
   END LOOP;
@@ -361,7 +361,7 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', tabela);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', tabela);
     EXECUTE format('DROP POLICY IF EXISTS tenant_isolation ON %I', tabela);
-    EXECUTE format($$
+    EXECUTE format($pol$
       CREATE POLICY tenant_isolation ON %I
         USING (
           escola_id = current_setting('app.current_escola_id', true)::uuid
@@ -371,7 +371,7 @@ BEGIN
           escola_id = current_setting('app.current_escola_id', true)::uuid
           OR current_setting('app.is_super_admin', true) = 'true'
         )
-    $$, tabela);
+    $pol$, tabela);
   END LOOP;
 END $$;
 
