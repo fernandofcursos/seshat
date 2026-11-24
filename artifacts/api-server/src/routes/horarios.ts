@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   db, horariosAulasTable, disciplinaOfertasTable, disciplinasTable,
   turmasTable, cursosTable, turnosTable, turmaTurnosTable,
-  eq, and, ilike, or,
+  eq, and, ilike, or, isNull,
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
@@ -215,6 +215,8 @@ router.delete("/", requirePermissao("horarios:manage"), async (req, res) => {
         eq(horariosAulasTable.turmaId, String(turmaId)),
         eq(horariosAulasTable.ano, Number(ano)),
         eq(horariosAulasTable.semestre, Number(semestre) as 1 | 2),
+        // Horários com professor são da importação de professores e grade
+        isNull(horariosAulasTable.servidorId),
       ))
       .returning({ id: horariosAulasTable.id });
     res.json({ removidos: deleted.length });
@@ -260,6 +262,7 @@ router.post("/importar-urania", requirePermissao("horarios:manage"), async (req,
           eq(horariosAulasTable.turmaId, body.turmaId),
           eq(horariosAulasTable.ano, body.ano),
           eq(horariosAulasTable.semestre, body.semestre),
+          isNull(horariosAulasTable.servidorId),
         ));
     }
 
@@ -325,6 +328,7 @@ router.post("/importar-urania", requirePermissao("horarios:manage"), async (req,
               eq(horariosAulasTable.horaInicio, hi),
               eq(horariosAulasTable.ano, body.ano),
               eq(horariosAulasTable.semestre, body.semestre),
+              isNull(horariosAulasTable.servidorId),
             ));
           atualizados++;
         }

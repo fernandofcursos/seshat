@@ -165,6 +165,48 @@ describe("servidores e usuários", () => {
   });
 });
 
+describe("homônimos no mesmo JSON", () => {
+  // A automação emite nome:X quando o mesmo nome tem dois e-mails (duas pessoas).
+  function jsonHomonimos(): Json {
+    const j = jsonBase();
+    const ca = "email:carla.a@exemplo.com";
+    const cb = "email:carla.b@exemplo.com";
+    j.servidores = [
+      { chave: "nome:CARLA DIAS", nome: "Carla Dias", email: null, perfis: ["coordenador"], grade_completa: true },
+      { chave: ca, nome: "Carla Dias", email: "carla.a@exemplo.com", perfis: ["professor"], grade_completa: true },
+      { chave: cb, nome: "Carla Dias", email: "carla.b@exemplo.com", perfis: ["professor"], grade_completa: true },
+    ];
+    j.vinculos = [
+      { servidor: ca, turma: TDS, disciplina: "MODELAGEM DE DADOS", turno: "Matutino" },
+      { servidor: cb, turma: TRC, disciplina: "COMPORTAMENTO EMPREENDEDOR", turno: "Matutino" },
+    ];
+    j.aulas = [
+      { servidor: ca, turma: TDS, disciplina: "MODELAGEM DE DADOS", dia_semana: 1, hora_inicio: "08:00", hora_fim: "09:00" },
+      { servidor: cb, turma: TRC, disciplina: "COMPORTAMENTO EMPREENDEDOR", dia_semana: 2, hora_inicio: "08:00", hora_fim: "09:00" },
+    ];
+    j.jornada = [{ servidor: "nome:CARLA DIAS", dia_semana: 3, hora_inicio: "08:00", hora_fim: "12:00", atividade: "Coordenação", texto: "COOR" }];
+    return j;
+  }
+
+  it("nome:X, email:a e email:b do mesmo nome ficam três cadastros, cada um com sua grade", async () => {
+    const r = await importarProfessoresSeshat(repo, contrato(jsonHomonimos()));
+    expect(r.servidores.unidos).toBe(0);
+    expect(repo.dados.servidores).toHaveLength(3);
+    const ids = ["nome:CARLA DIAS", "email:carla.a@exemplo.com", "email:carla.b@exemplo.com"].map((k) => servidor(k)!.id);
+    expect(new Set(ids).size).toBe(3);
+    expect(repo.dados.aulas.filter((a) => a.servidorId === ids[1])).toHaveLength(1);
+    expect(repo.dados.aulas.filter((a) => a.servidorId === ids[2])).toHaveLength(1);
+    expect(repo.dados.jornada.filter((x) => x.servidorId === ids[0])).toHaveLength(1);
+  });
+
+  it("reimportar os homônimos não muda as contagens", async () => {
+    await importarProfessoresSeshat(repo, contrato(jsonHomonimos()));
+    const antes = tamanhos();
+    await importarProfessoresSeshat(repo, contrato(jsonHomonimos()));
+    expect(tamanhos()).toEqual(antes);
+  });
+});
+
 describe("idempotência", () => {
   it("importar o mesmo JSON duas vezes não duplica nada", async () => {
     await importarProfessoresSeshat(repo, contrato(jsonBase()));

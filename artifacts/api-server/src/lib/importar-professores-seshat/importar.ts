@@ -53,9 +53,26 @@ export async function importarProfessoresSeshat(
   const servidores = semRepetidos(c.servidores, (s) => s.chave);
   const gravados = new Map<string, Gravado>();
   const roles = new Map<string, string | null>();
+  // União nome: → email: só quando o JSON não traz outro servidor com esse nome
+  // (a automação emite nome:X quando o mesmo nome tem dois e-mails: são pessoas diferentes).
+  const contexto: ContextoUniao = {
+    chavesDoJson: new Set(servidores.map((s) => sha256(s.chave))),
+    nomesDoJson: new Map(),
+  };
+  for (const s of servidores) {
+    const h = sha256(chaveNome(s.nome));
+    contexto.nomesDoJson.set(h, (contexto.nomesDoJson.get(h) ?? 0) + 1);
+  }
+  const idsGravados = new Set<string>();
   for (const s of servidores) {
     try {
-      const res = await repo.transacao((tx) => gravarServidor(tx, s, roles));
+      const res = await repo.transacao(async (tx) => {
+        const gravado = await gravarServidor(tx, s, roles, contexto);
+        // Rede de segurança: dois servidores do JSON nunca caem no mesmo cadastro.
+        if (idsGravados.has(gravado.id)) throw new ErroImportacao("cadastro já usado por outro servidor deste arquivo");
+        return gravado;
+      });
+      idsGravados.add(res.id);
       gravados.set(s.chave, { id: res.id, usuarioId: res.usuarioId, nome: s.nome });
       r.servidores[res.criado ? "criados" : "atualizados"]++;
       if (res.unido) r.servidores.unidos++;
@@ -199,10 +216,12 @@ type ResultadoServidor = {
   usuarioCriado: boolean; usuarioLigado: boolean; avisos: string[];
 };
 
+type ContextoUniao = { chavesDoJson: Set<string>; nomesDoJson: Map<string, number> };
+
 const mesmaLista = (a: string[] | null, b: string[] | null) => JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
 
 async function gravarServidor(
-  tx: RepositorioProfessores, s: ServidorJson, roles: Map<string, string | null>,
+  tx: RepositorioProfessores, s: ServidorJson, roles: Map<string, string | null>, contexto: ContextoUniao,
 ): Promise<ResultadoServidor> {
   const chaveHash = sha256(s.chave);
   const nomeHash = sha256(chaveNome(s.nome));
@@ -213,8 +232,13 @@ async function gravarServidor(
   let unido = false;
   if (!atual && emailHash) {
     const semEmail = await tx.servidoresSemEmailPorNome(nomeHash);
-    if (semEmail.length === 1) { atual = semEmail[0]; unido = true; }
-    else if (semEmail.length > 1) avisos.push("nome ambíguo para união com cadastro sem e-mail; criado cadastro novo");
+    const homonimoNoJson = (contexto.nomesDoJson.get(nomeHash) ?? 0) > 1;
+    if (semEmail.length === 1 && !homonimoNoJson && !contexto.chavesDoJson.has(semEmail[0].chaveHash)) {
+      atual = semEmail[0];
+      unido = true;
+    } else if (semEmail.length >= 1) {
+      avisos.push("nome ambíguo para união com cadastro sem e-mail; criado cadastro novo");
+    }
   }
 
   let id: string;
