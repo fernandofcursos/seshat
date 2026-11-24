@@ -115,7 +115,7 @@ router.post("/:id/gerar-chave", async (req, res) => {
 
   const { privateKey, publicKey } = await crypto.subtle.generateKey(
     { name: "Ed25519" }, true, ["sign", "verify"],
-  ) as CryptoKeyPair;
+  ) as unknown as { privateKey: CryptoKey; publicKey: CryptoKey }; // Ed25519 gera um par; os tipos da lib não sabem
 
   const pubRaw   = Buffer.from(await crypto.subtle.exportKey("raw", publicKey)).toString("base64");
   const privRaw  = Buffer.from(await crypto.subtle.exportKey("pkcs8", privateKey)).toString("base64");

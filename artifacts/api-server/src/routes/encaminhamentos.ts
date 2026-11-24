@@ -17,8 +17,8 @@ const MODULO_PERMS: Record<string, string[]> = {
   soe:  ["soe:manage"],
 };
 
-function temPermissaoModulo(roles: string[], modulo: string): boolean {
-  return (MODULO_PERMS[modulo] ?? []).some(p => roles.includes(p));
+function temPermissaoModulo(roles: string[] | undefined, modulo: string): boolean {
+  return (MODULO_PERMS[modulo] ?? []).some(p => (roles ?? []).includes(p));
 }
 
 async function encGuard(req: any, res: any, next: any) {

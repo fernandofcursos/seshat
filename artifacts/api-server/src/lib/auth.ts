@@ -9,6 +9,8 @@ declare global {
       escolaId?: string;
       log?: any;
       startTime?: number;
+      /** Roles do usuário, preenchidas pelo guard de encaminhamentos. */
+      encRoles?: string[];
       ip?: string;
     }
   }
