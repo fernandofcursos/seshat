@@ -286,21 +286,21 @@ router.post("/", requirePermissao("usuarios:manage"), async (req: Request, res: 
     // Vincular roles
     if (roleIds.length > 0) {
       await db.insert(usuariosRolesTable).values(
-        roleIds.map((roleId) => ({ usuarioId: u.id, roleId, concedidoPor: req.usuarioId }))
+        roleIds.map((roleId) => ({ usuarioId: u.id, roleId, concedidoPor: req.usuarioId, escolaId: u.escolaId }))
       );
     }
 
     // Vincular disciplina-ofertas
     if (disciplinaOfertaIds.length > 0) {
       await db.insert(usuarioDisciplinasTable).values(
-        disciplinaOfertaIds.map((disciplinaOfertaId) => ({ usuarioId: u.id, disciplinaOfertaId }))
+        disciplinaOfertaIds.map((disciplinaOfertaId) => ({ usuarioId: u.id, disciplinaOfertaId, escolaId: u.escolaId }))
       ).onConflictDoNothing();
     }
 
     // Vincular cursos coordenados
     if (cursoIds.length > 0) {
       await db.insert(coordenadorCursosTable).values(
-        cursoIds.map((cursoId) => ({ usuarioId: u.id, cursoId }))
+        cursoIds.map((cursoId) => ({ usuarioId: u.id, cursoId, escolaId: u.escolaId }))
       ).onConflictDoNothing();
     }
 
@@ -511,7 +511,7 @@ router.put("/:id/roles", requirePermissao("usuarios:manage"), async (req: Reques
 
     // Buscar dataNascimento do usuário para validar regra do estudante menor de 18
     const [usuario] = await db
-      .select({ dataNascimento: usuariosTable.dataNascimento })
+      .select({ dataNascimento: usuariosTable.dataNascimento, escolaId: usuariosTable.escolaId })
       .from(usuariosTable)
       .where(and(eq(usuariosTable.id, String(req.params.id)), req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : undefined));
 
@@ -523,7 +523,7 @@ router.put("/:id/roles", requirePermissao("usuarios:manage"), async (req: Reques
     await db.delete(usuariosRolesTable).where(eq(usuariosRolesTable.usuarioId, String(req.params.id)));
     if (roleIds.length > 0) {
       await db.insert(usuariosRolesTable).values(
-        roleIds.map((roleId) => ({ usuarioId: String(req.params.id), roleId, concedidoPor: req.usuarioId }))
+        roleIds.map((roleId) => ({ usuarioId: String(req.params.id), roleId, concedidoPor: req.usuarioId, escolaId: usuario?.escolaId ?? req.escolaId ?? null }))
       );
     }
 
@@ -549,17 +549,16 @@ router.put("/:id/cursos", requirePermissao("usuarios:manage"), async (req: Reque
 
     const usuarioId = String(req.params.id);
 
-    if (req.escolaId) {
-      const [alvo] = await db.select({ id: usuariosTable.id }).from(usuariosTable)
-        .where(and(eq(usuariosTable.id, usuarioId), eq(usuariosTable.escolaId, req.escolaId))).limit(1);
-      if (!alvo) return res.status(404).json({ error: "Usuário não encontrado" });
-    }
+    // Usuário alvo (no tenant, quando há um) e a escola dele, que vai nos vínculos
+    const [alvo] = await db.select({ id: usuariosTable.id, escolaId: usuariosTable.escolaId }).from(usuariosTable)
+      .where(and(eq(usuariosTable.id, usuarioId), req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : undefined)).limit(1);
+    if (!alvo) return res.status(404).json({ error: "Usuário não encontrado" });
 
     await db.delete(coordenadorCursosTable).where(eq(coordenadorCursosTable.usuarioId, usuarioId));
 
     if (cursoIds.length > 0) {
       await db.insert(coordenadorCursosTable).values(
-        cursoIds.map((cursoId) => ({ usuarioId, cursoId }))
+        cursoIds.map((cursoId) => ({ usuarioId, cursoId, escolaId: alvo.escolaId }))
       );
     }
 
@@ -585,17 +584,16 @@ router.put("/:id/disciplinas", requirePermissao("usuarios:manage"), async (req: 
 
     const usuarioId = String(req.params.id);
 
-    if (req.escolaId) {
-      const [alvo] = await db.select({ id: usuariosTable.id }).from(usuariosTable)
-        .where(and(eq(usuariosTable.id, usuarioId), eq(usuariosTable.escolaId, req.escolaId))).limit(1);
-      if (!alvo) return res.status(404).json({ error: "Usuário não encontrado" });
-    }
+    // Usuário alvo (no tenant, quando há um) e a escola dele, que vai nos vínculos
+    const [alvo] = await db.select({ id: usuariosTable.id, escolaId: usuariosTable.escolaId }).from(usuariosTable)
+      .where(and(eq(usuariosTable.id, usuarioId), req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : undefined)).limit(1);
+    if (!alvo) return res.status(404).json({ error: "Usuário não encontrado" });
 
     await db.delete(usuarioDisciplinasTable).where(eq(usuarioDisciplinasTable.usuarioId, usuarioId));
 
     if (disciplinaOfertaIds.length > 0) {
       await db.insert(usuarioDisciplinasTable).values(
-        disciplinaOfertaIds.map((disciplinaOfertaId) => ({ usuarioId, disciplinaOfertaId }))
+        disciplinaOfertaIds.map((disciplinaOfertaId) => ({ usuarioId, disciplinaOfertaId, escolaId: alvo.escolaId }))
       );
     }
 

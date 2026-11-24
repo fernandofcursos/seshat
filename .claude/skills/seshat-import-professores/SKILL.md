@@ -40,3 +40,13 @@ Ana Silva,ana@escola.edu.br,Programação Web,Técnico em Informática,Manhã
 - Professor já existe mas falta vínculo: o import detecta pelo emailHash e apenas vincula
 - Adicionar professor a múltiplas disciplinas: repetir o email em múltiplas linhas com disciplinas diferentes
 - Redefinir senha: não é responsabilidade do import — usuário usa `primeiroAcesso` flow
+
+## Importação de professores e grade (JSON v1)
+
+`POST /api/import/professores-seshat` importa o JSON da automação `importar_professores_seshat` (repositório `automacao_etsm`) — servidores, disciplinas, vínculos, aulas e jornada. Spec: `.specs/features/import-professores-seshat.md`; design: `docs/superpowers/specs/2026-11-24-importar-professores-seshat-design.md`.
+
+- Código: `artifacts/api-server/src/lib/importar-professores-seshat/` (`contrato.ts`, `regras.ts`, `repositorio.ts`, `repositorio-drizzle.ts`, `importar.ts`); card `artifacts/seshat/src/pages/importar/professores-seshat-card.tsx`.
+- Tabelas: `servidores` (cadastro com ou sem e-mail, `usuario_id` opcional), `servidor_vinculos`, `servidor_jornada`; `horarios_aulas.servidor_id`. Migração `scripts/migrate-importar-professores-seshat.sql`.
+- Servidor sem e-mail é só cadastro; quando chega com e-mail, une ao cadastro `nome:` (um só com o mesmo nome normalizado) e vira usuário com perfil `professor`/`coordenador`.
+- Grade do semestre substituída só para `grade_completa: true` e só se tudo resolver; `usuario_disciplinas` só cresce.
+- Diferente do CSV acima: não exige disciplina nem oferta prévias (cria disciplina com sigla gerada e código `A DEFINIR`, e a oferta da turma).

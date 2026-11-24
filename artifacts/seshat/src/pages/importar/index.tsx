@@ -8,6 +8,7 @@ import { Upload, FileText, Download, AlertCircle, CheckCircle2, ChevronDown, Che
 import { useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import { BaseAlunosCard } from "./base-alunos-card";
+import { ProfessoresSeshatCard } from "./professores-seshat-card";
 
 type ImportResult = { imported: number; errors: string[] } | null;
 
@@ -436,6 +437,7 @@ export default function ImportarPage() {
       </div>
 
       <BaseAlunosCard />
+      <ProfessoresSeshatCard />
     </div>
   );
 }

@@ -12,8 +12,11 @@ import {
   tiposOcorrenciasTable,
   estudantesTable,
   matriculasTable,
+  servidoresTable,
+  horariosAulasTable,
   eq,
   and,
+  or,
   isNull,
   inArray,
   desc,
@@ -113,6 +116,13 @@ router.get("/dashboard", async (req: Request, res: Response) => {
 
     const ofertaIds = ofertaRows.map((o) => o.ofertaId);
 
+    // Cadastro de servidor do usuário (importação de professores e grade), se houver
+    const [servidor] = await db
+      .select({ id: servidoresTable.id })
+      .from(servidoresTable)
+      .where(and(eq(servidoresTable.usuarioId, usuarioId), isNull(servidoresTable.deletadoEm)));
+    const servidorId: string | null = servidor?.id ?? null;
+
     // Quadro de horários por curso (agrupa horários das turmas que o professor leciona)
     type HorarioCurso = {
       cursoId: string; cursoNome: string;
@@ -123,9 +133,18 @@ router.get("/dashboard", async (req: Request, res: Response) => {
     let horariosPorCurso: HorarioCurso[] = [];
     let horariosDisponiveis = false;
 
+    // Uma aula com professor (servidor_id) aparece só para aquele professor; uma aula sem
+    // professor (cadastro manual ou Urania) aparece pela oferta da disciplina.
+    const doProfessor = servidorId ? eq(horariosAulasTable.servidorId, servidorId) : undefined;
+    const semProfessorDaOferta = ofertaIds.length > 0
+      ? and(isNull(horariosAulasTable.servidorId), inArray(horariosAulasTable.disciplinaOfertaId, ofertaIds))
+      : undefined;
+    const filtroAulas = doProfessor && semProfessorDaOferta
+      ? or(doProfessor, semProfessorDaOferta)
+      : doProfessor ?? semProfessorDaOferta;
+
     try {
-      const { horariosAulasTable } = await import("@workspace/db/schema") as any;
-      if (horariosAulasTable && ofertaIds.length > 0) {
+      if (filtroAulas) {
         const anoAtual = hoje.getFullYear();
         const semestreAtual: 1 | 2 = hoje.getMonth() < 6 ? 1 : 2;
 
@@ -150,7 +169,7 @@ router.get("/dashboard", async (req: Request, res: Response) => {
           .innerJoin(turnosTable, eq(turnosTable.id, disciplinaOfertasTable.turnoId))
           .innerJoin(turmasTable, eq(turmasTable.id, horariosAulasTable.turmaId))
           .where(and(
-            inArray(horariosAulasTable.disciplinaOfertaId, ofertaIds),
+            filtroAulas,
             eq(horariosAulasTable.ano, anoAtual),
             eq(horariosAulasTable.semestre, semestreAtual),
           ))

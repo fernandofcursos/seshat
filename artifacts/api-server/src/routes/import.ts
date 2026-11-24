@@ -12,6 +12,9 @@ import { requireTenant } from "../middleware/tenant.js";
 import { contratoV1Schema } from "../lib/importar-base-alunos/contrato.js";
 import { importarBaseAlunos } from "../lib/importar-base-alunos/importar.js";
 import { criarRepositorioDrizzle } from "../lib/importar-base-alunos/repositorio-drizzle.js";
+import { contratoProfessoresV1Schema } from "../lib/importar-professores-seshat/contrato.js";
+import { importarProfessoresSeshat } from "../lib/importar-professores-seshat/importar.js";
+import { criarRepositorioProfessoresDrizzle } from "../lib/importar-professores-seshat/repositorio-drizzle.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -436,6 +439,36 @@ router.post("/alunos-seshat", requirePermissao("import:execute"), requireTenant,
     // Nunca devolver err.message: erros do banco trazem os parâmetros (dados pessoais)
     console.error("[import/alunos-seshat] falha:", (err as { cause?: { code?: string } })?.cause?.code ?? "erro");
     res.status(500).json({ error: "Erro ao importar a base de alunos" });
+  }
+});
+
+// POST /api/import/professores-seshat — JSON v1 da automação importar_professores_seshat.
+// Servidores e disciplinas por upsert (nunca apaga; null não sobrescreve); grade do semestre
+// substituída só para servidores com grade_completa = true.
+router.post("/professores-seshat", requirePermissao("import:execute"), requireTenant, async (req: Request, res: Response) => {
+  const parsed = contratoProfessoresV1Schema.safeParse(req.body);
+  if (!parsed.success) {
+    const p = parsed.error.issues[0];
+    return res.status(400).json({ error: `JSON fora do contrato v1: ${p?.path.join(".") || "corpo"} — ${p?.message ?? "inválido"}` });
+  }
+  try {
+    const resultado = await importarProfessoresSeshat(criarRepositorioProfessoresDrizzle(req.escolaId!), parsed.data);
+
+    // Auditoria só com contagens — nunca e-mails ou chaves
+    const base = {
+      usuarioId: req.usuarioId, ipOrigem: req.ip,
+      endpoint: "POST /api/import/professores-seshat", metodoHttp: "POST", statusHttp: 200,
+      duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
+    };
+    await registrarAuditoria({ ...base, tabela: "servidores", operacao: "INSERT", dadosDepois: { ...resultado.servidores, usuarios: resultado.usuarios, erros: resultado.erros.length } });
+    await registrarAuditoria({ ...base, tabela: "disciplinas", operacao: "INSERT", dadosDepois: { ...resultado.disciplinas, ofertasCriadas: resultado.ofertas.criadas } });
+    await registrarAuditoria({ ...base, tabela: "horarios_aulas", operacao: "INSERT", dadosDepois: { ...resultado.grade, ano: parsed.data.ano, semestre: parsed.data.semestre } });
+
+    res.json(resultado);
+  } catch (err) {
+    // Nunca devolver err.message: erros do banco trazem os parâmetros (dados pessoais)
+    console.error("[import/professores-seshat] falha:", (err as { cause?: { code?: string } })?.cause?.code ?? "erro");
+    res.status(500).json({ error: "Erro ao importar professores e grade" });
   }
 });
 
