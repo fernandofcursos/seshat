@@ -15,6 +15,7 @@ export type ResultadoImportacaoProfessores = {
   usuarios: { criados: number; ligados: number };
   disciplinas: { criadas: number; existentes: number };
   ofertas: { criadas: number };
+  coordenacao: { ligados: number };
   grade: { substituidas: number; mantidas: number; vinculos: number; aulas: number; jornada: number };
   erros: string[];
   imported: number;
@@ -41,6 +42,7 @@ export async function importarProfessoresSeshat(
     usuarios: { criados: 0, ligados: 0 },
     disciplinas: { criadas: 0, existentes: 0 },
     ofertas: { criadas: 0 },
+    coordenacao: { ligados: 0 },
     grade: { substituidas: 0, mantidas: 0, vinculos: 0, aulas: 0, jornada: 0 },
     erros: [],
     imported: 0,
@@ -78,6 +80,7 @@ export async function importarProfessoresSeshat(
       if (res.unido) r.servidores.unidos++;
       if (res.usuarioCriado) r.usuarios.criados++;
       if (res.usuarioLigado) r.usuarios.ligados++;
+      r.coordenacao.ligados += res.coordenacoesNovas;
       r.erros.push(...res.avisos.map((a) => `Servidor "${s.nome}": ${a}`));
     } catch (err) {
       r.erros.push(`Servidor "${s.nome}": ${mensagem(err)}`);
@@ -213,7 +216,7 @@ async function criarDisciplinaComSigla(repo: RepositorioProfessores, nome: strin
 
 type ResultadoServidor = {
   id: string; usuarioId: string | null; criado: boolean; unido: boolean;
-  usuarioCriado: boolean; usuarioLigado: boolean; avisos: string[];
+  usuarioCriado: boolean; usuarioLigado: boolean; coordenacoesNovas: number; avisos: string[];
 };
 
 type ContextoUniao = { chavesDoJson: Set<string>; nomesDoJson: Map<string, number> };
@@ -308,7 +311,17 @@ async function gravarServidor(
     if (usuarioId) for (const roleId of roleIds) await tx.garantirUsuarioRole(usuarioId, roleId);
   }
 
-  return { id, usuarioId, criado: !atual, unido, usuarioCriado, usuarioLigado, avisos };
+  // Coordenador com usuário → cursos que coordena (coordenador_cursos); só acrescenta, nunca remove.
+  let coordenacoesNovas = 0;
+  if (usuarioId && (s.perfis ?? []).includes("coordenador")) {
+    for (const sigla of s.cursos ?? []) {
+      const cursoId = await tx.buscarCursoPorSigla(sigla);
+      if (!cursoId) { avisos.push(`curso "${sigla}" não encontrado; coordenação não ligada`); continue; }
+      if (await tx.garantirCoordenadorCurso(usuarioId, cursoId)) coordenacoesNovas++;
+    }
+  }
+
+  return { id, usuarioId, criado: !atual, unido, usuarioCriado, usuarioLigado, coordenacoesNovas, avisos };
 }
 
 // ── Grade ───────────────────────────────────────────────────────────────────

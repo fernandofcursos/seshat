@@ -18,6 +18,7 @@ ALTER TABLE disciplina_ofertas ADD COLUMN IF NOT EXISTS escola_id uuid REFERENCE
 ALTER TABLE usuario_disciplinas ADD COLUMN IF NOT EXISTS escola_id uuid REFERENCES escolas(id) ON DELETE RESTRICT;
 ALTER TABLE horarios_aulas ADD COLUMN IF NOT EXISTS escola_id uuid REFERENCES escolas(id) ON DELETE RESTRICT;
 ALTER TABLE usuarios_roles ADD COLUMN IF NOT EXISTS escola_id uuid REFERENCES escolas(id) ON DELETE RESTRICT;
+ALTER TABLE coordenador_cursos ADD COLUMN IF NOT EXISTS escola_id uuid REFERENCES escolas(id) ON DELETE RESTRICT;
 
 -- ---------------------------------------------------------------------------
 -- Servidores (cadastro, com ou sem e-mail)

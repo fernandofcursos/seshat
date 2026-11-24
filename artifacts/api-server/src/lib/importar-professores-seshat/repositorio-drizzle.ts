@@ -5,7 +5,7 @@ import {
   sql, eq, and, isNull, or,
   disciplinasTable, disciplinaOfertasTable, usuarioDisciplinasTable, horariosAulasTable,
   servidoresTable, servidorVinculosTable, servidorJornadaTable,
-  usuariosTable, usuariosRolesTable, rolesTable, turmasTable, turnosTable,
+  usuariosTable, usuariosRolesTable, rolesTable, turmasTable, turnosTable, cursosTable, coordenadorCursosTable,
 } from "@workspace/db";
 import { withTenant } from "../../middleware/tenant.js";
 import {
@@ -122,6 +122,18 @@ function operacoes(tx: Tx, escolaId: string): Omit<RepositorioProfessores, "tran
     async buscarTurmasPorSigla(sigla) {
       return tx.select({ id: turmasTable.id, cursoId: turmasTable.cursoId }).from(turmasTable)
         .where(and(isNull(turmasTable.deletadoEm), eq(turmasTable.escolaId, escolaId), sql`lower(${turmasTable.sigla}) = lower(${sigla})`));
+    },
+    async buscarCursoPorSigla(sigla) {
+      const [c] = await tx.select({ id: cursosTable.id }).from(cursosTable)
+        .where(and(isNull(cursosTable.deletadoEm), eq(cursosTable.escolaId, escolaId), sql`lower(${cursosTable.sigla}) = lower(${sigla})`))
+        .limit(1);
+      return (c?.id as string | undefined) ?? null;
+    },
+    async garantirCoordenadorCurso(usuarioId, cursoId) {
+      const inseridas = await tx.insert(coordenadorCursosTable)
+        .values({ usuarioId, cursoId, escolaId }).onConflictDoNothing()
+        .returning({ usuarioId: coordenadorCursosTable.usuarioId });
+      return inseridas.length > 0;
     },
     async listarTurnos() {
       return tx.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable);

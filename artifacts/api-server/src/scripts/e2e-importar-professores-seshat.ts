@@ -10,7 +10,7 @@ import { pool } from "@workspace/db";
 
 const TABELAS = [
   "servidores", "servidor_vinculos", "servidor_jornada", "horarios_aulas", "usuarios", "usuarios_roles",
-  "disciplinas", "disciplina_ofertas", "usuario_disciplinas",
+  "disciplinas", "disciplina_ofertas", "usuario_disciplinas", "coordenador_cursos",
 ];
 
 async function contagens(escolaId: string): Promise<Record<string, number>> {

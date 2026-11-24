@@ -56,6 +56,10 @@ export interface RepositorioProfessores {
 
   /** Sem diferenciar maiúsculas e minúsculas, no tenant, sem as apagadas. */
   buscarTurmasPorSigla(sigla: string): Promise<{ id: string; cursoId: string }[]>;
+  /** Curso do tenant pela sigla, sem diferenciar maiúsculas. */
+  buscarCursoPorSigla(sigla: string): Promise<string | null>;
+  /** Liga o coordenador ao curso; devolve false se já estava ligado. */
+  garantirCoordenadorCurso(usuarioId: string, cursoId: string): Promise<boolean>;
   listarTurnos(): Promise<{ id: string; nome: string }[]>;
   garantirOferta(disciplinaId: string, cursoId: string, turnoId: string): Promise<{ id: string; criada: boolean }>;
 

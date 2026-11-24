@@ -32,6 +32,7 @@ const servidorSchema = z.object({
   email: textoOpcional,
   perfis: listaTexto,
   funcoes: listaTexto,
+  cursos: listaTexto, // siglas de curso que o coordenador coordena (opcional)
   abas: listaTexto,
   cargas_texto: textoOpcional,
   carga_horaria: z.number().int().nullish().transform((v) => v ?? null),

@@ -14,6 +14,8 @@ export type DadosProfessoresMemoria = {
   roles: { id: string; nome: string }[];
   usuariosRoles: { usuarioId: string; roleId: string }[];
   turmas: { id: string; sigla: string; cursoId: string }[];
+  cursos: { id: string; sigla: string }[];
+  coordenadorCursos: { usuarioId: string; cursoId: string }[];
   turnos: { id: string; nome: string }[];
   ofertas: { id: string; disciplinaId: string; cursoId: string; turnoId: string }[];
   vinculos: { servidorId: string; turmaId: string; ofertaId: string; ano: number; semestre: number; turmaArquivoEmails: string | null }[];
@@ -27,6 +29,7 @@ export type DadosProfessoresMemoria = {
 export function criarRepositorioProfessoresMemoria(): RepositorioProfessores & { dados: DadosProfessoresMemoria } {
   let dados: DadosProfessoresMemoria = {
     disciplinas: [], servidores: [], usuarios: [], roles: [], usuariosRoles: [], turmas: [], turnos: [],
+    cursos: [], coordenadorCursos: [],
     ofertas: [], vinculos: [], aulas: [], jornada: [], usuarioDisciplinas: [],
     siglasOcultas: new Set(), nomesOcultos: new Set(),
   };
@@ -85,6 +88,14 @@ export function criarRepositorioProfessoresMemoria(): RepositorioProfessores & {
     },
     async garantirUsuarioRole(usuarioId, roleId) {
       if (!dados.usuariosRoles.some((x) => x.usuarioId === usuarioId && x.roleId === roleId)) dados.usuariosRoles.push({ usuarioId, roleId });
+    },
+    async buscarCursoPorSigla(sigla) {
+      return dados.cursos.find((c) => c.sigla.toLowerCase() === sigla.toLowerCase())?.id ?? null;
+    },
+    async garantirCoordenadorCurso(usuarioId, cursoId) {
+      if (dados.coordenadorCursos.some((x) => x.usuarioId === usuarioId && x.cursoId === cursoId)) return false;
+      dados.coordenadorCursos.push({ usuarioId, cursoId });
+      return true;
     },
     async buscarTurmasPorSigla(sigla) {
       return dados.turmas.filter((t) => t.sigla.toLowerCase() === sigla.toLowerCase()).map(({ id, cursoId }) => ({ id, cursoId }));

@@ -20,7 +20,6 @@ A coordenação gera, a partir da planilha de horários e do arquivo "E-mails po
 - Rota `POST /api/import/professores-seshat` + card na tela Importar + script e2e.
 
 ### Não-metas
-- Ligar coordenadores a cursos (`coordenador_cursos`) — decidido: fica para depois.
 - Telas novas para ver jornada ou vínculos por semestre (só a importação e o quadro de horários atual).
 - Criar turmas: elas vêm da importação dos alunos, que deve rodar antes.
 - Enviar e-mail ou senha aos usuários criados.
@@ -41,7 +40,7 @@ A coordenação gera, a partir da planilha de horários e do arquivo "E-mails po
 - **Aula dupla** (dois professores na mesma turma, dia e hora — 20 casos no JSON real): `horarios_aulas` ganha o professor (`servidor_id`) e o índice único passa a incluí-lo.
 - **Disciplina:** sigla gerada pelas iniciais do nome (com sufixo se já existir) e código de modulação `A DEFINIR`; ambos editáveis na tela de Disciplinas.
 - **Entrada:** rota + card na tela Importar + script e2e (como a base de alunos).
-- **Coordenadores → cursos:** depois.
+- **Coordenadores → cursos:** `servidores[].cursos` (siglas de curso, opcional, vem da automação) → `coordenador_cursos` pela sigla do curso, sem diferenciar maiúsculas; só para quem tem o perfil `coordenador` e usuário. Só acrescenta, nunca remove. Sigla não encontrada → erro do servidor ("curso X não encontrado; coordenação não ligada").
 
 ## 3. Abordagens consideradas
 
@@ -94,7 +93,7 @@ Migração SQL idempotente em `scripts/migrate-importar-professores-seshat.sql` 
 
 Corpo = o JSON v1 inteiro (~650 KB no exemplo real; limite do Express 10 MB). Zod em `lib/importar-professores-seshat/contrato.ts`:
 - `versao === 1` (senão 400), `ano` inteiro, `semestre` 1 ou 2.
-- `servidores[]` (obrigatório): `chave`, `nome` obrigatórios; `email`, `perfis`, `funcoes`, `abas`, `cargas_texto`, `carga_horaria`, `grade_completa` (ausente = `false`).
+- `servidores[]` (obrigatório): `chave`, `nome` obrigatórios; `email`, `perfis`, `funcoes`, `cursos`, `abas`, `cargas_texto`, `carga_horaria`, `grade_completa` (ausente = `false`).
 - `disciplinas[]`: `chave`, `nome`.
 - `vinculos[]`: `servidor`, `turma`, `disciplina`, `turno`, `turma_arquivo_emails`.
 - `aulas[]`: `servidor`, `turma`, `disciplina`, `dia_semana` (1–5), `hora_inicio`, `hora_fim` (`HH:MM`), `celula`.

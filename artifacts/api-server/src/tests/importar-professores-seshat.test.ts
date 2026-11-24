@@ -165,6 +165,50 @@ describe("servidores e usuários", () => {
   });
 });
 
+describe("coordenadores e cursos", () => {
+  beforeEach(() => {
+    repo.dados.cursos.push({ id: "curso-tds", sigla: "TDS" }, { id: "curso-trc", sigla: "TRC" });
+  });
+  const ligacoes = () => repo.dados.coordenadorCursos;
+
+  it("coordenador com e-mail é ligado aos cursos pela sigla, sem diferenciar maiúsculas", async () => {
+    const j = jsonBase();
+    j.servidores[1].cursos = ["tds", "TRC"];
+    const r = await importarProfessoresSeshat(repo, contrato(j));
+    const bia = servidor(BIA)!.usuarioId;
+    expect(ligacoes()).toEqual([{ usuarioId: bia, cursoId: "curso-tds" }, { usuarioId: bia, cursoId: "curso-trc" }]);
+    expect(r.coordenacao.ligados).toBe(2);
+    expect(r.erros).toEqual([]);
+  });
+
+  it("reimportar não duplica, e um curso que saiu do JSON continua ligado", async () => {
+    const j = jsonBase();
+    j.servidores[1].cursos = ["TDS", "TRC"];
+    await importarProfessoresSeshat(repo, contrato(j));
+    j.servidores[1].cursos = ["TDS"];
+    const r = await importarProfessoresSeshat(repo, contrato(j));
+    expect(ligacoes()).toHaveLength(2);
+    expect(r.coordenacao.ligados).toBe(0);
+  });
+
+  it("curso não encontrado vira erro do servidor e os outros cursos são ligados", async () => {
+    const j = jsonBase();
+    j.servidores[1].cursos = ["XYZ", "TDS"];
+    const r = await importarProfessoresSeshat(repo, contrato(j));
+    expect(ligacoes()).toEqual([{ usuarioId: servidor(BIA)!.usuarioId, cursoId: "curso-tds" }]);
+    expect(r.erros).toEqual(['Servidor "Bia Lima": curso "XYZ" não encontrado; coordenação não ligada']);
+  });
+
+  it("só o perfil coordenador com usuário é ligado", async () => {
+    const j = jsonBase();
+    j.servidores[0].cursos = ["TDS"];
+    j.servidores.push({ chave: "nome:CARLA", nome: "Carla", perfis: ["coordenador"], cursos: ["TRC"] });
+    const r = await importarProfessoresSeshat(repo, contrato(j));
+    expect(ligacoes()).toEqual([]);
+    expect(r.erros).toEqual([]);
+  });
+});
+
 describe("homônimos no mesmo JSON", () => {
   // A automação emite nome:X quando o mesmo nome tem dois e-mails (duas pessoas).
   function jsonHomonimos(): Json {
