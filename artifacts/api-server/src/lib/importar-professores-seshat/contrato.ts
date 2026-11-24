@@ -2,24 +2,7 @@
 // (repositório automacao_etsm, design seção 7). Campos desconhecidos são ignorados;
 // texto vazio vira null; listas null viram vazias.
 import { z } from "zod";
-
-const textoOpcional = z
-  .string()
-  .nullish()
-  .transform((v) => {
-    const t = (v ?? "").trim();
-    return t === "" ? null : t;
-  });
-
-const textoObrigatorio = z.string().trim().min(1);
-
-const listaTexto = z
-  .array(z.string())
-  .nullish()
-  .transform((v) => {
-    const l = (v ?? []).map((s) => s.trim()).filter((s) => s !== "");
-    return l.length ? l : null;
-  });
+import { listaTexto, textoObrigatorio, textoOpcional } from "../contrato-json.js";
 
 const lista = <T extends z.ZodTypeAny>(item: T) => z.array(item).nullish().transform((v) => v ?? []);
 
