@@ -37,6 +37,9 @@ const importarBaseAlunos = vi.fn(async () => RESULTADO);
 vi.mock("../lib/importar-base-alunos/importar.js", () => ({ importarBaseAlunos }));
 const criarRepositorioDrizzle = vi.fn(() => ({}));
 vi.mock("../lib/importar-base-alunos/repositorio-drizzle.js", () => ({ criarRepositorioDrizzle }));
+// A rota de professores vive no mesmo router: seus módulos de banco ficam fora deste teste.
+vi.mock("../lib/importar-professores-seshat/importar.js", () => ({ importarProfessoresSeshat: vi.fn() }));
+vi.mock("../lib/importar-professores-seshat/repositorio-drizzle.js", () => ({ criarRepositorioProfessoresDrizzle: vi.fn() }));
 
 const CPF = "529.982.247-25";
 const corpo = (versao = 1) => ({

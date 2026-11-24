@@ -770,6 +770,66 @@ paths:
         "400":
           description: JSON fora do contrato v1 ou sem tenant
 
+  /import/professores-seshat:
+    post:
+      operationId: importProfessoresSeshat
+      tags: [import]
+      summary: Importa o JSON v1 de professores e grade (automação importar_professores_seshat) no tenant ativo
+      description: >
+        Upsert de servidores pela chave (email:<email> ou nome:<nome normalizado>) e de disciplinas
+        pelo nome normalizado; nunca apaga; null não sobrescreve. Cria usuários (perfil professor ou
+        coordenador) para quem tem e-mail. Vínculos, aulas e jornada do ano/semestre são substituídos
+        só para servidores com grade_completa = true. Requer import:execute e tenant (escolaId) no token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [versao, ano, semestre, servidores]
+              properties:
+                versao: { type: integer, enum: [1] }
+                ano: { type: integer }
+                semestre: { type: integer, enum: [1, 2] }
+                servidores: { type: array, items: { type: object, additionalProperties: true } }
+                disciplinas: { type: array, nullable: true, items: { type: object, additionalProperties: true } }
+                vinculos: { type: array, nullable: true, items: { type: object, additionalProperties: true } }
+                aulas: { type: array, nullable: true, items: { type: object, additionalProperties: true } }
+                jornada: { type: array, nullable: true, items: { type: object, additionalProperties: true } }
+      responses:
+        "200":
+          description: Resultado da importação
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [servidores, usuarios, disciplinas, ofertas, grade, erros, imported]
+                properties:
+                  servidores:
+                    type: object
+                    properties: { criados: { type: integer }, atualizados: { type: integer }, unidos: { type: integer } }
+                  usuarios:
+                    type: object
+                    properties: { criados: { type: integer }, ligados: { type: integer } }
+                  disciplinas:
+                    type: object
+                    properties: { criadas: { type: integer }, existentes: { type: integer } }
+                  ofertas:
+                    type: object
+                    properties: { criadas: { type: integer } }
+                  grade:
+                    type: object
+                    properties:
+                      substituidas: { type: integer }
+                      mantidas: { type: integer }
+                      vinculos: { type: integer }
+                      aulas: { type: integer }
+                      jornada: { type: integer }
+                  erros: { type: array, items: { type: string } }
+                  imported: { type: integer }
+        "400":
+          description: JSON fora do contrato v1 ou sem tenant
+
   /import/disciplinas:
     post:
       operationId: importDisciplinas
