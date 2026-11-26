@@ -219,7 +219,7 @@ function DashboardTab({ dash, pendentes, requerimentos, onCiente }: {
                     }
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(o.dataOcorrencia + "T12:00:00").toLocaleDateString("pt-BR")}
+                    {new Date(o.dataOcorrencia.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR")}
                   </p>
                 </div>
                 {!o.cienteEm && (
@@ -352,7 +352,7 @@ function OcorrenciasTab() {
                       }
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(o.dataOcorrencia + "T12:00:00").toLocaleDateString("pt-BR")}
+                      {new Date(o.dataOcorrencia.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR")}
                       {o.observacao && ` — ${o.observacao}`}
                     </p>
                   </div>

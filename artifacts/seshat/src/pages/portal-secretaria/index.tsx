@@ -166,7 +166,7 @@ function DashboardTab({ dash }: { dash: Dashboard }) {
                     }
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(o.dataOcorrencia + "T12:00:00").toLocaleDateString("pt-BR")}
+                    {new Date(o.dataOcorrencia.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR")}
                   </p>
                 </div>
               </div>
@@ -309,7 +309,7 @@ function OcorrenciasTab() {
                     <Badge variant="outline" className="text-xs">{o.tipoDescricao}</Badge>
                   </td>
                   <td className="py-2 pr-3 text-muted-foreground text-xs">
-                    {new Date(o.dataOcorrencia + "T12:00:00").toLocaleDateString("pt-BR")}
+                    {new Date(o.dataOcorrencia.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR")}
                   </td>
                   <td className="py-2">
                     {o.cienteEm

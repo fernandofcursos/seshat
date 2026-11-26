@@ -205,7 +205,7 @@ type OcorrForm = {
   disciplinaId: string; dataOcorrencia: string; observacao: string;
 };
 
-function OcorrenciasTab() {
+export function OcorrenciasTab() {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -271,7 +271,7 @@ function OcorrenciasTab() {
     setEditTarget(o);
     setForm({
       estudanteId: o.estudanteId, tipoOcorrenciaId: "",
-      disciplinaId: "", dataOcorrencia: o.dataOcorrencia, observacao: o.observacao ?? "",
+      disciplinaId: "", dataOcorrencia: o.dataOcorrencia.slice(0, 10), observacao: o.observacao ?? "",
     });
     setOpen(true);
   }
@@ -307,7 +307,7 @@ function OcorrenciasTab() {
                       {o.cienteEm && <Badge className="text-xs bg-green-600">Ciente</Badge>}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(o.dataOcorrencia + "T12:00:00").toLocaleDateString("pt-BR")}
+                      {new Date(o.dataOcorrencia.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR")}
                       {o.observacao && ` — ${o.observacao}`}
                     </p>
                   </div>
