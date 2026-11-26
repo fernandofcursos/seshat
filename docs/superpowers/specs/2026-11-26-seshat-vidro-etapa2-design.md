@@ -17,6 +17,7 @@ Terminar a migração visual: todas as telas do app passam a viver sobre a auror
 - As 65 telas de `artifacts/seshat/src/pages` renderizam na "área de vidro" (sem folha de leitura) nos temas claro e escuro.
 - Nenhuma cor fixa (`bg-white`, `text-gray-*`, `bg-gray-*`, `slate-*`, hex) sobra nas páginas e nos componentes compartilhados que elas usam; tudo vira token.
 - As 4 telas com mais cores fixas ganham o tratamento completo do layout G (como o painel do professor): `pages/portal/index.tsx` (Portal do Estudante), `pages/portal-responsavel/index.tsx`, `pages/dashboard.tsx` (variantes super‑admin, admin, estudante, responsável) e `pages/calendario/index.tsx`.
+- `/login` e `/verificar` (**decidido pelo responsável**) também ganham o visual: aurora + cartão de vidro, mesmos tokens e regras de acessibilidade. Elas ficam fora do `<Layout>` (sem dock nem barra superior), e `ChangePasswordDialog` (também fora do layout) segue a área de vidro.
 - Pendências visuais da etapa 1: título da página na barra superior, marca do Seshat na moldura, barra flutuante do calendário e banner de instalação sem cobrir o dock, menos desfoque em celulares.
 
 **Não‑objetivos**
@@ -50,7 +51,7 @@ Terminar a migração visual: todas as telas do app passam a viver sobre a auror
 
 ### 5.1 A "área de vidro"
 
-- Quando a rota atual é migrada, a moldura grava `data-vd-area="vidro"` em `<html>` (e remove ao sair para rota não migrada). Fica no `<html>` — não num `div` — para que diálogos, seletores, popovers e toasts (renderizados em portal fora da página) também recebam o visual.
+- Quando a rota atual é migrada, `data-vd-area="vidro"` é gravado em `<html>` por um hook usado no nível de `App` (assim vale também para `/login` e `/verificar`, que não passam pela moldura) (e remove ao sair para rota não migrada). Fica no `<html>` — não num `div` — para que diálogos, seletores, popovers e toasts (renderizados em portal fora da página) também recebam o visual.
 - Com esse atributo e **sem** `a11y-high-contrast`, as variáveis shadcn são redefinidas para o vidro do tema ativo (`data-vd-tema`). Esboço (valores finais com o builder, respeitando contraste):
 
 | Variável shadcn | Escuro (vidro) | Claro (vidro) |
@@ -101,9 +102,15 @@ Mesmo padrão do painel do professor (barra de saudação com `StatTile`s, cards
 - **Banner de instalação** (`instalar-app.tsx`): posicionado acima do dock.
 - `acessibilidade-widget`, `cardapio-widget`, `status-rede`, `lgpd-consent-modal`: cores fixas viram tokens.
 
-### 5.5 Ordem
+### 5.5 Telas públicas
 
-1. Área de vidro + `data-slot="card"` + moldura (título, marca, banner) + componentes compartilhados.
+- `/login` (`pages/login`) e `/verificar` (`pages/verificar`): `AuroraBackground` atrás + o formulário/resultado dentro de um `GlassCard` centralizado; marca do Seshat no topo do cartão. Sem mudar campos, mensagens, fluxo ou chamadas de API.
+- `/verificar` é usada por pessoas de fora da escola para conferir a carteira: o resultado (válida/inválida) precisa continuar inequívoco — cor + ícone + texto, contraste ≥ 4.5:1 — e a página precisa funcionar sem login, em celular, com os testes e2e existentes passando.
+
+### 5.6 Ordem
+
+1. Área de vidro + `data-slot="card"` + moldura (marca, banner) + componentes compartilhados.
+1b. `/login`, `/verificar` e `ChangePasswordDialog`.
 2. As 4 telas com layout G.
 3. As demais telas com cores fixas (`portal-secretaria`, `horarios`, `portal-gestora`, `mailer-diagnostico`, `sala-recursos/*`, `not-found`).
 4. Todas as outras telas (só entram em `ROTAS_MIGRADAS` e são conferidas), em lotes por módulo.
