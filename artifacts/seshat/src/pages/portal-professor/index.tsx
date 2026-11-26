@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FolhaLeitura } from "@/components/vidro/folha-leitura";
+import { GlassPanel } from "@/components/vidro/glass";
 import { PainelVidro, profOcorrenciasQuery } from "./painel-vidro";
 import type { Dashboard, Ocorrencia, ProfMe } from "./painel-helpers";
 
@@ -538,7 +539,7 @@ export default function PortalProfessorPage() {
 
       <TabsContent value="dashboard" className="mt-0">
         {dashLoading ? (
-          <p className="text-sm" style={{ color: "var(--vd-texto)" }}>Carregando...</p>
+          <GlassPanel><p className="text-sm">Carregando...</p></GlassPanel>
         ) : dash ? (
           <PainelVidro dash={dash} me={me} />
         ) : null}

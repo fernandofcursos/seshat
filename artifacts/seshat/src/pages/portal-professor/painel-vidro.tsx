@@ -131,11 +131,11 @@ function OcorrenciasSemana({ dash, ocorrencias }: { dash: Dashboard; ocorrencias
 function Carometro({ dash, me }: { dash: Dashboard; me: ProfMe | undefined }) {
   const disciplinas = me?.disciplinas ?? [];
   const turmas = turmasDoProfessor(disciplinas);
-  const padrao = turmaPadrao({
-    aulasHoje: aulasDoDia(dash.horariosPorCurso, dash.diaSemana),
-    agora: horaAgora(),
-    disciplinas,
-  });
+  const calcularPadrao = () =>
+    turmaPadrao({ aulasHoje: aulasDoDia(dash.horariosPorCurso, dash.diaSemana), agora: horaAgora(), disciplinas });
+  // Turma padrão fixada na primeira vez em que há dados: um refetch depois da troca de aula não muda o carômetro.
+  const [padrao, setPadrao] = useState<string | null>(calcularPadrao);
+  if (padrao === null && disciplinas.some((d) => d.turmaId)) setPadrao(calcularPadrao());
   const [escolhida, setEscolhida] = useState<string | null>(null);
   const turmaId = escolhida ?? padrao;
   const sigla = turmas.find((t) => t.id === turmaId)?.sigla;
@@ -215,7 +215,7 @@ export function PainelVidro({ dash, me }: { dash: Dashboard; me: ProfMe | undefi
             <StatTile valor={aulasDoDia(dash.horariosPorCurso, dash.diaSemana).length} rotulo="aulas hoje" />
           </div>
           <div className="vd-bloco min-w-[110px] px-3.5 py-2.5">
-            <StatTile valor={pendentesDeCiencia(ocorrencias).length} rotulo="aguardando ciência" />
+            <StatTile valor={ocorrencias.filter((o) => o.cienteEm === null).length} rotulo="aguardando ciência" />
           </div>
         </div>
       </GlassPanel>

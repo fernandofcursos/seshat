@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -9,13 +9,15 @@ const estado = vi.hoisted(() => ({
   permitido: true,
   estudantes: [] as { id: string; nome: string; fotoUrl: string | null }[],
   turmaPedida: undefined as string | undefined,
+  opcoes: undefined as { query?: { enabled?: boolean } } | undefined,
 }));
 
 vi.mock("@/contexts/auth", () => ({ useHasPermission: () => estado.permitido }));
 vi.mock("@workspace/api-client-react", () => ({
   getListEstudantesQueryKey: (params?: object) => ["/api/estudantes", params],
-  useListEstudantes: (params?: { turmaId?: string }) => {
+  useListEstudantes: (params?: { turmaId?: string }, opcoes?: { query?: { enabled?: boolean } }) => {
     estado.turmaPedida = params?.turmaId;
+    estado.opcoes = opcoes;
     return { data: estado.estudantes, isLoading: false };
   },
 }));
@@ -25,11 +27,13 @@ vi.mock("@/components/cardapio-widget", () => ({ CardapioWidget: () => <div>card
 function renderPainel(dash: Dashboard, me: ProfMe | undefined, ocorrencias: Ocorrencia[]) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   qc.setQueryData(["prof-ocorrencias"], ocorrencias);
-  return render(
+  const ui = (d: Dashboard, m: ProfMe | undefined) => (
     <QueryClientProvider client={qc}>
-      <PainelVidro dash={dash} me={me} />
-    </QueryClientProvider>,
+      <PainelVidro dash={d} me={m} />
+    </QueryClientProvider>
   );
+  const r = render(ui(dash, me));
+  return { ...r, rerenderCom: (d: Dashboard, m: ProfMe | undefined) => r.rerender(ui(d, m)) };
 }
 
 const dashVazio: Dashboard = {
@@ -70,7 +74,9 @@ describe("PainelVidro", () => {
     estado.permitido = true;
     estado.estudantes = [];
     estado.turmaPedida = undefined;
+    estado.opcoes = undefined;
   });
+  afterEach(() => vi.useRealTimers());
 
   it("professor sem dados não quebra", () => {
     renderPainel(dashVazio, { id: "p", nome: null, fotoUrl: null, disciplinas: [] }, []);
@@ -78,6 +84,34 @@ describe("PainelVidro", () => {
     expect(screen.getByText("Horários ainda não disponíveis.")).toBeInTheDocument();
     expect(screen.getByText("Nenhuma ocorrência aguardando ciência.")).toBeInTheDocument();
     expect(screen.getByText("Nenhuma turma vinculada às suas disciplinas.")).toBeInTheDocument();
+    expect(estado.opcoes?.query?.enabled).toBe(false);
+  });
+
+  it("tile mostra o total aguardando ciência; a lista mostra só 5", () => {
+    const sete = Array.from({ length: 7 }, (_, i) => ({
+      ...pendente, id: `p${i}`, estudanteNome: `Estudante ${i}`, dataOcorrencia: `2026-11-1${i}`,
+    }));
+    renderPainel(dashCheio, meCheio, [...sete, { ...pendente, id: "c", cienteEm: "2026-11-24T10:00:00Z" }]);
+    expect(screen.getByText("aguardando ciência").previousElementSibling).toHaveTextContent("7");
+    expect(screen.getAllByText(/^Estudante \d$/)).toHaveLength(5);
+  });
+
+  it("turma padrão não muda sozinha num refetch depois da troca de aula", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-24T09:40:00"));
+    const disc = meCheio.disciplinas[0];
+    const me2: ProfMe = { ...meCheio, disciplinas: [disc, { ...disc, ofertaId: "o2", turmaId: "t-1B", turmaSigla: "1B" }] };
+    const aulas = [
+      { horaInicio: "09:20", horaFim: "10:10", disciplinaNome: "Redes I", disciplinaSigla: "RED", turmaSigla: "2A", sala: null },
+      { horaInicio: "13:30", horaFim: "14:20", disciplinaNome: "Redes I", disciplinaSigla: "RED", turmaSigla: "1B", sala: null },
+    ];
+    const dash: Dashboard = { ...dashCheio, horariosPorCurso: [{ ...dashCheio.horariosPorCurso[0], agenda: [{ dia: 2, diaNome: "Terça", aulas }] }] };
+    const { rerenderCom } = renderPainel(dash, me2, []);
+    expect(estado.turmaPedida).toBe("t-2A");
+    vi.setSystemTime(new Date("2026-11-24T13:40:00"));
+    rerenderCom({ ...dash }, { ...me2 });
+    expect(estado.turmaPedida).toBe("t-2A");
+    expect(screen.getByRole("heading", { name: "Carômetro · 2A" })).toBeInTheDocument();
   });
 
   it("lista de ocorrências do professor não tem botão Dar ciência", () => {
