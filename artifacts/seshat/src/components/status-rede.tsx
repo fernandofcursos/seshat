@@ -66,7 +66,7 @@ export function StatusRede() {
           <WifiOff className="h-4 w-4 shrink-0" aria-hidden />
           <span>Sem conexão — modo offline</span>
           {pendingCount > 0 && (
-            <span className="ml-1 bg-white/20 rounded-full px-2 py-0.5 text-xs">
+            <span className="ml-1 bg-background/25 rounded-full px-2 py-0.5 text-xs">
               {pendingCount} pendente{pendingCount > 1 ? "s" : ""}
             </span>
           )}

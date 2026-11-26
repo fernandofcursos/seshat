@@ -43,8 +43,8 @@ function PopupOcultar({ onConfirmar, onCancelar }: {
     { value: "month",   label: "Durante um mês" },
   ];
   return (
-    <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-black/50">
-      <div className="bg-white rounded-lg shadow-2xl w-full max-w-sm mx-4">
+    <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-background/70 backdrop-blur-sm">
+      <div className="bg-popover text-popover-foreground border border-border rounded-lg shadow-2xl w-full max-w-sm mx-4">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b">
           <span className="font-semibold text-sm text-foreground">Ocultar widget de acessibilidade</span>
@@ -64,7 +64,7 @@ function PopupOcultar({ onConfirmar, onCancelar }: {
                   value={o.value}
                   checked={selecionado === o.value}
                   onChange={() => setSelecionado(o.value)}
-                  className="accent-zinc-900 w-4 h-4"
+                  className="accent-primary w-4 h-4"
                 />
                 <span className="text-sm text-foreground">{o.label}</span>
               </label>
@@ -75,7 +75,7 @@ function PopupOcultar({ onConfirmar, onCancelar }: {
         <div className="px-5 pb-5">
           <button
             onClick={() => onConfirmar(selecionado)}
-            className="w-full bg-zinc-900 text-white text-sm font-semibold py-3 rounded-md hover:bg-zinc-800 transition-colors"
+            className="w-full bg-foreground text-background text-sm font-semibold py-3 rounded-md hover:bg-foreground/85 vd-foco transition-colors"
           >
             Confirme e remova o widget
           </button>
@@ -210,7 +210,7 @@ export function AcessibilidadeWidget() {
         aria-label="Widget de acessibilidade"
       >
         {/* Barra de controle — sempre visível */}
-        <div className="bg-zinc-900 text-white flex items-center gap-1 px-2 py-1.5">
+        <div className="bg-foreground text-background flex items-center gap-1 px-2 py-1.5">
           {/* <-> expandir/recolher */}
           <button
             type="button"
@@ -218,7 +218,7 @@ export function AcessibilidadeWidget() {
             title={expandido ? "Recolher widget" : "Expandir widget"}
             aria-label={expandido ? "Recolher widget de acessibilidade" : "Expandir widget de acessibilidade"}
             aria-expanded={expandido}
-            className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/15 transition-colors"
+            className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-background/20 transition-colors"
           >
             <ArrowLeftRight className={cn("h-4 w-4 transition-transform", expandido && "rotate-180")} />
           </button>
@@ -229,7 +229,7 @@ export function AcessibilidadeWidget() {
             onClick={() => setPopupAberto(true)}
             title="Ocultar widget"
             aria-label="Ocultar widget de acessibilidade"
-            className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/15 transition-colors"
+            className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-background/20 transition-colors"
           >
             <EyeOff className="h-4 w-4" />
           </button>
@@ -245,7 +245,7 @@ export function AcessibilidadeWidget() {
                 onClick={() => atualizar({ features: new Set(), profile: null })}
                 title="Restaurar padrão"
                 aria-label="Restaurar configurações de acessibilidade"
-                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/15 transition-colors"
+                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-background/20 transition-colors"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
@@ -254,7 +254,7 @@ export function AcessibilidadeWidget() {
                 type="button"
                 onClick={() => setExpandido(false)}
                 aria-label="Fechar painel"
-                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/15 transition-colors"
+                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-background/20 transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>

@@ -12,6 +12,7 @@ import { CommandSearch } from "@/components/vidro/command-search";
 import { Dock } from "@/components/vidro/dock";
 import { montarAtalhos } from "@/components/vidro/dock-config";
 import { ModulosDialog } from "@/components/vidro/modulos-dialog";
+import { Marca } from "@/components/vidro/marca";
 import { MenuUsuario } from "@/components/vidro/menu-usuario";
 import { FolhaLeitura } from "@/components/vidro/folha-leitura";
 import { rotaMigrada } from "@/components/vidro/migracao";
@@ -43,6 +44,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         style={{ paddingTop: "calc(0.5rem + env(safe-area-inset-top))" }}
       >
         <GlassPanel className="mx-auto flex max-w-7xl items-center gap-2 p-2">
+          <Marca href={isPortalOnlyUser ? portalHomeUrl : "/"} />
           <div className="min-w-0 flex-1 sm:max-w-sm">
             <CommandSearch groups={groups} />
           </div>

@@ -87,7 +87,7 @@ export function Acessibilidade() {
             variant="secondary"
             onClick={() => setAberto(true)}
             aria-label="Abrir menu de acessibilidade"
-            className="relative h-9 w-9 rounded-md bg-zinc-900 text-white hover:bg-zinc-800 border border-zinc-900"
+            className="relative h-9 w-9 rounded-md bg-foreground text-background hover:bg-foreground/85 border border-foreground"
           >
             <Accessibility className="h-5 w-5" strokeWidth={2.5} />
             {totalAtivos > 0 && (
@@ -104,16 +104,16 @@ export function Acessibilidade() {
         <DialogContent
           className="max-w-xl p-0 gap-0 overflow-hidden max-h-[90vh] flex flex-col"
         >
-          <div className="bg-zinc-900 text-white px-6 py-3 flex items-center justify-between">
+          <div className="bg-muted text-foreground border-b border-border px-6 py-3 flex items-center justify-between">
             <div className="flex-1" />
             <DialogTitle className="font-semibold text-base">Acessibilidade</DialogTitle>
-            <div className="flex-1 flex justify-end">
+            <div className="flex-1 flex justify-end pr-7">
               <button
                 type="button"
                 onClick={resetar}
                 title="Restaurar padrão"
                 aria-label="Restaurar configurações de acessibilidade"
-                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/10"
+                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-foreground/10"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>

@@ -182,8 +182,8 @@ export function CardapioWidget({
                           className={cn(
                             "group relative rounded-lg px-2 py-1 border transition-all",
                             editavel
-                              ? "bg-white dark:bg-card border-border/60 hover:border-orange-300 cursor-pointer"
-                              : "bg-white/80 dark:bg-card/80 border-border/40"
+                              ? "bg-card border-border/60 hover:border-orange-300 cursor-pointer"
+                              : "bg-card/80 border-border/40"
                           )}
                           onClick={editavel ? () => onEdit?.(a) : undefined}
                         >
@@ -252,7 +252,7 @@ export function CardapioWidget({
                       <p className="text-xs text-muted-foreground/50 italic">Sem cardápio.</p>
                     ) : itens.map((a) => (
                       <div key={a.id}
-                        className="flex gap-2 items-start rounded-lg bg-white dark:bg-card border border-border/50 px-2 py-1.5 mb-1 last:mb-0"
+                        className="flex gap-2 items-start rounded-lg bg-card border border-border/50 px-2 py-1.5 mb-1 last:mb-0"
                       >
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-semibold text-orange-700 dark:text-orange-400 leading-tight">

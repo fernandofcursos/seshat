@@ -98,6 +98,17 @@ describe("Layout", () => {
     expect(screen.getByRole("link", { name: "Início" })).toHaveAttribute("href", "/");
   });
 
+  it("marca da barra superior leva ao portal para quem só tem papel de portal", () => {
+    montar("/carometro");
+    expect(screen.getByRole("link", { name: "Seshat — início" })).toHaveAttribute("href", "/portal-professor");
+  });
+
+  it("marca da barra superior leva ao Dashboard / para admin", () => {
+    auth.user = { ...professor, permissions: [...professor.permissions, "usuarios:manage"] };
+    montar("/carometro");
+    expect(screen.getByRole("link", { name: "Seshat — início" })).toHaveAttribute("href", "/");
+  });
+
   it("menu do usuário tem foco visível do vidro e link Meu perfil", async () => {
     const history = montar("/carometro");
     const gatilho = screen.getByRole("button", { name: "Menu do usuário" });

@@ -23,3 +23,13 @@ export function rotaMigrada(location: string): boolean {
 export function usaAreaVidro(location: string): boolean {
   return rotaMigrada(location) || ROTAS_PUBLICAS_VIDRO.some((r) => casa(location, r));
 }
+
+/** Componentes compartilhados que aparecem nas telas migradas e não podem ter cores neutras fixas. */
+export const COMPONENTES_COMPARTILHADOS: readonly string[] = [
+  "src/components/instalar-app.tsx",
+  "src/components/acessibilidade-widget.tsx",
+  "src/components/cardapio-widget.tsx",
+  "src/components/status-rede.tsx",
+  "src/components/lgpd-consent-modal.tsx",
+  "src/components/acessibilidade.tsx",
+];

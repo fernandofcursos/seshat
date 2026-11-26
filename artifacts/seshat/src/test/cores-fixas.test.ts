@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it, expect } from "vitest";
-import { MIGRACAO } from "@/components/vidro/migracao";
+import { MIGRACAO, COMPONENTES_COMPARTILHADOS } from "@/components/vidro/migracao";
 import { PADRAO_CORES_FIXAS } from "./cores-fixas";
 
 describe("telas migradas sem cores neutras fixas", () => {
@@ -14,7 +14,7 @@ describe("telas migradas sem cores neutras fixas", () => {
     }
   });
 
-  it.each(MIGRACAO.flatMap((m) => m.arquivos))("%s não tem cores neutras fixas", (arq) => {
+  it.each([...MIGRACAO.flatMap((m) => m.arquivos), ...COMPONENTES_COMPARTILHADOS])("%s não tem cores neutras fixas", (arq) => {
     const linhas = fs.readFileSync(path.resolve(__dirname, "../..", arq), "utf8").split("\n");
     const achados = linhas.flatMap((l, i) => (PADRAO_CORES_FIXAS.test(l) ? [`${i + 1}: ${l.trim()}`] : []));
     expect(achados).toEqual([]);
