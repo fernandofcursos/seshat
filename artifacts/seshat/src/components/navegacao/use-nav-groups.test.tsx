@@ -1,0 +1,56 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderHook } from "@testing-library/react";
+import { Home } from "lucide-react";
+
+const auth = vi.hoisted(() => ({
+  user: null as { roles: string[]; permissions: string[] } | null,
+}));
+vi.mock("@/contexts/auth", () => ({ useAuth: () => ({ user: auth.user }) }));
+vi.mock("wouter", () => ({ useLocation: () => ["/carometro/corpo-docente", vi.fn()] }));
+
+import { useNavGroups, todasAsRotas, type NavGroup } from "./use-nav-groups";
+
+beforeEach(() => {
+  auth.user = null;
+});
+
+describe("useNavGroups", () => {
+  it("professor recebe o Portal do Professor com Carômetro e Ocorrências", () => {
+    auth.user = { roles: ["professor"], permissions: ["carometro:view", "ocorrencias:create"] };
+    const { result } = renderHook(() => useNavGroups());
+    const g = result.current.groups.find((g) => g.label === "Portal do Professor")!;
+    expect(g.items.map((i) => i.href)).toEqual(
+      expect.arrayContaining(["/carometro", "/ocorrencias", "/lgpd", "/meu-perfil"]),
+    );
+    expect(result.current.portalHomeUrl).toBe("/portal-professor");
+  });
+
+  it("estudante não recebe grupos administrativos", () => {
+    auth.user = { roles: ["estudante"], permissions: [] };
+    const { result } = renderHook(() => useNavGroups());
+    expect(result.current.groups.map((g) => g.label)).toEqual(["Meu Portal"]);
+  });
+
+  it("isActive usa a localização atual", () => {
+    auth.user = { roles: ["estudante"], permissions: [] };
+    const { result } = renderHook(() => useNavGroups());
+    expect(result.current.isActive("/carometro")).toBe(true);
+    expect(result.current.isActive("/")).toBe(false);
+  });
+});
+
+describe("todasAsRotas", () => {
+  it("inclui subgrupos e não repete href", () => {
+    const groups: NavGroup[] = [
+      {
+        label: "A", icon: Home, color: "#000", bgColor: "#fff",
+        items: [{ name: "X", href: "/x", icon: Home }, { name: "Y", href: "/y", icon: Home }],
+        subGroups: [{ label: "S", icon: Home, items: [
+          { name: "X2", href: "/x", icon: Home }, { name: "Z", href: "/z", icon: Home },
+        ] }],
+      },
+      { label: "B", icon: Home, color: "#000", bgColor: "#fff", items: [{ name: "Y2", href: "/y", icon: Home }] },
+    ];
+    expect(todasAsRotas(groups).map((i) => i.href)).toEqual(["/x", "/y", "/z"]);
+  });
+});
