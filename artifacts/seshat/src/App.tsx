@@ -10,6 +10,7 @@ import { ControleFonte } from "@/components/controle-fonte";
 import { StatusRede } from "@/components/status-rede";
 import { InstalarApp } from "@/components/instalar-app";
 import { useTemaVidro } from "@/lib/tema-vidro";
+import { useAreaVidro } from "@/lib/area-vidro";
 import { LgpdConsentModal } from "@/components/lgpd-consent-modal";
 
 import Layout from "@/components/layout";
@@ -83,6 +84,7 @@ const queryClient = new QueryClient();
 function AppRoutes() {
   const { user, loading } = useAuth();
   const [location, setLocation] = useLocation();
+  useAreaVidro(location);
 
   useEffect(() => {
     if (!loading && !user && location !== "/login" && !location.startsWith("/verificar")) {

@@ -1,0 +1,25 @@
+/** Manifesto das telas migradas para o vidro: rota + arquivos (relativos a artifacts/seshat). */
+export type Migracao = { rota: string; arquivos: string[] };
+
+export const MIGRACAO: readonly Migracao[] = [
+  {
+    rota: "/portal-professor",
+    arquivos: ["src/pages/portal-professor/index.tsx", "src/pages/portal-professor/painel-vidro.tsx"],
+  },
+];
+
+/** Rotas públicas (fora do Layout) que também usam a área de vidro. */
+export const ROTAS_PUBLICAS_VIDRO: readonly string[] = [];
+
+function casa(location: string, rota: string): boolean {
+  return location === rota || location.startsWith(rota + "/");
+}
+
+/** Telas já migradas para o vidro (renderizam direto sobre a aurora). */
+export function rotaMigrada(location: string): boolean {
+  return MIGRACAO.map((m) => m.rota).some((r) => casa(location, r));
+}
+
+export function usaAreaVidro(location: string): boolean {
+  return rotaMigrada(location) || ROTAS_PUBLICAS_VIDRO.some((r) => casa(location, r));
+}

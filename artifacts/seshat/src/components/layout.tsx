@@ -13,7 +13,8 @@ import { Dock } from "@/components/vidro/dock";
 import { montarAtalhos } from "@/components/vidro/dock-config";
 import { ModulosDialog } from "@/components/vidro/modulos-dialog";
 import { MenuUsuario } from "@/components/vidro/menu-usuario";
-import { FolhaLeitura, rotaMigrada } from "@/components/vidro/folha-leitura";
+import { FolhaLeitura } from "@/components/vidro/folha-leitura";
+import { rotaMigrada } from "@/components/vidro/migracao";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();

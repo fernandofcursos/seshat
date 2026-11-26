@@ -5,7 +5,7 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Layout from "./layout";
-import { rotaMigrada } from "./vidro/folha-leitura";
+import { rotaMigrada } from "./vidro/migracao";
 
 const logout = vi.fn(async () => {});
 const switchRole = vi.fn(async () => {});

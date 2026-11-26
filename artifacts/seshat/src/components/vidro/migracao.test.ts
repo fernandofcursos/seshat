@@ -1,0 +1,34 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, it, expect } from "vitest";
+import { MIGRACAO, ROTAS_PUBLICAS_VIDRO, rotaMigrada, usaAreaVidro } from "./migracao";
+
+describe("manifesto de migração", () => {
+  it("rotaMigrada", () => {
+    expect(rotaMigrada("/portal-professor")).toBe(true);
+    expect(rotaMigrada("/portal-professor/x")).toBe(true);
+    expect(rotaMigrada("/portal-professores")).toBe(false);
+    expect(rotaMigrada("/carometro")).toBe(false);
+  });
+
+  it("usaAreaVidro inclui rotas públicas de vidro", () => {
+    expect(ROTAS_PUBLICAS_VIDRO).toEqual([]);
+    expect(usaAreaVidro("/login")).toBe(false);
+    expect(usaAreaVidro("/portal-professor")).toBe(true);
+    expect(usaAreaVidro("/carometro")).toBe(false);
+  });
+
+  it("começa com o portal do professor", () => {
+    expect(MIGRACAO[0]).toEqual({
+      rota: "/portal-professor",
+      arquivos: ["src/pages/portal-professor/index.tsx", "src/pages/portal-professor/painel-vidro.tsx"],
+    });
+  });
+
+  it("todo arquivo do manifesto existe", () => {
+    const raiz = path.resolve(__dirname, "../../..");
+    for (const arq of MIGRACAO.flatMap((m) => m.arquivos)) {
+      expect(fs.existsSync(path.resolve(raiz, arq)), arq).toBe(true);
+    }
+  });
+});
