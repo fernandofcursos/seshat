@@ -15,7 +15,8 @@ describe("manifesto de migração", () => {
     // "/" casa só com a rota exata (o painel geral), não com todas as rotas.
     expect(rotaMigrada("/")).toBe(true);
     expect(rotaMigrada("/carometro/x")).toBe(false);
-    expect(rotaMigrada("/calendario")).toBe(false);
+    expect(rotaMigrada("/calendario")).toBe(true);
+    expect(rotaMigrada("/calendarios")).toBe(false);
   });
 
   it("usaAreaVidro inclui rotas públicas de vidro", () => {

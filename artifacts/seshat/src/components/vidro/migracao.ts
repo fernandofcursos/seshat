@@ -12,6 +12,7 @@ export const MIGRACAO: readonly Migracao[] = [
     arquivos: ["src/pages/portal-responsavel/index.tsx", "src/pages/portal-responsavel/responsavel-vidro.tsx"],
   },
   { rota: "/", arquivos: ["src/pages/dashboard.tsx", "src/pages/dashboard-vidro.tsx"] },
+  { rota: "/calendario", arquivos: ["src/pages/calendario/index.tsx"] },
 ];
 
 /** Rotas públicas (fora do Layout) que também usam a área de vidro. */
