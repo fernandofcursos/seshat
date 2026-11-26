@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,10 @@ interface Props {
 
 export function ModulosDialog({ open, onOpenChange, groups }: Props) {
   const [termo, setTermo] = useState("");
+  // Limpa o termo sempre que fecha, inclusive quando o pai fecha via clique em link.
+  useEffect(() => {
+    if (!open) setTermo("");
+  }, [open]);
   const filtrados = filtrarGrupos(groups, termo);
 
   const renderItens = (items: NavItem[], color: string) =>
@@ -29,7 +33,7 @@ export function ModulosDialog({ open, onOpenChange, groups }: Props) {
     ));
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) setTermo(""); onOpenChange(v); }}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Todos os módulos</DialogTitle>

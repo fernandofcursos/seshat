@@ -11,7 +11,7 @@ import type { NavGroup, NavItem } from "@/components/navegacao/use-nav-groups";
 
 function emCampoDeTexto(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
-  return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable || el.getAttribute("contenteditable") === "true";
+  return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable || (el.getAttribute("contenteditable") !== null && el.getAttribute("contenteditable") !== "false");
 }
 
 export function CommandSearch({ groups }: { groups: NavGroup[] }) {
@@ -66,7 +66,7 @@ export function CommandSearch({ groups }: { groups: NavGroup[] }) {
           <DialogTitle className="sr-only">Buscar tela</DialogTitle>
           <DialogDescription className="sr-only">Digite para filtrar as telas e pressione Enter para abrir.</DialogDescription>
           {/* shouldFilter desligado: filtrarGrupos é a única fonte de verdade (sem acento). */}
-          <Command shouldFilter={false}>
+          <Command shouldFilter={false} className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
             <CommandInput value={termo} onValueChange={setTermo} placeholder="Buscar tela…" />
             <CommandList>
               <CommandEmpty>Nenhuma tela encontrada.</CommandEmpty>

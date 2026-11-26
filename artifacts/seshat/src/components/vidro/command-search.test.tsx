@@ -25,6 +25,8 @@ function montar() {
   render(
     <Router hook={hook}>
       <input aria-label="externo" />
+      <textarea aria-label="area" />
+      <div contentEditable suppressContentEditableWarning tabIndex={0} aria-label="editavel" />
       <CommandSearch groups={groups} />
     </Router>,
   );
@@ -43,6 +45,12 @@ describe("CommandSearch", () => {
   it("Ctrl+K dentro de um input não abre", async () => {
     montar();
     await userEvent.click(screen.getByLabelText("externo"));
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  it.each(["area", "editavel"])("Ctrl+K em %s não abre", async (rotulo) => {
+    montar();
+    await userEvent.click(screen.getByLabelText(rotulo));
     await userEvent.keyboard("{Control>}k{/Control}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
