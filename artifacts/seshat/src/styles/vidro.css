@@ -3,7 +3,9 @@
 html[data-vd-tema="escuro"] {
   --vd-fundo: #0d1b33;
   --vd-texto: #f4f7ff;
-  --vd-texto-suave: rgba(244, 247, 255, 0.9);
+  /* 0.9 dava 4.28:1 num StatTile (vd-bloco dentro de .vd-glass) sobre o pico verde-água da
+     aurora; 0.97 dá >= 4.5:1 no pior ponto medido. */
+  --vd-texto-suave: rgba(244, 247, 255, 0.97);
   --vd-vidro: rgba(255, 255, 255, 0.12);
   /* Véu sob o vidro: garante texto >= 4.5:1 sobre o ponto mais claro da aurora (âmbar). */
   --vd-vidro-veu: rgba(13, 27, 51, 0.5);

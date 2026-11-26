@@ -24,8 +24,8 @@ export const avisoAtencao =
   "rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100 [.a11y-high-contrast_&]:border-amber-800 [.a11y-high-contrast_&]:bg-amber-950/50 [.a11y-high-contrast_&]:text-amber-100";
 
 /** Barra de saudação (GlassPanel): o h1 da tela, a linha de apoio e os números à direita. */
-export function BarraSaudacao({ titulo, subtitulo, avatar = false, children }: {
-  titulo: string; subtitulo?: ReactNode; avatar?: boolean; children?: ReactNode;
+export function BarraSaudacao({ titulo, subtitulo, avatar = false, capitalizar = false, children }: {
+  titulo: string; subtitulo?: ReactNode; avatar?: boolean; capitalizar?: boolean; children?: ReactNode;
 }) {
   return (
     <GlassPanel className="flex flex-wrap items-center justify-between gap-3 p-[18px]">
@@ -36,7 +36,7 @@ export function BarraSaudacao({ titulo, subtitulo, avatar = false, children }: {
           </div>
         )}
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold leading-tight">{titulo}</h1>
+          <h1 className={cn("text-2xl font-bold leading-tight", capitalizar && "capitalize")}>{titulo}</h1>
           {subtitulo}
         </div>
       </div>

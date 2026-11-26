@@ -160,6 +160,8 @@ describe("Painel geral — super-admin, layout G", () => {
     for (const t of ["CEP Alfa", "CEP Beta", "Pro", "Básico", "Inativa", "Sem JWT", "JWT OK", "Admin OK"]) {
       for (const el of screen.getAllByText(t)) noVidro(el);
     }
+    // Escola inativa: sem opacidade (deixava o texto abaixo de 4.5:1); o chip "Inativa" marca o estado.
+    expect(screen.getByText("CEP Beta").closest(".vd-bloco")).not.toHaveClass("opacity-60");
 
     servir({ "/api/admin/dashboard": { kpis: { ...adminDash.kpis, semJwt: 0, porPlano: {} }, escolas: [] } });
     renderDashboard();
@@ -217,7 +219,9 @@ describe("Painel geral — estudante, layout G", () => {
     servir({ "/api/portal/dashboard": dashEstudante, "/api/calendario?ano=2026": novembro });
     const user = userEvent.setup();
     renderDashboard();
-    expect(await h1Unico()).toHaveTextContent(/^(Bom dia|Boa tarde|Boa noite), Maria Souza$/);
+    const h1 = await h1Unico();
+    expect(h1).toHaveTextContent(/^(Bom dia|Boa tarde|Boa noite), Maria Souza$/);
+    expect(h1).toHaveClass("capitalize");
     noVidro(screen.getByText(/terça-feira, 24 de novembro de 2026/i));
     tile("pendentes").getByText("2");
     noVidro(screen.getByText("Quadro de Horários"));
@@ -250,7 +254,9 @@ describe("Painel geral — estudante, layout G", () => {
     });
     renderDashboard();
     expect(await h1Unico()).toHaveTextContent(/^(Bom dia|Boa tarde|Boa noite), Estudante$/);
-    tile("pendentes").getByText("0");
+    // Sem pendências, o número não aparece (antes só havia o selo quando > 0).
+    expect(screen.queryByText("pendentes")).toBeNull();
+    expect(screen.queryByText("pendente")).toBeNull();
     noVidro(screen.getByText("Quadro de horários não disponível ainda."));
     noVidro(screen.getByText("Em breve"));
     noVidro(screen.getByText("Nenhuma ocorrência registrada"));

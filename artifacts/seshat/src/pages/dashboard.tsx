@@ -7,8 +7,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Users, Building, Clock, Camera, BookOpen, AlertTriangle, CheckCircle2, GraduationCap, UserCircle, CalendarDays, ChevronRight, TableProperties, School, KeyRound, UserPlus, ShieldAlert } from "lucide-react";
 import { LgpdBanner } from "@/components/lgpd-banner";
-import { AvisosWidget } from "@/components/avisos-widget";
-import { CardapioWidget } from "@/components/cardapio-widget";
 import { Link, useLocation } from "wouter";
 import { useAuth, useHasPermission } from "@/contexts/auth";
 import { useToast } from "@/hooks/use-toast";
@@ -269,10 +267,11 @@ function DashboardEstudante({ user }: { user: ReturnType<typeof useAuth>["user"]
     <div className="space-y-3.5" style={{ color: "var(--vd-texto)" }}>
       <BarraSaudacao
         avatar
+        capitalizar
         titulo={`${saudacao(new Date().getHours())}, ${user?.nome ?? (isEstudante ? "Estudante" : "Responsável")}`}
         subtitulo={<p className="hidden text-sm capitalize sm:block" style={suave}>{formatarHoje(hoje)}</p>}
       >
-        {podeDarCiencia && (
+        {podeDarCiencia && totalSemCiencia > 0 && (
           <Numero rotulo={`pendente${totalSemCiencia !== 1 ? "s" : ""}`} valor={totalSemCiencia} />
         )}
       </BarraSaudacao>
@@ -658,6 +657,7 @@ function DashboardResponsavel({ user }: { user: ReturnType<typeof useAuth>["user
     <div className="space-y-3.5" style={{ color: "var(--vd-texto)" }}>
       <BarraSaudacao
         avatar
+        capitalizar
         titulo={`${saudacao(new Date().getHours())}, ${user?.nome ?? "Responsável"}`}
         subtitulo={<p className="hidden text-sm capitalize sm:block" style={suave}>{formatarHoje(hoje)}</p>}
       >
@@ -852,7 +852,9 @@ function DashboardSuperAdmin() {
           <GlassCardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {escolas.map((escola) => (
-                <div key={escola.id} className={cn("vd-bloco p-4", !escola.ativo && "opacity-60")}>
+                // Inativa: borda tracejada (o chip "Inativa" já diz o estado); sem opacidade, que
+                // deixava nome, sigla e chips abaixo de 4.5:1.
+                <div key={escola.id} className={cn("vd-bloco p-4", !escola.ativo && "border-dashed!")}>
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <div className="min-w-0">
                       <p className="font-semibold text-sm truncate">{escola.nome}</p>
@@ -861,7 +863,7 @@ function DashboardSuperAdmin() {
                     <div className="flex flex-col items-end gap-1 shrink-0">
                       <PlanoLabel plano={escola.plano} />
                       {!escola.ativo && (
-                        <span className="text-[10px] bg-secondary text-muted-foreground px-2 py-0.5 rounded-full">Inativa</span>
+                        <span className="text-[10px] bg-secondary text-secondary-foreground px-2 py-0.5 rounded-full">Inativa</span>
                       )}
                     </div>
                   </div>
