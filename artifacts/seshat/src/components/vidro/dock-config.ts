@@ -19,8 +19,8 @@ export const CORES_DOCK: Record<string, string> = {
   inicio: "#2c3e5a",
   "/carometro": "#3b82f6",
   "/ocorrencias": "#ef4444",
-  "/horarios": "#10b981",
-  "/avisos": "#f59e0b",
+  "/horarios": "#059669",
+  "/avisos": "#d97706",
   "/requerimentos": "#a855f7",
   todos: "#64748b",
 };
@@ -38,15 +38,17 @@ function corDoGrupoDeOrigem(groups: NavGroup[], href: string): string {
 
 export function montarAtalhos(input: {
   groups: NavGroup[];
-  portalHomeUrl: string;
-  roles: string[];
+  /** Destino do Início (portal do perfil ou "/" para admin). */
+  inicioHref: string;
+  /** Nome do perfil ativo (chave de ORDEM_ATALHOS). */
+  perfil?: string;
 }): Atalho[] {
-  const { groups, portalHomeUrl, roles } = input;
+  const { groups, inicioHref, perfil } = input;
   const rotas = new Map(todasAsRotas(groups).map((r) => [r.href, r]));
-  const ordem = ORDEM_ATALHOS[roles[0]] ?? ORDEM_ATALHOS.padrao;
+  const ordem = (perfil && ORDEM_ATALHOS[perfil]) || ORDEM_ATALHOS.padrao;
 
   const atalhos: Atalho[] = [
-    { rotulo: "Início", href: portalHomeUrl, icon: Home, cor: CORES_DOCK.inicio },
+    { rotulo: "Início", href: inicioHref, icon: Home, cor: CORES_DOCK.inicio },
   ];
   for (const href of ordem) {
     if (atalhos.length >= MAX_ATALHOS) break;

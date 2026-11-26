@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { filtrarGrupos } from "@/lib/filtrar-rotas";
-import type { NavGroup, NavItem } from "@/components/navegacao/use-nav-groups";
+import { chaveItem, type NavGroup, type NavItem } from "@/components/navegacao/use-nav-groups";
 
 interface Props {
   open: boolean;
@@ -19,15 +19,15 @@ export function ModulosDialog({ open, onOpenChange, groups }: Props) {
   }, [open]);
   const filtrados = filtrarGrupos(groups, termo);
 
-  const renderItens = (items: NavItem[], color: string) =>
+  const renderItens = (items: NavItem[], g: NavGroup, sub?: string) =>
     items.map((item) => (
       <Link
-        key={item.href}
+        key={chaveItem(g.label, sub, item)}
         href={item.href}
         onClick={() => onOpenChange(false)}
         className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <item.icon className="h-4 w-4 shrink-0" style={{ color }} aria-hidden />
+        <item.icon className="h-4 w-4 shrink-0" style={{ color: g.color }} aria-hidden />
         <span>{item.name}</span>
       </Link>
     ));
@@ -58,14 +58,14 @@ export function ModulosDialog({ open, onOpenChange, groups }: Props) {
                   {g.label}
                 </h3>
                 <div className="flex flex-col">
-                  {renderItens(g.items, g.color)}
+                  {renderItens(g.items, g)}
                   {(g.subGroups ?? []).map((s) => (
                     <div key={s.label} className="mt-1">
                       <h4 className="flex items-center gap-2 px-3 py-1 text-xs text-muted-foreground">
                         <s.icon className="h-3.5 w-3.5" aria-hidden />
                         {s.label}
                       </h4>
-                      {renderItens(s.items, g.color)}
+                      {renderItens(s.items, g, s.label)}
                     </div>
                   ))}
                 </div>

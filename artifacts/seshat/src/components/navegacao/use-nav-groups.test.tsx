@@ -31,6 +31,30 @@ describe("useNavGroups", () => {
     expect(result.current.groups.map((g) => g.label)).toEqual(["Meu Portal"]);
   });
 
+  it("admin com estudantes:view vê Estudantes (/estudantes) no grupo Carômetro", () => {
+    auth.user = { roles: [], permissions: ["usuarios:manage", "carometro:view", "estudantes:view"] };
+    const { result } = renderHook(() => useNavGroups());
+    const g = result.current.groups.find((g) => g.label === "Carômetro")!;
+    expect(g.items.map((i) => i.href)).toEqual([
+      "/carometro", "/estudantes", "/carometro/equipe-gestora", "/carometro/administracao",
+      "/carometro/equipe-pedagogica", "/carometro/corpo-docente", "/carometro/apoio-operacional",
+    ]);
+    expect(g.items.find((i) => i.href === "/estudantes")!.name).toBe("Estudantes");
+  });
+
+  it("sem permissão de estudantes, o grupo Carômetro não tem /estudantes", () => {
+    auth.user = { roles: [], permissions: ["usuarios:manage", "carometro:view"] };
+    const { result } = renderHook(() => useNavGroups());
+    const g = result.current.groups.find((g) => g.label === "Carômetro")!;
+    expect(g.items.map((i) => i.href)).not.toContain("/estudantes");
+  });
+
+  it("admin com papel de portal não é só de portal (Início vai para /)", () => {
+    auth.user = { roles: ["professor"], permissions: ["usuarios:manage"] };
+    const { result } = renderHook(() => useNavGroups());
+    expect(result.current.isPortalOnlyUser).toBe(false);
+  });
+
   it("isActive usa a localização atual", () => {
     auth.user = { roles: ["estudante"], permissions: [] };
     const { result } = renderHook(() => useNavGroups());

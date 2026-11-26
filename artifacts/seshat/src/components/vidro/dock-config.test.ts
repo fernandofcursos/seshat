@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import type { NavGroup } from "@/components/navegacao/use-nav-groups";
-import { montarAtalhos, ORDEM_ATALHOS, tamanhoAmpliado } from "./dock-config";
+import { CORES_DOCK, montarAtalhos, ORDEM_ATALHOS, tamanhoAmpliado } from "./dock-config";
 
 const X = () => null;
 const grupoProf: NavGroup = {
@@ -16,11 +16,11 @@ const grupoProf: NavGroup = {
 
 describe("montarAtalhos", () => {
   it("professor: Início + rotas que ele acessa, na ordem", () =>
-    expect(montarAtalhos({ groups: [grupoProf], portalHomeUrl: "/portal-professor", roles: ["professor"] }).map(a => a.href))
+    expect(montarAtalhos({ groups: [grupoProf], inicioHref: "/portal-professor", perfil: "professor" }).map(a => a.href))
       .toEqual(["/portal-professor", "/carometro", "/ocorrencias", "/portal-almoxarifado", "/meu-perfil"]));
 
   it("cores da paleta e da origem", () => {
-    const a = montarAtalhos({ groups: [grupoProf], portalHomeUrl: "/portal-professor", roles: ["professor"] });
+    const a = montarAtalhos({ groups: [grupoProf], inicioHref: "/portal-professor", perfil: "professor" });
     expect(a.find(x => x.href === "/carometro")!.cor).toBe("#3b82f6");
     expect(a.find(x => x.href === "/portal-almoxarifado")!.cor).toBe("#16a34a");
   });
@@ -30,14 +30,34 @@ describe("montarAtalhos", () => {
       { name: "Requerimentos", href: "/requerimentos", icon: X },
       { name: "Meu Perfil", href: "/meu-perfil", icon: X },
     ] };
-    expect(montarAtalhos({ groups: [g], portalHomeUrl: "/portal", roles: ["estudante"] }).map(a => a.href))
+    expect(montarAtalhos({ groups: [g], inicioHref: "/portal", perfil: "estudante" }).map(a => a.href))
       .toEqual(["/portal", "/requerimentos", "/meu-perfil"]);
+  });
+
+  it("Início usa o destino recebido", () =>
+    expect(montarAtalhos({ groups: [grupoProf], inicioHref: "/", perfil: "professor" })[0])
+      .toMatchObject({ rotulo: "Início", href: "/" }));
+
+  describe("ordem pelo perfil ativo", () => {
+    afterEach(() => { delete ORDEM_ATALHOS.teste; });
+    it("usa a ordem do perfil informado e cai no padrão se não houver", () => {
+      ORDEM_ATALHOS.teste = ["/meu-perfil", "/carometro"];
+      expect(montarAtalhos({ groups: [grupoProf], inicioHref: "/", perfil: "teste" }).map(a => a.href))
+        .toEqual(["/", "/meu-perfil", "/carometro"]);
+      expect(montarAtalhos({ groups: [grupoProf], inicioHref: "/", perfil: "inexistente" }).map(a => a.href))
+        .toEqual(["/", "/carometro", "/ocorrencias", "/portal-almoxarifado", "/meu-perfil"]);
+    });
+  });
+
+  it("paleta com contraste de elemento gráfico (âmbar e verde escurecidos)", () => {
+    expect(CORES_DOCK["/avisos"]).toBe("#d97706");
+    expect(CORES_DOCK["/horarios"]).toBe("#059669");
   });
 
   it("nunca passa de 6", () => {
     const g: NavGroup = { label: "Tudo", icon: X, color: "#000", bgColor: "", items:
       ORDEM_ATALHOS.padrao.map(href => ({ name: href, href, icon: X })) };
-    expect(montarAtalhos({ groups: [g], portalHomeUrl: "/", roles: [] })).toHaveLength(6);
+    expect(montarAtalhos({ groups: [g], inicioHref: "/" })).toHaveLength(6);
   });
 });
 

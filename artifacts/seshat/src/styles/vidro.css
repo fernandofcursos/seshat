@@ -149,8 +149,11 @@ html[data-vd-tema="claro"] {
   color: var(--vd-texto);
 }
 
+/* Foco visível sobre o vidro: segue a cor do texto da superfície (no alto contraste,
+   o .vd-glass remapeia --vd-texto para o primeiro plano do contraste). */
 .vd-pilula:focus-visible,
-.vd-rosto:focus-visible {
+.vd-rosto:focus-visible,
+.vd-foco:focus-visible {
   outline: 2px solid var(--vd-texto);
   outline-offset: 2px;
 }

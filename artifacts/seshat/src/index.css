@@ -232,28 +232,31 @@ html.a11y-high-contrast {
 }
 
 /* ── Filtros de cor ──────────────────────────────────────────────────────────
-   Aplicados no body (não no html) para reduzir impacto no stacking context.
-   Elementos portados pelo Radix (dialogs, tooltips) ficam fora do filtro —
-   comportamento aceitável; não quebram position:fixed do layout principal. */
-html.a11y-invert body {
+   Aplicados no html (elemento raiz), NÃO no body: um filter no body faz dele o
+   bloco de contenção dos elementos position:fixed (dock, aurora, barra), que
+   passam a rolar com a página. No elemento raiz o filter não cria bloco de
+   contenção para os descendentes fixos, e o filtro também alcança os portais
+   do Radix (dialogs, menus, tooltips), que ficam dentro do html. */
+html.a11y-invert {
   filter: invert(1) hue-rotate(180deg);
 }
-html.a11y-invert body img,
-html.a11y-invert body video,
-html.a11y-invert body picture {
+/* Reinverte mídia para que fotos e vídeos voltem às cores reais. */
+html.a11y-invert img,
+html.a11y-invert video,
+html.a11y-invert picture {
   filter: invert(1) hue-rotate(180deg);
 }
-html.a11y-grayscale body {
+html.a11y-grayscale {
   filter: grayscale(1);
 }
-html.a11y-low-saturation body {
+html.a11y-low-saturation {
   filter: saturate(0.5);
 }
-html.a11y-high-saturation body {
+html.a11y-high-saturation {
   filter: saturate(1.8);
 }
 /* Filtro deuteranopia (deficiência em percepção do verde) */
-html.a11y-colorblind body {
+html.a11y-colorblind {
   filter: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><filter id='cb'><feColorMatrix type='matrix' values='0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0'/></filter></svg>#cb");
 }
 

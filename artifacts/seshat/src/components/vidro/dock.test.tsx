@@ -43,6 +43,12 @@ describe("Dock", () => {
     expect(onTodos).toHaveBeenCalled();
   });
 
+  it("tiles e Todos os módulos usam o foco visível do vidro", () => {
+    render(<Dock atalhos={atalhos} isActive={() => false} onTodosModulos={() => {}} />);
+    for (const l of screen.getAllByRole("link")) expect(l).toHaveClass("vd-foco");
+    expect(screen.getByRole("button", { name: "Todos os módulos" })).toHaveClass("vd-foco");
+  });
+
   it("mouse amplia o tile sob o cursor e restaura ao sair", async () => {
     render(<Dock atalhos={atalhos} isActive={() => false} onTodosModulos={() => {}} />);
     const nav = screen.getByRole("navigation");

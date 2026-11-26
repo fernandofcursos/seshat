@@ -24,6 +24,22 @@ function montar(open = true, onOpenChange = vi.fn()) {
 }
 
 describe("ModulosDialog", () => {
+  it("hrefs repetidos não geram chave duplicada", () => {
+    const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const dup: NavGroup[] = [
+      { label: "Manutenção", icon: X, color: "#000", bgColor: "#fff", items: [], subGroups: [
+        { label: "Importação", icon: X, items: [
+          { name: "Cursos", href: "/importar", icon: X },
+          { name: "Turmas", href: "/importar", icon: X },
+        ] },
+      ] },
+    ];
+    const { hook } = memoryLocation({ path: "/" });
+    render(<Router hook={hook}><ModulosDialog open onOpenChange={() => {}} groups={dup} /></Router>);
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(erro.mock.calls.some((c) => String(c[0]).includes("same key"))).toBe(false);
+    erro.mockRestore();
+  });
   it("filtra pelo termo", async () => {
     montar();
     await userEvent.type(screen.getByLabelText("Buscar módulo"), "ocorrencia");

@@ -21,8 +21,9 @@ const professor = {
   permissions: ["carometro:view", "ocorrencias:view"],
   disciplinas: [],
 };
+const auth = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/contexts/auth", () => ({
-  useAuth: () => ({ user: professor, loading: false, refetch: async () => {}, logout, switchRole }),
+  useAuth: () => ({ user: auth.user, loading: false, refetch: async () => {}, logout, switchRole }),
 }));
 
 // jsdom não tem estas APIs, usadas pelo cmdk/Radix.
@@ -30,10 +31,10 @@ beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
   Element.prototype.scrollIntoView ??= () => {};
 });
-beforeEach(() => { logout.mockClear(); switchRole.mockClear(); });
+beforeEach(() => { logout.mockClear(); switchRole.mockClear(); auth.user = professor; });
 
 function montar(path: string) {
-  const { hook } = memoryLocation({ path });
+  const { hook, history } = memoryLocation({ path, record: true });
   render(
     <TooltipProvider>
       <Router hook={hook}>
@@ -41,6 +42,7 @@ function montar(path: string) {
       </Router>
     </TooltipProvider>,
   );
+  return history;
 }
 
 describe("rotas migradas", () => {
@@ -83,5 +85,35 @@ describe("Layout", () => {
     expect(outro.querySelector("svg")).toBeNull();
     await userEvent.click(outro);
     expect(switchRole).toHaveBeenCalledWith("r2");
+  });
+
+  it("Início do usuário só de portal aponta para o portal", () => {
+    montar("/carometro");
+    expect(screen.getByRole("link", { name: "Início" })).toHaveAttribute("href", "/portal-professor");
+  });
+
+  it("Início de admin com papel de portal aponta para o Dashboard /", () => {
+    auth.user = { ...professor, permissions: [...professor.permissions, "usuarios:manage"] };
+    montar("/carometro");
+    expect(screen.getByRole("link", { name: "Início" })).toHaveAttribute("href", "/");
+  });
+
+  it("menu do usuário tem foco visível do vidro e link Meu perfil", async () => {
+    const history = montar("/carometro");
+    const gatilho = screen.getByRole("button", { name: "Menu do usuário" });
+    expect(gatilho).toHaveClass("vd-foco");
+    await userEvent.click(gatilho);
+    const item = await screen.findByRole("menuitem", { name: "Meu perfil" });
+    expect(item.querySelector("svg")).not.toBeNull();
+    await userEvent.click(item);
+    expect(history[history.length - 1]).toBe("/meu-perfil");
+  });
+
+  it("barra superior fica em top 0 com a área segura como padding (não desloca sobre o conteúdo)", () => {
+    montar("/carometro");
+    const header = document.querySelector("header")!;
+    expect(header).toHaveClass("top-0");
+    expect(header.getAttribute("style") ?? "").toContain("padding-top");
+    expect(header.getAttribute("style") ?? "").not.toMatch(/(^|;)\s*top:/);
   });
 });

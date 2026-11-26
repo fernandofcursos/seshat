@@ -13,7 +13,7 @@ export interface DockProps {
 }
 
 const tileClasse =
-  "relative flex shrink-0 items-center justify-center rounded-[14px] text-white shadow-md outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/40";
+  "relative flex shrink-0 items-center justify-center rounded-[14px] text-white shadow-md vd-foco";
 
 function baseTamanho(): number {
   return typeof window !== "undefined" && window.innerWidth < 560 ? 36 : 44;

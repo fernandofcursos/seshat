@@ -153,6 +153,8 @@ export function useNavGroups() {
       bgColor: "#eef2ff",
       items: [
         nav("Estudantes", "/carometro", Users),
+        // Lista de estudantes (antes no menu inferior para todos); fica com o carômetro.
+        ...(canViewEstudantes ? [nav("Estudantes", "/estudantes", GraduationCap)] : []),
         nav("Equipe Gestora", "/carometro/equipe-gestora", Crown),
         nav("Administração", "/carometro/administracao", Building2),
         nav("Equipe Pedagógica", "/carometro/equipe-pedagogica", GraduationCap),
@@ -335,6 +337,11 @@ export function useNavGroups() {
   ];
 
   return { groups, portalHomeUrl, isActive, isPortalOnlyUser };
+}
+
+/** Chave única de um item no menu: o mesmo href pode aparecer em vários grupos (ex.: /importar). */
+export function chaveItem(grupo: string, subGrupo: string | undefined, item: NavItem): string {
+  return `${grupo}|${subGrupo ?? ""}|${item.name}|${item.href}`;
 }
 
 /** Todas as rotas navegáveis (itens e subgrupos), sem repetir href. */

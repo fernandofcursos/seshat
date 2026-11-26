@@ -1,4 +1,5 @@
-import { Check, LogOut } from "lucide-react";
+import { Link } from "wouter";
+import { Check, LogOut, User } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -7,7 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SecurityBar } from "@/components/security-bar";
 
-/** Menu do usuário na barra superior: perfil ativo, alternar perfil, sair. */
+/** Menu do usuário na barra superior: perfil ativo, meu perfil, alternar perfil, sair. */
 export function MenuUsuario() {
   const { user, logout, switchRole } = useAuth();
   if (!user) return null;
@@ -23,7 +24,7 @@ export function MenuUsuario() {
         <button
           type="button"
           aria-label="Menu do usuário"
-          className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="vd-foco shrink-0 rounded-full"
         >
           <Avatar className="h-9 w-9">
             <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
@@ -42,6 +43,13 @@ export function MenuUsuario() {
             </p>
           )}
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild className="cursor-pointer">
+          <Link href="/meu-perfil">
+            <User className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+            Meu perfil
+          </Link>
+        </DropdownMenuItem>
         {hasMultipleRoles && (
           <>
             <DropdownMenuSeparator />

@@ -18,20 +18,28 @@ import { FolhaLeitura, rotaMigrada } from "@/components/vidro/folha-leitura";
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { user } = useAuth();
-  const { groups, portalHomeUrl, isActive } = useNavGroups();
+  const { groups, portalHomeUrl, isActive, isPortalOnlyUser } = useNavGroups();
   const { hasPendingConsents } = useLGPD(user?.id ?? null);
   const [lgpdModalOpen, setLgpdModalOpen] = useState(false);
   const [modulosOpen, setModulosOpen] = useState(false);
 
-  const atalhos = montarAtalhos({ groups, portalHomeUrl, roles: user?.roles ?? [] });
+  // Início: portal para quem só tem papel de portal; Dashboard "/" para admin (mesma regra da antiga sidebar).
+  const perfilAtivo =
+    user?.allRoles?.find((r) => r.id === user.activeRoleId)?.nome ?? user?.roles?.[0];
+  const atalhos = montarAtalhos({
+    groups,
+    inicioHref: isPortalOnlyUser ? portalHomeUrl : "/",
+    perfil: perfilAtivo,
+  });
 
   return (
     <div className="relative min-h-screen w-full">
       <AuroraBackground />
 
+      {/* top 0 + padding da área segura: o vidro fica abaixo do entalhe sem cobrir o conteúdo. */}
       <header
-        className="sticky z-30 px-2 pt-2 md:px-4"
-        style={{ top: "env(safe-area-inset-top)" }}
+        className="sticky top-0 z-30 px-2 md:px-4"
+        style={{ paddingTop: "calc(0.5rem + env(safe-area-inset-top))" }}
       >
         <GlassPanel className="mx-auto flex max-w-7xl items-center gap-2 p-2">
           <div className="min-w-0 flex-1 sm:max-w-sm">

@@ -7,7 +7,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { GlassPanel } from "@/components/vidro/glass";
 import { filtrarGrupos } from "@/lib/filtrar-rotas";
-import type { NavGroup, NavItem } from "@/components/navegacao/use-nav-groups";
+import { chaveItem, type NavGroup, type NavItem } from "@/components/navegacao/use-nav-groups";
 
 function emCampoDeTexto(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
@@ -40,13 +40,17 @@ export function CommandSearch({ groups }: { groups: NavGroup[] }) {
   };
 
   const filtrados = filtrarGrupos(groups, termo);
-  const renderItens = (items: NavItem[], g: NavGroup) =>
-    items.map((item) => (
-      <CommandItem key={item.href} value={item.href} onSelect={() => ir(item.href)}>
-        <item.icon style={{ color: g.color }} aria-hidden />
-        <span className="ml-2">{item.name}</span>
-      </CommandItem>
-    ));
+  // value único por item (o cmdk trava a seta em valores repetidos); navega para o href.
+  const renderItens = (items: NavItem[], g: NavGroup, sub?: string) =>
+    items.map((item) => {
+      const chave = chaveItem(g.label, sub, item);
+      return (
+        <CommandItem key={chave} value={chave} onSelect={() => ir(item.href)}>
+          <item.icon style={{ color: g.color }} aria-hidden />
+          <span className="ml-2">{item.name}</span>
+        </CommandItem>
+      );
+    });
 
   return (
     <>
@@ -54,7 +58,7 @@ export function CommandSearch({ groups }: { groups: NavGroup[] }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex w-full items-center gap-2 rounded-[inherit] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="vd-foco flex w-full items-center gap-2 rounded-[inherit] px-3 py-2 text-sm"
         >
           <Search className="h-4 w-4" aria-hidden />
           <span className="min-w-0 flex-1 truncate text-left">Buscar tela…</span>
@@ -73,7 +77,7 @@ export function CommandSearch({ groups }: { groups: NavGroup[] }) {
               {filtrados.map((g) => (
                 <CommandGroup key={g.label} heading={g.label}>
                   {renderItens(g.items, g)}
-                  {(g.subGroups ?? []).flatMap((s) => renderItens(s.items, g))}
+                  {(g.subGroups ?? []).flatMap((s) => renderItens(s.items, g, s.label))}
                 </CommandGroup>
               ))}
             </CommandList>
