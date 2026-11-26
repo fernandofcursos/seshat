@@ -10,6 +10,7 @@ import { AudioDescricao } from "@/components/audio-descricao";
 import { ControleFonte } from "@/components/controle-fonte";
 import { StatusRede } from "@/components/status-rede";
 import { InstalarApp } from "@/components/instalar-app";
+import { useTemaVidro } from "@/lib/tema-vidro";
 import { LgpdConsentModal } from "@/components/lgpd-consent-modal";
 
 import Layout from "@/components/layout";
@@ -178,6 +179,7 @@ function AppRoutes() {
 }
 
 function App() {
+  useTemaVidro();
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

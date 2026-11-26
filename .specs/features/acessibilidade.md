@@ -103,6 +103,13 @@ Restaurado e aplicado no `useEffect` de montagem do componente.
 
 ## Decisões técnicas
 
+### Tema de vidro (`data-vd-tema`)
+O tema de vidro (`src/styles/vidro.css`, `src/lib/tema-vidro.ts`) é resolvido pelo hook `useTemaVidro()` e gravado em `<html data-vd-tema="escuro|claro">`; o hook nunca adiciona/remove a classe `dark`.
+- **Modo claro/escuro sobre a preferência do aparelho**: por padrão segue `prefers-color-scheme`; `html.dark` (`modo-escuro`) força escuro e `html.a11y-light` (`modo-claro`) força claro (claro vence se ambas). Mudanças refletem sem recarregar (`matchMedia` + `MutationObserver` no `class` de `<html>`).
+- **Alto contraste** (`html.a11y-high-contrast`): `.vd-glass` sem `backdrop-filter`, com fundo/borda/texto sólidos de `--card`; `.vd-aurora` oculta.
+- **Pausar animações** (`html.a11y-pause-animations`) e `prefers-reduced-motion: reduce`: animação da aurora desligada (`movimentoPermitido()` / `useMovimentoPermitido()` para animações em JS).
+- **Sem suporte a `backdrop-filter`**: `@supports not` aplica fundo sólido.
+
 ### `alto-contraste` usa variáveis CSS, não `filter`
 `filter: contrast()` no `<html>` cria um stacking context que prende `position: fixed` (sidebar, modais, dropdowns) dentro dele, quebrando o layout. A sobrescrita de variáveis CSS não tem esse efeito colateral.
 
