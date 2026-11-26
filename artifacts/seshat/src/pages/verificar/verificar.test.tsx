@@ -10,6 +10,8 @@ function b64url(obj: object) {
 const tokenValido = `${b64url({ escolaId: "esc1", tipo: "carteira" })}.${btoa("assinatura")}`;
 const tokenExpirado = `${b64url({ escolaId: "esc1", exp: 1000 })}.${btoa("assinatura")}`;
 
+// Os testes montam a página dentro de <Route path="/verificar/:token">; o App hoje a renderiza sem Route
+// (bug preexistente, acompanhado à parte), então lá o token não chega.
 function renderPagina(token: string) {
   const { hook } = memoryLocation({ path: `/verificar/${encodeURIComponent(token)}` });
   return render(
@@ -61,6 +63,14 @@ describe("VerificarPage", () => {
     simularApi({ status: 404 });
     renderPagina(tokenValido);
     expect(await screen.findByText("Documento não encontrado no sistema.")).toBeInTheDocument();
+  });
+
+  it("erro de consulta mostra a mensagem, o ícone e Tentar novamente", async () => {
+    simularApi({ status: 500 });
+    renderPagina(tokenValido);
+    expect(await screen.findByText("Erro ao consultar o sistema.")).toBeInTheDocument();
+    expect(screen.getByTestId("icone-estado")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
   });
 
   it("token expirado mostra o motivo sem consultar a API", async () => {

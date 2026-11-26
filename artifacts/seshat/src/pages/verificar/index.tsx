@@ -136,8 +136,8 @@ export default function VerificarPage() {
 
           {estado.fase === "valido" && (
             <div className="flex flex-col items-center gap-4 py-4">
-              <CheckCircle className="w-14 h-14 text-green-700 dark:text-green-400" aria-hidden="true" data-testid="icone-estado" />
-              <Badge variant="outline" className="border-green-700 text-green-800 dark:border-green-400 dark:text-green-300 text-base px-4 py-1">
+              <CheckCircle className="w-14 h-14 text-green-700 dark:text-green-400 [.a11y-high-contrast_&]:text-green-400" aria-hidden="true" data-testid="icone-estado" />
+              <Badge variant="outline" className="border-green-700 text-green-800 dark:border-green-400 dark:text-green-300 [.a11y-high-contrast_&]:border-green-400 [.a11y-high-contrast_&]:text-green-300 text-base px-4 py-1">
                 Documento Autêntico
               </Badge>
               <div className="w-full space-y-2 text-sm mt-2">
@@ -151,7 +151,7 @@ export default function VerificarPage() {
                 </div>
                 <div className="flex justify-between pb-1">
                   <span className="text-muted-foreground">Situação</span>
-                  <span className="font-medium text-green-800 dark:text-green-300">Ativo</span>
+                  <span className="font-medium text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300">Ativo</span>
                 </div>
               </div>
               <p className="text-xs text-muted-foreground text-center mt-2">
@@ -162,11 +162,11 @@ export default function VerificarPage() {
 
           {estado.fase === "invalido" && (
             <div className="flex flex-col items-center gap-4 py-4">
-              <XCircle className="w-14 h-14 text-red-700 dark:text-red-400" aria-hidden="true" data-testid="icone-estado" />
+              <XCircle className="w-14 h-14 text-red-700 dark:text-red-400 [.a11y-high-contrast_&]:text-red-400" aria-hidden="true" data-testid="icone-estado" />
               <Badge variant="destructive" className="bg-red-700 text-white text-base px-4 py-1">
                 Documento Inválido
               </Badge>
-              <p className="text-sm text-center text-red-800 dark:text-red-300 mt-1">{estado.motivo}</p>
+              <p className="text-sm text-center text-red-800 dark:text-red-300 [.a11y-high-contrast_&]:text-red-300 mt-1">{estado.motivo}</p>
               <p className="text-xs text-muted-foreground text-center">
                 Este documento não pode ser aceito como válido. Em caso de dúvida, consulte diretamente a secretaria da instituição.
               </p>
@@ -175,8 +175,8 @@ export default function VerificarPage() {
 
           {estado.fase === "erro" && (
             <div className="flex flex-col items-center gap-4 py-4">
-              <XCircle className="w-14 h-14 text-yellow-700 dark:text-yellow-400" aria-hidden="true" data-testid="icone-estado" />
-              <p className="text-sm text-center text-yellow-800 dark:text-yellow-300">{estado.mensagem}</p>
+              <XCircle className="w-14 h-14 text-yellow-700 dark:text-yellow-400 [.a11y-high-contrast_&]:text-yellow-300" aria-hidden="true" data-testid="icone-estado" />
+              <p className="text-sm text-center text-yellow-800 dark:text-yellow-300 [.a11y-high-contrast_&]:text-yellow-300">{estado.mensagem}</p>
               <button
                 className="text-sm text-primary underline"
                 onClick={() => {

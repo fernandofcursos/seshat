@@ -160,7 +160,7 @@ export default function LoginPage() {
       <GlassCard className="w-full max-w-md py-2">
         <h1 className="sr-only">Seshat — Carômetro</h1>
         <div className="flex justify-center pt-4">
-          <Marca href="/" sempreComNome />
+          <Marca sempreComNome />
         </div>
 
         {/* ── Tela de Login ── */}

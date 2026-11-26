@@ -23,7 +23,8 @@ describe("LoginPage", () => {
 
   it("renderiza dentro de um cartão de vidro com a marca e a aurora", () => {
     const { container } = renderLogin();
-    const marca = screen.getByRole("link", { name: "Seshat — início" });
+    const marca = screen.getAllByText("Seshat")[0];
+    expect(marca.closest("a")).toBeNull();
     expect(marca.closest('[data-slot="card"], .vd-glass')).not.toBeNull();
     expect(container.querySelector(".vd-aurora")).not.toBeNull();
   });
