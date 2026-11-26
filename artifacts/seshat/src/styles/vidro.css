@@ -85,7 +85,35 @@ html[data-vd-tema="claro"] {
   font-variant-numeric: tabular-nums;
 }
 
+/* Brilho que segue o cursor (GlassCard spotlight) */
+.vd-spotlight {
+  position: relative;
+}
+
+.vd-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    280px circle at var(--vd-x, 50%) var(--vd-y, 50%),
+    rgba(255, 255, 255, 0.2),
+    transparent 60%
+  );
+  transition: opacity 0.2s;
+}
+
+.vd-spotlight:hover::after {
+  opacity: 1;
+}
+
 /* Acessibilidade */
+html.a11y-high-contrast .vd-spotlight::after {
+  display: none;
+}
+
 html.a11y-high-contrast .vd-glass {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -104,4 +132,12 @@ html.a11y-high-contrast .vd-aurora {
 
 html.a11y-pause-animations .vd-aurora::before {
   animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vd-spotlight::after { transition: none; }
+}
+
+html.a11y-pause-animations .vd-spotlight::after {
+  transition: none;
 }
