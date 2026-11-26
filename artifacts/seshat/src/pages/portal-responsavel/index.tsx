@@ -3,7 +3,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,26 +18,20 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   UserCircle, GraduationCap, AlertTriangle, CheckCircle2, CreditCard,
-  FileText, Upload, Download, Users, Fingerprint, X,
+  FileText, Upload, Download, Fingerprint, X,
 } from "lucide-react";
-import { AvisosWidget } from "@/components/avisos-widget";
-import { CardapioWidget } from "@/components/cardapio-widget";
+import {
+  GlassCard, GlassCardContent, GlassCardHeader, GlassCardTitle, GlassPanel,
+} from "@/components/vidro/glass";
+import {
+  BarraSaudacao, BlocoComunicados, CabecalhoEstudante,
+  avisoSucesso, caixaVerde, caixaVerdeIcone, caixaVerdeTitulo, grade, suave,
+  type EstudanteInfo, type PortalMe,
+} from "./responsavel-vidro";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-
-type EstudanteInfo = {
-  id: string; nome: string | null; registro: string | null; fotoUrl: string | null;
-  turmaId: string | null; turmaSigla: string | null; turmaDescricao: string | null;
-  cursoNome: string | null; moduloMenor: boolean | null;
-  turnos: { id: string; nome: string }[];
-};
-
-type PortalMe = {
-  usuario: { id: string; nome: string | null; fotoUrl: string | null };
-  estudantes: EstudanteInfo[];
-};
 
 type Ocorrencia = {
   id: string; tipoOcorrenciaDescricao: string;
@@ -102,7 +95,7 @@ function StatusBadge({ status }: { status: string }) {
     aprovado:  "bg-green-100 text-green-800 border-green-200",
     recusado:  "bg-red-100 text-red-700 border-red-200",
     ativa:     "bg-green-100 text-green-800 border-green-200",
-    cancelada: "bg-gray-200 text-gray-700",
+    cancelada: "bg-secondary text-secondary-foreground",
     revogada:  "bg-red-100 text-red-700",
   };
   return <Badge className={`text-xs ${map[status] ?? ""}`}>{status}</Badge>;
@@ -268,23 +261,32 @@ function DadosEstudanteTab({ est }: { est: EstudanteInfo }) {
   const carteira = carteiras.find((c) => c.tipo === "carteira" && c.status === "ativa") ?? null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardContent className="p-4 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-          <div><span className="text-muted-foreground text-xs">Registro:</span> {est.registro ?? "—"}</div>
-          <div><span className="text-muted-foreground text-xs">Turma:</span> {est.turmaSigla ?? "Não enturmado"}</div>
-          <div><span className="text-muted-foreground text-xs">Curso:</span> {est.cursoNome ?? "—"}</div>
-          <div><span className="text-muted-foreground text-xs">Turno(s):</span> {est.turnos.map((t) => t.nome).join(", ") || "—"}</div>
-        </CardContent>
-      </Card>
-      <div>
-        <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
-          <CreditCard className="w-4 h-4" /> Carteira de Estudante
+    <>
+      <GlassCard className="min-[860px]:col-span-5">
+        <GlassCardHeader>
+          <GlassCardTitle className="flex items-center gap-2">
+            <GraduationCap className="w-4 h-4" aria-hidden="true" /> Dados
+          </GlassCardTitle>
+        </GlassCardHeader>
+        <GlassCardContent className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm min-[860px]:grid-cols-1">
+          <div><span className="text-xs" style={suave}>Registro:</span> {est.registro ?? "—"}</div>
+          <div><span className="text-xs" style={suave}>Turma:</span> {est.turmaSigla ?? "Não enturmado"}</div>
+          <div><span className="text-xs" style={suave}>Curso:</span> {est.cursoNome ?? "—"}</div>
+          <div><span className="text-xs" style={suave}>Turno(s):</span> {est.turnos.map((t) => t.nome).join(", ") || "—"}</div>
+        </GlassCardContent>
+      </GlassCard>
+      <GlassCard className="min-[860px]:col-span-7">
+        <GlassCardHeader className="flex-row flex-wrap items-center gap-2 space-y-0">
+          <GlassCardTitle className="flex items-center gap-2">
+            <CreditCard className="w-4 h-4" aria-hidden="true" /> Carteira de Estudante
+          </GlassCardTitle>
           {carteira && <StatusBadge status={carteira.status} />}
-        </h4>
-        <CarteiraEstudanteCIE est={est} carteira={carteira} />
-      </div>
-    </div>
+        </GlassCardHeader>
+        <GlassCardContent>
+          <CarteiraEstudanteCIE est={est} carteira={carteira} />
+        </GlassCardContent>
+      </GlassCard>
+    </>
   );
 }
 
@@ -315,10 +317,15 @@ function OcorrenciasTab({ estudanteId }: { estudanteId: string }) {
 
   return (
     <>
-      <div className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-2.5">
         {ocorrencias.map((oc) => (
-          <Card key={oc.id} className={oc.cienteEm ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
-            <CardContent className="p-4 flex items-start justify-between gap-2">
+          <li
+            key={oc.id}
+            className={oc.cienteEm
+              ? "rounded-2xl border border-green-200 bg-green-50/40 p-3.5 dark:border-green-800 dark:bg-green-950/30 [.a11y-high-contrast_&]:border-green-800 [.a11y-high-contrast_&]:bg-green-950/30"
+              : "vd-bloco p-3.5"}
+          >
+            <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="font-medium text-sm">{oc.tipoOcorrenciaDescricao}</p>
                 <p className="text-xs text-muted-foreground">Data: {fmt(oc.dataOcorrencia)}</p>
@@ -333,10 +340,10 @@ function OcorrenciasTab({ estudanteId }: { estudanteId: string }) {
                   Dar ciência
                 </Button>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </li>
         ))}
-      </div>
+      </ul>
 
       <AlertDialog open={!!confirming} onOpenChange={(o) => { if (!o) setConfirming(null); }}>
         <AlertDialogContent>
@@ -547,14 +554,18 @@ function CartaoLiberacaoTab({ est }: { est: EstudanteInfo }) {
       {/* Sub-abas */}
       <div className="flex gap-2">
         <button
+          type="button"
+          aria-pressed={subAba === "semestral"}
           onClick={() => setSubAba("semestral")}
-          className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${subAba === "semestral" ? "bg-green-100 text-green-800 border border-green-300" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+          className={`vd-foco flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${subAba === "semestral" ? "bg-green-100 text-green-800 border border-green-300 dark:bg-green-900/60 dark:text-green-100 dark:border-green-700" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
         >
           Semestral
         </button>
         <button
+          type="button"
+          aria-pressed={subAba === "diario"}
           onClick={() => setSubAba("diario")}
-          className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${subAba === "diario" ? "text-white border" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+          className={`vd-foco flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${subAba === "diario" ? "text-white border" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
           style={subAba === "diario" ? { background: getCorDia(hoje).strip, borderColor: getCorDia(hoje).strip } : {}}
         >
           Diário
@@ -565,7 +576,7 @@ function CartaoLiberacaoTab({ est }: { est: EstudanteInfo }) {
       {subAba === "semestral" && (
         semestralAtivo ? (
           <>
-            <div className="flex items-center gap-2 text-xs text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+            <div className={avisoSucesso}>
               <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
               Cartão válido agora — apresente ao responsável pela portaria para validação via QR Code.
             </div>
@@ -575,18 +586,18 @@ function CartaoLiberacaoTab({ est }: { est: EstudanteInfo }) {
             </Button>
           </>
         ) : cartaoSemestral?.status === "ativa" ? (
-          <div className="rounded-xl border border-dashed border-green-300 bg-green-50/50 p-6 text-center flex flex-col gap-2 items-center">
-            <Fingerprint className="w-8 h-8 text-green-600" />
-            <p className="text-sm font-medium text-green-800">Cartão semestral aprovado</p>
+          <div className={caixaVerde}>
+            <Fingerprint className={caixaVerdeIcone} />
+            <p className={caixaVerdeTitulo}>Cartão semestral aprovado</p>
             <p className="text-xs text-muted-foreground">
               Horário de saída autorizado: <strong>{cartaoSemestral.horarioSaida?.substring(0, 5) ?? "—"}</strong>.
               O cartão fica disponível 5 minutos antes e expira 5 minutos após o horário aprovado.
             </p>
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-green-300 bg-green-50/50 p-6 text-center flex flex-col gap-2 items-center">
-            <Fingerprint className="w-8 h-8 text-green-600" />
-            <p className="text-sm font-medium text-green-800">Nenhum cartão de liberação semestral ativo</p>
+          <div className={caixaVerde}>
+            <Fingerprint className={caixaVerdeIcone} />
+            <p className={caixaVerdeTitulo}>Nenhum cartão de liberação semestral ativo</p>
             <p className="text-xs text-muted-foreground">
               Solicite a liberação semestral através do formulário de Requerimentos.
               {cartaoSemestral && cartaoSemestral.status !== "ativa" && (
@@ -601,7 +612,7 @@ function CartaoLiberacaoTab({ est }: { est: EstudanteInfo }) {
       {subAba === "diario" && (
         cartaoDiarioAtivo ? (
           <>
-            <div className="flex items-center gap-2 text-xs text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+            <div className={avisoSucesso}>
               <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
               Cartão válido agora — apresente ao responsável pela portaria para validação via QR Code.
             </div>
@@ -612,12 +623,12 @@ function CartaoLiberacaoTab({ est }: { est: EstudanteInfo }) {
           </>
         ) : proximoCartao ? (
           <div className="rounded-xl border border-dashed p-6 text-center flex flex-col gap-2 items-center"
-            style={{ borderColor: getCorDia(proximoCartao.dataSaida).strip, background: getCorDia(proximoCartao.dataSaida).bg + "66" }}>
+            style={{ borderColor: getCorDia(proximoCartao.dataSaida).strip, background: getCorDia(proximoCartao.dataSaida).bg }}>
             <Fingerprint className="w-8 h-8" style={{ color: getCorDia(proximoCartao.dataSaida).strip }} />
             <p className="text-sm font-medium" style={{ color: getCorDia(proximoCartao.dataSaida).text }}>
               Cartão aprovado para {fmt(proximoCartao.dataSaida)} às {proximoCartao.horarioSaida?.substring(0, 5) ?? "—"}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs" style={{ color: getCorDia(proximoCartao.dataSaida).text }}>
               O cartão ficará disponível 5 minutos antes do horário solicitado e expira 5 minutos após.
             </p>
           </div>
@@ -690,8 +701,8 @@ function AtestadosTab({ estudanteId }: { estudanteId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs" style={suave}>
           Envie atestados para justificar ausências. PDF, JPG ou PNG (máx. 10 MB). Armazenamento criptografado.
         </p>
         <Button size="sm" onClick={() => setShowForm((v) => !v)} className="gap-1 flex-shrink-0">
@@ -701,8 +712,8 @@ function AtestadosTab({ estudanteId }: { estudanteId: string }) {
       </div>
 
       {showForm && (
-        <Card>
-          <CardContent className="p-4 flex flex-col gap-3">
+        <div className="vd-bloco">
+          <div className="p-4 flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs">Data início do afastamento *</Label>
@@ -721,15 +732,15 @@ function AtestadosTab({ estudanteId }: { estudanteId: string }) {
             <Button onClick={() => enviarMut.mutate()} disabled={!dataInicio || !arquivo || enviarMut.isPending} size="sm">
               {enviarMut.isPending ? "Enviando..." : "Enviar atestado"}
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       {isLoading ? <p className="text-sm text-muted-foreground">Carregando...</p>
         : !atestados.length ? <p className="text-sm text-muted-foreground">Nenhum atestado enviado.</p>
         : atestados.map((a) => (
-          <Card key={a.id}>
-            <CardContent className="p-4 flex items-center justify-between gap-3">
+          <div key={a.id} className="vd-bloco">
+            <div className="p-3.5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-medium text-sm flex items-center gap-1.5">
                   <FileText className="w-4 h-4 text-muted-foreground" />
@@ -749,41 +760,22 @@ function AtestadosTab({ estudanteId }: { estudanteId: string }) {
                   <Download className="w-3.5 h-3.5" /> Baixar
                 </Button>
               </a>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         ))
       }
     </div>
   );
 }
 
-// ── Card do estudante no accordion ───────────────────────────────────────────
-
-function EstudanteAccordionHeader({ est }: { est: EstudanteInfo }) {
-  return (
-    <div className="flex items-center gap-3 flex-1 min-w-0 pr-2">
-      {est.fotoUrl ? (
-        <img
-          src={est.fotoUrl}
-          alt="Foto"
-          className="w-9 h-9 rounded-full object-cover border-2 border-primary/20 flex-shrink-0"
-        />
-      ) : (
-        <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
-          <GraduationCap className="w-4 h-4 text-muted-foreground" />
-        </div>
-      )}
-      <div className="min-w-0 text-left">
-        <p className="font-semibold text-sm truncate">{est.nome ?? "Estudante"}</p>
-        <p className="text-xs text-muted-foreground truncate">
-          {est.turmaSigla ? `${est.turmaSigla} · ` : ""}{est.cursoNome ?? "Não enturmado"}
-        </p>
-      </div>
-    </div>
-  );
-}
-
 // ── Página principal ──────────────────────────────────────────────────────────
+
+const ABAS = [
+  { valor: "dados", rotulo: "Dados", Icone: GraduationCap },
+  { valor: "ocorrencias", rotulo: "Ocorrências", Icone: AlertTriangle },
+  { valor: "cartao-saida", rotulo: "Cartão de Liberação", Icone: CreditCard },
+  { valor: "atestados", rotulo: "Atestados", Icone: FileText },
+];
 
 export default function PortalResponsavelPage() {
   const [openItems, setOpenItems] = useState<string[]>([]);
@@ -800,97 +792,102 @@ export default function PortalResponsavelPage() {
     }
   }, [me]);
 
-  if (isLoading) return <p className="p-8 text-muted-foreground">Carregando...</p>;
+  if (isLoading) return <GlassPanel><p className="text-sm">Carregando...</p></GlassPanel>;
   if (isError || !me) return (
-    <div className="p-8 flex flex-col gap-2 items-center">
+    <GlassPanel className="p-8 flex flex-col gap-2 items-center">
       <AlertTriangle className="w-8 h-8 text-destructive" />
       <p className="text-sm text-destructive">Não foi possível carregar seus dados.</p>
-    </div>
+    </GlassPanel>
   );
 
   const { usuario, estudantes } = me;
 
   return (
-    <div className="p-6 max-w-3xl mx-auto flex flex-col gap-6">
-      {/* Cabeçalho do responsável */}
-      <div className="flex items-center gap-4">
-        {usuario.fotoUrl ? (
-          <img src={usuario.fotoUrl} alt="Foto" className="w-14 h-14 rounded-full object-cover border-2 border-primary/30" />
-        ) : (
-          <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
-            <UserCircle className="w-7 h-7 text-muted-foreground" />
-          </div>
-        )}
-        <div>
-          <h1 className="text-xl font-bold">{usuario.nome ?? "Responsável"}</h1>
-          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5" />
-            {estudantes.length === 0
-              ? "Nenhum estudante vinculado"
-              : `${estudantes.length} estudante${estudantes.length !== 1 ? "s" : ""} vinculado${estudantes.length !== 1 ? "s" : ""}`}
-          </p>
-        </div>
-      </div>
+    <div className="space-y-3.5" style={{ color: "var(--vd-texto)" }}>
+      <BarraSaudacao usuario={usuario} estudantes={estudantes.length} />
 
       {/* Sem vínculos */}
       {estudantes.length === 0 && (
-        <Card>
-          <CardContent className="p-6 text-center flex flex-col gap-2">
-            <GraduationCap className="w-8 h-8 mx-auto text-muted-foreground" />
-            <p className="text-sm font-medium">Nenhum estudante vinculado</p>
-            <p className="text-xs text-muted-foreground">
-              Solicite ao coordenador que vincule sua conta ao(s) seu(s) filho(s) matriculado(s).
-            </p>
-          </CardContent>
-        </Card>
+        <GlassCard className="p-6 text-center flex flex-col gap-2">
+          <GraduationCap className="w-8 h-8 mx-auto" style={suave} aria-hidden="true" />
+          <p className="text-sm font-medium">Nenhum estudante vinculado</p>
+          <p className="text-xs" style={suave}>
+            Solicite ao coordenador que vincule sua conta ao(s) seu(s) filho(s) matriculado(s).
+          </p>
+        </GlassCard>
       )}
 
-      {/* Accordion com todos os filhos */}
+      {/* Um bloco por filho (accordion, o primeiro abre sozinho); dentro, as abas de antes. */}
       {estudantes.length > 0 && (
         <Accordion
           type="multiple"
           value={openItems}
           onValueChange={setOpenItems}
-          className="flex flex-col gap-3"
+          className="flex flex-col gap-3.5"
         >
           {estudantes.map((est) => (
-            <AccordionItem
-              key={est.id}
-              value={est.id}
-              className="border rounded-lg overflow-hidden bg-card shadow-sm"
-            >
-              <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-muted/40 transition-colors">
-                <EstudanteAccordionHeader est={est} />
+            <AccordionItem key={est.id} value={est.id} className="border-b-0">
+              <AccordionTrigger className="vd-glass vd-foco px-4 py-3 hover:no-underline">
+                <CabecalhoEstudante est={est} />
               </AccordionTrigger>
 
-              <AccordionContent className="px-4 pb-4 pt-2">
-                <Tabs defaultValue="dados">
-                  <TabsList className="w-full mb-4">
-                    <TabsTrigger value="dados" className="flex-1 gap-1 text-xs">
-                      <GraduationCap className="w-3.5 h-3.5" /> Dados
-                    </TabsTrigger>
-                    <TabsTrigger value="ocorrencias" className="flex-1 gap-1 text-xs">
-                      <AlertTriangle className="w-3.5 h-3.5" /> Ocorrências
-                    </TabsTrigger>
-                    <TabsTrigger value="cartao-saida" className="flex-1 gap-1 text-xs">
-                      <CreditCard className="w-3.5 h-3.5" /> Cartão de Liberação
-                    </TabsTrigger>
-                    <TabsTrigger value="atestados" className="flex-1 gap-1 text-xs">
-                      <FileText className="w-3.5 h-3.5" /> Atestados
-                    </TabsTrigger>
+              <AccordionContent className="pb-0 pt-3.5">
+                {/* Só a aba ativa fica montada (imprimir mostra só a aba aberta, como antes). */}
+                <Tabs defaultValue="dados" className="space-y-3.5">
+                  <TabsList
+                    aria-label={est.nome ?? "Estudante"}
+                    className="vd-glass h-auto w-full flex-wrap justify-start gap-1.5 p-1.5"
+                  >
+                    {ABAS.map(({ valor, rotulo, Icone }) => (
+                      <TabsTrigger
+                        key={valor}
+                        value={valor}
+                        className="vd-pilula gap-1.5 px-3 py-1.5 text-xs font-semibold shadow-none sm:text-sm"
+                      >
+                        <Icone className="hidden h-4 w-4 sm:block" aria-hidden="true" />
+                        {rotulo}
+                      </TabsTrigger>
+                    ))}
                   </TabsList>
 
-                  <TabsContent value="dados">
+                  <TabsContent value="dados" className={`mt-0 ${grade}`}>
                     <DadosEstudanteTab est={est} />
                   </TabsContent>
-                  <TabsContent value="ocorrencias">
-                    <OcorrenciasTab estudanteId={est.id} />
+                  <TabsContent value="ocorrencias" className={`mt-0 ${grade}`}>
+                    <GlassCard className="min-[860px]:col-span-12">
+                      <GlassCardHeader>
+                        <GlassCardTitle className="flex items-center gap-2">
+                          <AlertTriangle className="w-4 h-4" aria-hidden="true" /> Ocorrências
+                        </GlassCardTitle>
+                      </GlassCardHeader>
+                      <GlassCardContent>
+                        <OcorrenciasTab estudanteId={est.id} />
+                      </GlassCardContent>
+                    </GlassCard>
                   </TabsContent>
-                  <TabsContent value="cartao-saida">
-                    <CartaoLiberacaoTab est={est} />
+                  <TabsContent value="cartao-saida" className={`mt-0 ${grade}`}>
+                    <GlassCard className="min-[860px]:col-span-12">
+                      <GlassCardHeader>
+                        <GlassCardTitle className="flex items-center gap-2">
+                          <CreditCard className="w-4 h-4" aria-hidden="true" /> Cartão de Liberação
+                        </GlassCardTitle>
+                      </GlassCardHeader>
+                      <GlassCardContent>
+                        <CartaoLiberacaoTab est={est} />
+                      </GlassCardContent>
+                    </GlassCard>
                   </TabsContent>
-                  <TabsContent value="atestados">
-                    <AtestadosTab estudanteId={est.id} />
+                  <TabsContent value="atestados" className={`mt-0 ${grade}`}>
+                    <GlassCard className="min-[860px]:col-span-12">
+                      <GlassCardHeader>
+                        <GlassCardTitle className="flex items-center gap-2">
+                          <FileText className="w-4 h-4" aria-hidden="true" /> Atestados
+                        </GlassCardTitle>
+                      </GlassCardHeader>
+                      <GlassCardContent>
+                        <AtestadosTab estudanteId={est.id} />
+                      </GlassCardContent>
+                    </GlassCard>
                   </TabsContent>
                 </Tabs>
               </AccordionContent>
@@ -898,8 +895,8 @@ export default function PortalResponsavelPage() {
           ))}
         </Accordion>
       )}
-      <AvisosWidget perfil="pai_responsavel" limite={5} />
-      <CardapioWidget className="mt-4" />
+
+      <BlocoComunicados />
     </div>
   );
 }

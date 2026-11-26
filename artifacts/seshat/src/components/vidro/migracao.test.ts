@@ -10,7 +10,8 @@ describe("manifesto de migração", () => {
     expect(rotaMigrada("/portal-professores")).toBe(false);
     expect(rotaMigrada("/carometro")).toBe(false);
     expect(rotaMigrada("/portal")).toBe(true);
-    expect(rotaMigrada("/portal-responsavel")).toBe(false);
+    expect(rotaMigrada("/portal-responsavel")).toBe(true);
+    expect(rotaMigrada("/portal-responsaveis")).toBe(false);
   });
 
   it("usaAreaVidro inclui rotas públicas de vidro", () => {

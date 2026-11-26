@@ -7,6 +7,10 @@ export const MIGRACAO: readonly Migracao[] = [
     arquivos: ["src/pages/portal-professor/index.tsx", "src/pages/portal-professor/painel-vidro.tsx"],
   },
   { rota: "/portal", arquivos: ["src/pages/portal/index.tsx", "src/pages/portal/portal-vidro.tsx"] },
+  {
+    rota: "/portal-responsavel",
+    arquivos: ["src/pages/portal-responsavel/index.tsx", "src/pages/portal-responsavel/responsavel-vidro.tsx"],
+  },
 ];
 
 /** Rotas públicas (fora do Layout) que também usam a área de vidro. */
