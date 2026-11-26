@@ -223,7 +223,7 @@ function SlotModal({
                   className={cn(
                     "px-3 py-1.5 rounded-md text-xs font-semibold border transition-all",
                     diaSemana === String(d)
-                      ? "bg-sky-600 text-white border-sky-600"
+                      ? "bg-sky-700 text-white border-sky-700"
                       : "bg-card text-muted-foreground border-border hover:border-sky-300",
                   )}
                 >
@@ -256,7 +256,7 @@ function SlotModal({
                     className={cn(
                       "rounded-md border px-3 py-2 text-xs font-medium text-left transition-all",
                       slotAtual?.inicio === s.inicio
-                        ? "bg-sky-600 text-white border-sky-600"
+                        ? "bg-sky-700 text-white border-sky-700"
                         : "bg-card text-foreground border-border hover:border-sky-300 hover:bg-sky-500/10",
                     )}
                   >

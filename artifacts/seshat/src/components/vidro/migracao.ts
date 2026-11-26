@@ -50,4 +50,6 @@ export const COMPONENTES_COMPARTILHADOS: readonly string[] = [
   "src/pages/verificar/index.tsx",
   "src/components/change-password-dialog.tsx",
   "src/pages/not-found.tsx",
+  "src/components/encaminhamentos-tab.tsx",
+  "src/components/avisos-widget.tsx",
 ];

@@ -320,7 +320,7 @@ export function EncaminhamentosTab({ modulo }: EncaminhamentosTabProps) {
   function EncRow({ enc, showOrigem }: { enc: Enc; showOrigem: boolean }) {
     return (
       <div
-        className="flex items-start justify-between p-3 border rounded-lg bg-white hover:bg-muted/30 cursor-pointer"
+        className="flex items-start justify-between p-3 border rounded-lg bg-card hover:bg-muted/30 cursor-pointer"
         onClick={() => setDetalhe(enc)}
       >
         <div className="flex-1 min-w-0">
