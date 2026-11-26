@@ -154,7 +154,7 @@ export function useNavGroups() {
       items: [
         nav("Estudantes", "/carometro", Users),
         // Lista de estudantes (antes no menu inferior para todos); fica com o carômetro.
-        ...(canViewEstudantes ? [nav("Estudantes", "/estudantes", GraduationCap)] : []),
+        ...(canViewEstudantes ? [nav("Lista de estudantes", "/estudantes", GraduationCap)] : []),
         nav("Equipe Gestora", "/carometro/equipe-gestora", Crown),
         nav("Administração", "/carometro/administracao", Building2),
         nav("Equipe Pedagógica", "/carometro/equipe-pedagogica", GraduationCap),

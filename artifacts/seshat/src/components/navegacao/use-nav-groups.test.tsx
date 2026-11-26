@@ -31,7 +31,7 @@ describe("useNavGroups", () => {
     expect(result.current.groups.map((g) => g.label)).toEqual(["Meu Portal"]);
   });
 
-  it("admin com estudantes:view vê Estudantes (/estudantes) no grupo Carômetro", () => {
+  it("admin com estudantes:view vê Lista de estudantes (/estudantes) no grupo Carômetro", () => {
     auth.user = { roles: [], permissions: ["usuarios:manage", "carometro:view", "estudantes:view"] };
     const { result } = renderHook(() => useNavGroups());
     const g = result.current.groups.find((g) => g.label === "Carômetro")!;
@@ -39,7 +39,7 @@ describe("useNavGroups", () => {
       "/carometro", "/estudantes", "/carometro/equipe-gestora", "/carometro/administracao",
       "/carometro/equipe-pedagogica", "/carometro/corpo-docente", "/carometro/apoio-operacional",
     ]);
-    expect(g.items.find((i) => i.href === "/estudantes")!.name).toBe("Estudantes");
+    expect(g.items.find((i) => i.href === "/estudantes")!.name).toBe("Lista de estudantes");
   });
 
   it("sem permissão de estudantes, o grupo Carômetro não tem /estudantes", () => {
