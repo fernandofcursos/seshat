@@ -13,3 +13,12 @@ describe("Marca", () => {
     expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 });
+
+describe("Marca sem href", () => {
+  it("renderiza um elemento sem link, mantendo o nome visível", () => {
+    const { container } = render(<Marca />);
+    expect(container.querySelector("a")).toBeNull();
+    expect(screen.queryByLabelText("Seshat — início")).toBeNull();
+    expect(screen.getByText("Seshat")).toBeInTheDocument();
+  });
+});

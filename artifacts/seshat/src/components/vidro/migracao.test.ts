@@ -12,8 +12,10 @@ describe("manifesto de migração", () => {
   });
 
   it("usaAreaVidro inclui rotas públicas de vidro", () => {
-    expect(ROTAS_PUBLICAS_VIDRO).toEqual([]);
-    expect(usaAreaVidro("/login")).toBe(false);
+    expect(ROTAS_PUBLICAS_VIDRO).toEqual(["/login", "/verificar"]);
+    expect(usaAreaVidro("/login")).toBe(true);
+    expect(usaAreaVidro("/verificar/abc")).toBe(true);
+    expect(usaAreaVidro("/loginx")).toBe(false);
     expect(usaAreaVidro("/portal-professor")).toBe(true);
     expect(usaAreaVidro("/carometro")).toBe(false);
   });

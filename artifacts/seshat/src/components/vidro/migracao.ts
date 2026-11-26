@@ -9,7 +9,7 @@ export const MIGRACAO: readonly Migracao[] = [
 ];
 
 /** Rotas públicas (fora do Layout) que também usam a área de vidro. */
-export const ROTAS_PUBLICAS_VIDRO: readonly string[] = [];
+export const ROTAS_PUBLICAS_VIDRO: readonly string[] = ["/login", "/verificar"];
 
 function casa(location: string, rota: string): boolean {
   return location === rota || location.startsWith(rota + "/");
@@ -32,4 +32,7 @@ export const COMPONENTES_COMPARTILHADOS: readonly string[] = [
   "src/components/status-rede.tsx",
   "src/components/lgpd-consent-modal.tsx",
   "src/components/acessibilidade.tsx",
+  "src/pages/login/index.tsx",
+  "src/pages/verificar/index.tsx",
+  "src/components/change-password-dialog.tsx",
 ];

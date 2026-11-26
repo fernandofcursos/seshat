@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams } from "wouter";
 import { CheckCircle, XCircle, Loader2, ShieldCheck } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { AuroraBackground } from "@/components/vidro/aurora-background";
+import { GlassCard } from "@/components/vidro/glass";
+import { Marca } from "@/components/vidro/marca";
 
 type VerificacaoStatus = {
   status: "ativa" | "cancelada" | "revogada" | "expirada";
@@ -110,8 +113,12 @@ export default function VerificarPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <AuroraBackground />
+      <GlassCard className="w-full max-w-md py-2">
+        <div className="flex justify-center pt-4">
+          <Marca sempreComNome />
+        </div>
         <CardHeader className="text-center">
           <div className="flex justify-center mb-2">
             <ShieldCheck className="w-10 h-10 text-primary" />
@@ -122,15 +129,15 @@ export default function VerificarPage() {
         <CardContent>
           {estado.fase === "verificando" && (
             <div className="flex flex-col items-center gap-3 py-6">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              <Loader2 className="w-8 h-8 animate-spin text-primary" aria-hidden="true" data-testid="icone-estado" />
               <p className="text-sm text-muted-foreground">Verificando assinatura digital…</p>
             </div>
           )}
 
           {estado.fase === "valido" && (
             <div className="flex flex-col items-center gap-4 py-4">
-              <CheckCircle className="w-14 h-14 text-green-600" />
-              <Badge variant="outline" className="border-green-600 text-green-700 text-base px-4 py-1">
+              <CheckCircle className="w-14 h-14 text-green-700 dark:text-green-400" aria-hidden="true" data-testid="icone-estado" />
+              <Badge variant="outline" className="border-green-700 text-green-800 dark:border-green-400 dark:text-green-300 text-base px-4 py-1">
                 Documento Autêntico
               </Badge>
               <div className="w-full space-y-2 text-sm mt-2">
@@ -144,7 +151,7 @@ export default function VerificarPage() {
                 </div>
                 <div className="flex justify-between pb-1">
                   <span className="text-muted-foreground">Situação</span>
-                  <span className="font-medium text-green-700">Ativo</span>
+                  <span className="font-medium text-green-800 dark:text-green-300">Ativo</span>
                 </div>
               </div>
               <p className="text-xs text-muted-foreground text-center mt-2">
@@ -155,11 +162,11 @@ export default function VerificarPage() {
 
           {estado.fase === "invalido" && (
             <div className="flex flex-col items-center gap-4 py-4">
-              <XCircle className="w-14 h-14 text-red-600" />
-              <Badge variant="destructive" className="text-base px-4 py-1">
+              <XCircle className="w-14 h-14 text-red-700 dark:text-red-400" aria-hidden="true" data-testid="icone-estado" />
+              <Badge variant="destructive" className="bg-red-700 text-white text-base px-4 py-1">
                 Documento Inválido
               </Badge>
-              <p className="text-sm text-center text-red-700 mt-1">{estado.motivo}</p>
+              <p className="text-sm text-center text-red-800 dark:text-red-300 mt-1">{estado.motivo}</p>
               <p className="text-xs text-muted-foreground text-center">
                 Este documento não pode ser aceito como válido. Em caso de dúvida, consulte diretamente a secretaria da instituição.
               </p>
@@ -168,8 +175,8 @@ export default function VerificarPage() {
 
           {estado.fase === "erro" && (
             <div className="flex flex-col items-center gap-4 py-4">
-              <XCircle className="w-14 h-14 text-yellow-600" />
-              <p className="text-sm text-center text-yellow-700">{estado.mensagem}</p>
+              <XCircle className="w-14 h-14 text-yellow-700 dark:text-yellow-400" aria-hidden="true" data-testid="icone-estado" />
+              <p className="text-sm text-center text-yellow-800 dark:text-yellow-300">{estado.mensagem}</p>
               <button
                 className="text-sm text-primary underline"
                 onClick={() => {
@@ -182,7 +189,7 @@ export default function VerificarPage() {
             </div>
           )}
         </CardContent>
-      </Card>
+      </GlassCard>
     </div>
   );
 }

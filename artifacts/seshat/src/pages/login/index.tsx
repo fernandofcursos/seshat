@@ -4,11 +4,14 @@ import { useAuth } from "@/contexts/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Grid, Eye, EyeOff, AtSign, Mail, KeyRound, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { AcessibilidadeWidget } from "@/components/acessibilidade-widget";
 import { EscolaSelectModal } from "@/components/EscolaSelectModal";
+import { AuroraBackground } from "@/components/vidro/aurora-background";
+import { GlassCard } from "@/components/vidro/glass";
+import { Marca } from "@/components/vidro/marca";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -144,7 +147,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted/40 p-4">
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <AuroraBackground />
       <AcessibilidadeWidget />
       {showEscolaModal && (
         <EscolaSelectModal
@@ -153,7 +157,11 @@ export default function LoginPage() {
           onError={(msg) => toast({ title: msg, variant: "destructive" })}
         />
       )}
-      <Card className="w-full max-w-md shadow-xl border-border/50">
+      <GlassCard className="w-full max-w-md py-2">
+        <h1 className="sr-only">Seshat — Carômetro</h1>
+        <div className="flex justify-center pt-4">
+          <Marca href="/" sempreComNome />
+        </div>
 
         {/* ── Tela de Login ── */}
         {tela === "login" && (
@@ -367,7 +375,7 @@ export default function LoginPage() {
           </>
         )}
 
-      </Card>
+      </GlassCard>
     </div>
   );
 }
