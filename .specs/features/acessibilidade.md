@@ -49,13 +49,13 @@ O sistema opera em três camadas independentes:
 | Feature ID | Classe HTML | Mecanismo | Comportamento |
 |---|---|---|---|
 | `alto-contraste` | `a11y-high-contrast` | Sobrescrita de variáveis CSS `:root` (preto + amarelo) | **Não usa `filter`** — não quebra `position:fixed` |
-| `contraste-invertido` | `a11y-invert` | `filter: invert(1) hue-rotate(180deg)` no `body` | Imagens re-invertidas; dialogs Radix (portals) não são filtrados |
-| `tons-cinza` | `a11y-grayscale` | `filter: grayscale(1)` no `body` | — |
+| `contraste-invertido` | `a11y-invert` | `filter: invert(1) hue-rotate(180deg)` no `html` | Imagens re-invertidas; dialogs Radix (portals) também filtrados |
+| `tons-cinza` | `a11y-grayscale` | `filter: grayscale(1)` no `html` | — |
 | `modo-escuro` | `dark` | Variáveis CSS do tema escuro (já existente) | — |
 | `modo-claro` | `a11y-light` | `color-scheme: light` | — |
-| `saturacao-baixa` | `a11y-low-saturation` | `filter: saturate(0.5)` no `body` | — |
-| `saturacao-alta` | `a11y-high-saturation` | `filter: saturate(1.8)` no `body` | — |
-| `filtro-daltonismo` | `a11y-colorblind` | `filter: feColorMatrix` (deuteranopia) no `body` | Corrige deuteranopia (deficiência no verde) |
+| `saturacao-baixa` | `a11y-low-saturation` | `filter: saturate(0.5)` no `html` | — |
+| `saturacao-alta` | `a11y-high-saturation` | `filter: saturate(1.8)` no `html` | — |
+| `filtro-daltonismo` | `a11y-colorblind` | `filter: feColorMatrix` (deuteranopia) no `html` | Corrige deuteranopia (deficiência no verde) |
 
 ### Seção: Ajuste de Conteúdo
 
@@ -111,10 +111,10 @@ O tema de vidro (`src/styles/vidro.css`, `src/lib/tema-vidro.ts`) é resolvido p
 - **Sem suporte a `backdrop-filter`**: `@supports not` aplica fundo sólido.
 
 ### `alto-contraste` usa variáveis CSS, não `filter`
-`filter: contrast()` no `<html>` cria um stacking context que prende `position: fixed` (sidebar, modais, dropdowns) dentro dele, quebrando o layout. A sobrescrita de variáveis CSS não tem esse efeito colateral.
+`filter: contrast()` não dá as cores exatas do alto contraste (preto + amarelo) e altera o vidro; a sobrescrita de variáveis CSS dá as cores exatas. Atenção: `filter` só pode ficar no `<html>` — em qualquer outro elemento (ex.: `body`) ele prende os `position: fixed` (dock, aurora, barra) e eles passam a rolar com a página.
 
-### Filtros de cor aplicados no `body`, não no `html`
-`filter` no `html` afeta elementos `position: fixed` — mesmo problema do alto contraste. No `body`, o conteúdo principal é filtrado corretamente; portals Radix (dialogs, tooltips) ficam fora do filtro por serem montados diretamente no `body` como filhos do body, porém a semântica é aceitável.
+### Filtros de cor aplicados no `html`, não no `body`
+`filter` no `body` (ou em qualquer elemento que não seja o raiz) faz dele o bloco de contenção dos elementos `position: fixed`: dock, aurora e barra superior passavam a rolar com a página. No elemento raiz (`html`) o `filter` não cria bloco de contenção para os fixos, e os portals Radix (dialogs, menus, tooltips) também recebem o filtro. Conferido com Playwright: com `a11y-grayscale`/`a11y-invert`/`a11y-colorblind` e a página rolada, o dock continua colado ao rodapé da viewport.
 
 ### `leitor-tela` não oculta `aria-hidden`
 A implementação anterior `[aria-hidden="true"] { display: none }` escondia ícones decorativos (legítimos como `aria-hidden`) quebrando o layout. Leitores de tela (NVDA, JAWS) já ignoram `aria-hidden` nativamente — ocultar visualmente não os beneficia e danifica a UI para todos. A implementação correta é skip link + reforço de foco.

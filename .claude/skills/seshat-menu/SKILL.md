@@ -1,8 +1,20 @@
 # Skill: Menu lateral — Grupos e Permissões
 
-## Arquivo
+## Arquivos
 
-`artifacts/seshat/src/components/layout.tsx`
+- `artifacts/seshat/src/components/navegacao/use-nav-groups.tsx` — hook `useNavGroups()`: grupos, permissões, `portalHomeUrl`, `isPortalOnlyUser`, `isActive` (fonte única do menu)
+- `artifacts/seshat/src/components/vidro/dock-config.ts` — atalhos do dock por perfil (`ORDEM_ATALHOS`, `CORES_DOCK`, `montarAtalhos`)
+- `artifacts/seshat/src/components/layout.tsx` — moldura: barra superior (busca Ctrl K, menu do usuário), dock e "Todos os módulos"
+
+## Como o menu aparece (visual Vidro + Dock)
+
+Não há mais sidebar nem menu inferior. Os grupos de `useNavGroups()` são exibidos em três lugares:
+
+- **Dock** (rodapé fixo): Início + até 5 atalhos na ordem de `ORDEM_ATALHOS[<perfil ativo>]` (cai em `padrao`), só com rotas que o usuário acessa; o perfil ativo é o `nome` de `user.allRoles` com `id === user.activeRoleId` (senão `roles[0]`)
+- **"Todos os módulos"** (último botão do dock): diálogo com todos os grupos e subgrupos, com filtro por nome
+- **Busca Ctrl K** (barra superior): mesma lista, filtrada sem acento; Enter abre a tela
+
+Itens repetidos (mesmo `href` em grupos diferentes, ou `/importar` várias vezes) usam `chaveItem(grupo, subgrupo, item)` como key/value — nunca o `href`.
 
 ## Regra geral
 
@@ -42,29 +54,22 @@ const canManageTiposOcorrencias = hasAny("tipos-ocorrencias:manage");
 
 ## Item fixo: Início
 
-Acima de todos os grupos, logo abaixo do `SidebarHeader`, existe um link fixo para `/` disponível para **todos os perfis** (sem guard de permissão):
+Primeiro botão do dock, disponível para **todos os perfis** (sem guard de permissão):
 
 ```tsx
-<Link href="/">
-  <div className={cn("flex items-center gap-2.5 px-3 py-2 rounded-md mb-2 text-sm font-medium ...",
-    location === "/" ? "bg-primary/10 text-primary" : "text-foreground/80 hover:bg-muted/60",
-  )}>
-    <Home className="w-4 h-4" />
-    <span>Início</span>
-  </div>
-</Link>
+montarAtalhos({ groups, inicioHref: isPortalOnlyUser ? portalHomeUrl : "/", perfil: perfilAtivo })
 ```
 
 - Ícone: `Home` (lucide-react)
-- Destino: `/` (Dashboard)
-- Ativo: quando `location === "/"`
+- Destino: `portalHomeUrl` para quem só tem papel de portal (`/portal`, `/portal-professor`, ...); `/` (Dashboard) para admin/super-admin, mesmo que também tenham papel de portal
+- Ativo: `isActive(href)` (`/` só quando `location === "/"`)
 - Visível: sempre, independente de perfil ou permissão
 
 ## Estrutura de grupos do menu
 
 ### Carômetro
 - Permissão: `canViewCarometro` = `carometro:view` AND NOT (estudante | pai_responsavel)
-- Itens: Carômetro geral + subgrupos por cargo
+- Itens: Carômetro geral + subgrupos por cargo; "Estudantes" (`/estudantes`, `GraduationCap`) só com `canViewEstudantes`
 
 ### Administração
 - Permissão: `canManageUsuarios` OR `canManageRoles`

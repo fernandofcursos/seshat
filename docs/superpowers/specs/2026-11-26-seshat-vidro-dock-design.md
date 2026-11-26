@@ -71,7 +71,7 @@ Novos tokens, com prefixo próprio para não colidir com os do shadcn durante a 
 | Raio | cards 22px, chips/pílulas 999px, ícones do dock 14px | igual |
 | Tipografia | Plus Jakarta Sans (mantida); números e horários em JetBrains Mono | igual |
 
-Cores do dock: *decisão de design* — o dock tem paleta própria, definida na configuração de atalhos (§5.3), e **não** altera `NavGroup.color` (as cores dos grupos no restante do app continuam como estão). Paleta: Início `#2c3e5a`, Carômetro `#3b82f6`, Ocorrências `#ef4444`, Horários `#10b981`, Avisos `#f59e0b`, Requerimentos `#a855f7`, Todos os módulos `#64748b`; atalhos de outros módulos usam a `color` do grupo de origem.
+Cores do dock: *decisão de design* — o dock tem paleta própria, definida na configuração de atalhos (§5.3), e **não** altera `NavGroup.color` (as cores dos grupos no restante do app continuam como estão). Paleta: Início `#2c3e5a`, Carômetro `#3b82f6`, Ocorrências `#ef4444`, Horários `#059669`, Avisos `#d97706`, Requerimentos `#a855f7`, Todos os módulos `#64748b`; atalhos de outros módulos usam a `color` do grupo de origem.
 
 Tema padrão (**decidido pelo responsável**): **seguir a preferência do aparelho** (`prefers-color-scheme`) — escuro (G) para quem usa escuro, vidro claro para os demais. Se a pessoa escolheu "modo-escuro" ou "modo-claro" no menu de acessibilidade (`lib/acessibilidade.ts`, classes `dark` / `a11y-light`), essa escolha vale por cima da preferência do aparelho. A troca de preferência do aparelho com o app aberto deve ser refletida sem recarregar.
 

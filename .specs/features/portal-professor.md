@@ -122,7 +122,12 @@ Soft-delete. Retorna 403 se não for o autor.
 
 4 tabs na página `/portal-professor`:
 
-1. **Dashboard** — quadro de horários por curso/turno (grade Seg-Sex), avisos recentes e cardápio da semana
+1. **Dashboard** — painel no visual Vidro (`pages/portal-professor/painel-vidro.tsx`), em blocos de vidro:
+   - **Saudação** (bom dia/boa tarde/boa noite + nome, data por extenso) + `StatTile`s (aulas hoje, aguardando ciência)
+   - **Minha agenda** com pílulas Seg–Sex (dia atual pré-selecionado; Seg no fim de semana) e as aulas do dia escolhido
+   - **Ocorrências da semana** — gráfico por dia + lista **somente leitura** das que aguardam ciência (registrar/editar continua na aba Ocorrências)
+   - **Carômetro da turma** — rostos dos estudantes (link para `/estudantes/:id`), com seletor de turma quando o professor tem mais de uma (só com `carometro:view` ou `estudantes:view`)
+   - **Avisos** recentes (`AvisosWidget`) e **cardápio** da semana (`CardapioWidget`)
 2. **Ocorrências** — lista de ocorrências registradas + formulário criar/editar/excluir
 3. **Avisos** — lista de avisos/informes + formulário criar/editar (tipo, público-alvo, publicado)
 4. **Perfil** — dados do professor + disciplinas agrupadas por curso
