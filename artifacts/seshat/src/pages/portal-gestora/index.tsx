@@ -125,9 +125,9 @@ function DashboardTab() {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <StatCard icon={GraduationCap} label="Estudantes" value={stats.totalEstudantes} color="#6366f1" />
-        <StatCard icon={Building} label="Turmas" value={stats.totalTurmas} color="#0ea5e9" />
+        <StatCard icon={Building} label="Turmas" value={stats.totalTurmas} color="#0284c7" />
         <StatCard icon={BookOpen} label="Professores" value={stats.totalProfessores} color="#16a34a" />
-        <StatCard icon={AlertTriangle} label="Ocorrências hoje" value={stats.ocorrenciasHoje} color="#f59e0b" />
+        <StatCard icon={AlertTriangle} label="Ocorrências hoje" value={stats.ocorrenciasHoje} color="#d97706" />
         <StatCard icon={CalendarDays} label="Ocorrências na semana" value={stats.ocorrenciasSemana} color="#ef4444" />
       </div>
 
@@ -135,7 +135,7 @@ function DashboardTab() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-500" />
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 [.a11y-high-contrast_&]:text-amber-300" />
             Ocorrências Recentes
           </CardTitle>
         </CardHeader>
@@ -156,7 +156,7 @@ function DashboardTab() {
                     {o.cienteEm ? (
                       <Badge variant="secondary" className="text-xs">Ciente</Badge>
                     ) : (
-                      <Badge variant="outline" className="text-xs text-amber-600 border-amber-300">Pendente</Badge>
+                      <Badge variant="outline" className="text-xs text-amber-700 border-amber-300 dark:text-amber-300 dark:border-amber-700 [.a11y-high-contrast_&]:text-amber-300">Pendente</Badge>
                     )}
                   </div>
                 </div>
@@ -170,7 +170,7 @@ function DashboardTab() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base flex items-center gap-2">
-            <Bell className="w-4 h-4 text-purple-500" />
+            <Bell className="w-4 h-4 text-purple-600 dark:text-purple-400 [.a11y-high-contrast_&]:text-purple-300" />
             Avisos Recentes
           </CardTitle>
         </CardHeader>
@@ -247,7 +247,7 @@ function OcorrenciasTab() {
                     {o.cienteEm ? (
                       <Badge variant="secondary" className="text-xs">Ciente</Badge>
                     ) : (
-                      <Badge variant="outline" className="text-xs text-amber-600 border-amber-300">Pendente</Badge>
+                      <Badge variant="outline" className="text-xs text-amber-700 border-amber-300 dark:text-amber-300 dark:border-amber-700 [.a11y-high-contrast_&]:text-amber-300">Pendente</Badge>
                     )}
                   </div>
                 </div>
@@ -451,7 +451,7 @@ function PerfilTab() {
           {data.fotoUrl ? (
             <img src={data.fotoUrl} alt={data.nome ?? ""} className="w-full h-full object-cover" />
           ) : (
-            <User className="w-10 h-10 text-purple-400" />
+            <User className="w-10 h-10 text-purple-600" />
           )}
         </div>
         <div className="text-center">
@@ -469,12 +469,12 @@ export default function PortalGestoraPage() {
   return (
     <div className="min-h-screen">
       {/* Header */}
-      <div className="bg-gradient-to-r from-purple-600 to-violet-700 text-white px-6 py-8">
+      <div className="bg-gradient-to-r from-purple-700 to-violet-800 text-white px-6 py-8">
         <div className="max-w-5xl mx-auto flex items-center gap-3">
-          <Crown className="w-8 h-8 opacity-90" />
+          <Crown className="w-8 h-8" />
           <div>
             <h1 className="text-2xl font-bold">Portal da Equipe Gestora</h1>
-            <p className="text-purple-200 text-sm">Visão completa da escola</p>
+            <p className="text-purple-100 text-sm">Visão completa da escola</p>
           </div>
         </div>
       </div>
@@ -482,7 +482,7 @@ export default function PortalGestoraPage() {
       {/* Content */}
       <div className="max-w-5xl mx-auto px-4 py-6">
         <Tabs defaultValue="dashboard">
-          <TabsList className="mb-6">
+          <TabsList className="mb-6 max-w-full overflow-x-auto justify-start">
             <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
             <TabsTrigger value="ocorrencias">Ocorrências</TabsTrigger>
             <TabsTrigger value="avisos">Avisos</TabsTrigger>

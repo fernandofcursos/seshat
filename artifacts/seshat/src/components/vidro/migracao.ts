@@ -13,6 +13,13 @@ export const MIGRACAO: readonly Migracao[] = [
   },
   { rota: "/", arquivos: ["src/pages/dashboard.tsx", "src/pages/dashboard-vidro.tsx"] },
   { rota: "/calendario", arquivos: ["src/pages/calendario/index.tsx"] },
+  { rota: "/portal-secretaria", arquivos: ["src/pages/portal-secretaria/index.tsx"] },
+  { rota: "/horarios", arquivos: ["src/pages/horarios/index.tsx"] },
+  { rota: "/portal-gestora", arquivos: ["src/pages/portal-gestora/index.tsx"] },
+  { rota: "/mailer-diagnostico", arquivos: ["src/pages/mailer-diagnostico/index.tsx"] },
+  { rota: "/sala-recursos/gestao", arquivos: ["src/pages/sala-recursos/gestao.tsx"] },
+  { rota: "/sala-recursos/professores", arquivos: ["src/pages/sala-recursos/professores.tsx"] },
+  { rota: "/sala-recursos/analise", arquivos: ["src/pages/sala-recursos/analise.tsx"] },
 ];
 
 /** Rotas públicas (fora do Layout) que também usam a área de vidro. */
@@ -42,4 +49,5 @@ export const COMPONENTES_COMPARTILHADOS: readonly string[] = [
   "src/pages/login/index.tsx",
   "src/pages/verificar/index.tsx",
   "src/components/change-password-dialog.tsx",
+  "src/pages/not-found.tsx",
 ];

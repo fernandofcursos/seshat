@@ -62,8 +62,8 @@ const DIAS = ["", "Segunda", "Terça", "Quarta", "Quinta", "Sexta"] as const;
 const DIAS_ABREV = ["", "Seg", "Ter", "Qua", "Qui", "Sex"] as const;
 
 const HEADER_DIA: Record<number, string> = {
-  1: "bg-blue-600", 2: "bg-violet-600", 3: "bg-emerald-600",
-  4: "bg-amber-600", 5: "bg-rose-600",
+  1: "bg-blue-600", 2: "bg-violet-600", 3: "bg-emerald-700",
+  4: "bg-amber-700", 5: "bg-rose-600",
 };
 const TEXT_DIA: Record<number, string> = {
   1: "text-blue-700 bg-blue-50 border-blue-200",
@@ -224,7 +224,7 @@ function SlotModal({
                     "px-3 py-1.5 rounded-md text-xs font-semibold border transition-all",
                     diaSemana === String(d)
                       ? "bg-sky-600 text-white border-sky-600"
-                      : "bg-white text-gray-600 border-gray-200 hover:border-sky-300",
+                      : "bg-card text-muted-foreground border-border hover:border-sky-300",
                   )}
                 >
                   {DIAS_ABREV[d]}
@@ -239,7 +239,7 @@ function SlotModal({
               <Label>Horário</Label>
               {slotsTemplate.length > 0 && (
                 <button
-                  className="text-xs text-sky-600 hover:underline"
+                  className="text-xs text-sky-700 dark:text-sky-400 hover:underline"
                   onClick={() => setModoManual((v) => !v)}
                 >
                   {modoManual ? "← Usar horários do turno" : "Personalizar"}
@@ -257,7 +257,7 @@ function SlotModal({
                       "rounded-md border px-3 py-2 text-xs font-medium text-left transition-all",
                       slotAtual?.inicio === s.inicio
                         ? "bg-sky-600 text-white border-sky-600"
-                        : "bg-white text-gray-700 border-gray-200 hover:border-sky-300 hover:bg-sky-50",
+                        : "bg-card text-foreground border-border hover:border-sky-300 hover:bg-sky-500/10",
                     )}
                   >
                     <Clock className="w-3 h-3 inline mr-1.5 opacity-60" />
@@ -410,7 +410,7 @@ function ImportacaoModal({
               />
               <span>Limpar todos os slots existentes antes de importar</span>
               {limparAntes && (
-                <span className="text-xs text-amber-600 font-medium">(horários atuais serão removidos)</span>
+                <span className="text-xs text-amber-700 dark:text-amber-400 font-medium">(horários atuais serão removidos)</span>
               )}
             </label>
 
@@ -434,10 +434,10 @@ function ImportacaoModal({
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               {[
-                { label: "Total processados", value: resultado.total, icon: CalendarDays, color: "text-sky-600" },
-                { label: "Criados", value: resultado.criados, icon: CheckCircle2, color: "text-emerald-600" },
-                { label: "Atualizados", value: resultado.atualizados, icon: CheckCircle2, color: "text-blue-600" },
-                { label: "Sem disciplina", value: resultado.semDisciplina, icon: AlertTriangle, color: "text-amber-600" },
+                { label: "Total processados", value: resultado.total, icon: CalendarDays, color: "text-sky-600 dark:text-sky-400" },
+                { label: "Criados", value: resultado.criados, icon: CheckCircle2, color: "text-emerald-600 dark:text-emerald-400" },
+                { label: "Atualizados", value: resultado.atualizados, icon: CheckCircle2, color: "text-blue-600 dark:text-blue-400" },
+                { label: "Sem disciplina", value: resultado.semDisciplina, icon: AlertTriangle, color: "text-amber-600 dark:text-amber-400" },
               ].map(({ label, value, icon: Icon, color }) => (
                 <div key={label} className="flex items-center gap-3 rounded-lg border p-3">
                   <Icon className={cn("w-5 h-5", color)} />
@@ -450,16 +450,16 @@ function ImportacaoModal({
             </div>
 
             {resultado.naoCorrespondidos.length > 0 && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-                <p className="text-xs font-semibold text-amber-800 mb-1.5">
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
+                <p className="text-xs font-semibold text-amber-800 dark:text-amber-200 mb-1.5">
                   Disciplinas não encontradas no sistema ({resultado.naoCorrespondidos.length}):
                 </p>
                 <div className="flex flex-wrap gap-1">
                   {resultado.naoCorrespondidos.map((d) => (
-                    <Badge key={d} variant="outline" className="text-xs border-amber-300 text-amber-700">{d}</Badge>
+                    <Badge key={d} variant="outline" className="text-xs border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-300">{d}</Badge>
                   ))}
                 </div>
-                <p className="text-xs text-amber-700 mt-2">
+                <p className="text-xs text-amber-700 dark:text-amber-300 mt-2">
                   Os slots foram criados sem disciplina. Clique em cada um para atribuir a disciplina correta.
                 </p>
               </div>
@@ -497,9 +497,9 @@ function CelulaSlot({
     return (
       <button
         onClick={onCreate}
-        className="group h-full min-h-[52px] w-full flex items-center justify-center rounded border border-dashed border-gray-200 hover:border-sky-400 hover:bg-sky-50 transition-colors"
+        className="group h-full min-h-[52px] w-full flex items-center justify-center rounded border border-dashed border-border hover:border-sky-400 hover:bg-sky-500/10 transition-colors"
       >
-        <Plus className="w-3.5 h-3.5 text-gray-300 group-hover:text-sky-500" />
+        <Plus className="w-3.5 h-3.5 text-muted-foreground group-hover:text-sky-600 dark:group-hover:text-sky-400" />
       </button>
     );
   }
@@ -508,17 +508,17 @@ function CelulaSlot({
     <div
       className={cn(
         "group relative rounded border p-2 text-xs cursor-pointer transition-shadow hover:shadow-sm min-h-[52px]",
-        TEXT_DIA[dia] ?? "text-gray-700 bg-gray-50 border-gray-200",
+        TEXT_DIA[dia] ?? "text-muted-foreground bg-muted border-border",
       )}
       onClick={() => onEdit(slot)}
     >
       <div className="font-semibold leading-tight truncate pr-5" title={slot.disciplinaNome ?? undefined}>
-        {slot.disciplinaSigla ?? slot.disciplinaNome ?? <span className="italic opacity-60">Sem disciplina</span>}
+        {slot.disciplinaSigla ?? slot.disciplinaNome ?? <span className="italic">Sem disciplina</span>}
       </div>
-      {slot.sala && <div className="opacity-60 mt-0.5 truncate">{slot.sala}</div>}
+      {slot.sala && <div className="mt-0.5 truncate">{slot.sala}</div>}
 
       <button
-        className="absolute top-1 right-1 hidden group-hover:flex items-center justify-center w-4 h-4 rounded bg-red-100 text-red-500 hover:bg-red-200"
+        className="absolute top-1 right-1 hidden group-hover:flex items-center justify-center w-4 h-4 rounded bg-red-100 text-red-600 hover:bg-red-200"
         onClick={(e) => { e.stopPropagation(); onDelete(slot); }}
         title="Remover"
       >
@@ -623,9 +623,9 @@ export default function HorariosPage() {
       {/* Cabeçalho */}
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
-          <CalendarDays className="w-7 h-7 text-sky-600" />
+          <CalendarDays className="w-7 h-7 shrink-0 text-sky-600 dark:text-sky-400 [.a11y-high-contrast_&]:text-foreground" />
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Quadro de Horários</h1>
+            <h1 className="text-2xl font-bold">Quadro de Horários</h1>
             <p className="text-sm text-muted-foreground">Grade semanal de aulas por turma</p>
           </div>
         </div>
@@ -751,7 +751,7 @@ export default function HorariosPage() {
                 </thead>
                 <tbody>
                   {linhasHorario.map((linha, i) => (
-                    <tr key={linha.inicio} className={i % 2 === 0 ? "bg-gray-50/50" : ""}>
+                    <tr key={linha.inicio} className={i % 2 === 0 ? "bg-muted/30" : ""}>
                       <td className="py-1 pr-3 align-middle">
                         <div className="flex items-center gap-1 text-xs text-muted-foreground whitespace-nowrap">
                           <Clock className="w-3 h-3 opacity-50" />
