@@ -1,7 +1,7 @@
 # Design: Novo visual do Seshat — Vidro + Dock + Noite bento
 
 **Data:** 2026-11-26
-**Status:** Rascunho — aguardando aprovação
+**Status:** Aguardando aprovação do responsável
 **Abordagem:** Componentes novos de vidro, migração tela a tela (Abordagem 2)
 **Mockups:** `docs/superpowers/specs/2026-11-26-seshat-vidro-dock-mockups.html` (aba **G** é a escolhida). Cópia publicada: https://claude.ai/artifact/SE3aSkcUvzy1Bxtw2yKJPn
 
@@ -73,7 +73,7 @@ Novos tokens, com prefixo próprio para não colidir com os do shadcn durante a 
 
 Cores do dock: *decisão de design* — o dock tem paleta própria, definida na configuração de atalhos (§5.3), e **não** altera `NavGroup.color` (as cores dos grupos no restante do app continuam como estão). Paleta: Início `#2c3e5a`, Carômetro `#3b82f6`, Ocorrências `#ef4444`, Horários `#10b981`, Avisos `#f59e0b`, Requerimentos `#a855f7`, Todos os módulos `#64748b`; atalhos de outros módulos usam a `color` do grupo de origem.
 
-Tema padrão: **[PENDENTE — ver pergunta ao responsável]**. Hoje `.dark` só é ligado pelo menu de acessibilidade ("modo-escuro" em `lib/acessibilidade.ts`), há também "modo-claro" (`a11y-light`), e nada lê `prefers-color-scheme`.
+Tema padrão (**decidido pelo responsável**): **seguir a preferência do aparelho** (`prefers-color-scheme`) — escuro (G) para quem usa escuro, vidro claro para os demais. Se a pessoa escolheu "modo-escuro" ou "modo-claro" no menu de acessibilidade (`lib/acessibilidade.ts`, classes `dark` / `a11y-light`), essa escolha vale por cima da preferência do aparelho. A troca de preferência do aparelho com o app aberto deve ser refletida sem recarregar.
 
 ### 5.2 Componentes novos (`src/components/vidro/`)
 
@@ -107,7 +107,7 @@ Regras gerais dos componentes:
 
 ### 5.4 Painel inicial
 
-Tela(s) que recebem o layout G: **[PENDENTE — ver pergunta ao responsável]**. Contexto: o professor nunca vê `pages/dashboard.tsx` (é redirecionado para `pages/portal-professor/index.tsx`, que usa `/api/portal-professor/dashboard`); `dashboard.tsx` mostra variantes para super‑admin, admin, estudante e responsável.
+Tela que recebe o layout G na etapa 1 (**decidido pelo responsável**): **a aba "dashboard" do Portal do Professor** (`pages/portal-professor/index.tsx`, dados de `/api/portal-professor/dashboard` e `/api/portal-professor/me`). As outras abas do portal (ocorrências, avisos, perfil) e o painel geral `pages/dashboard.tsx` (variantes super‑admin, admin, estudante, responsável) ficam para a etapa 2, dentro da folha de leitura (§5.5).
 
 Layout da aba G, de cima para baixo:
 1. Barra de vidro: data por extenso + "Bom dia/Boa tarde/Boa noite, {nome}" · `StatTile`s (aulas hoje, ocorrências sem ciência) · busca.
@@ -124,7 +124,8 @@ Layout da aba G, de cima para baixo:
 **Etapa 1 — moldura + painel**
 - Tokens, `AuroraBackground`, `GlassCard`/`GlassPanel`/`StatTile`/`WeekChart`, `Dock`, `CommandSearch`, "Todos os módulos", `useNavGroups()`.
 - Nova moldura em `layout.tsx` (dock no lugar da sidebar e do bottom‑nav).
-- Painel inicial migrado.
+- Aba "dashboard" do Portal do Professor migrada para o layout G.
+- Detecção de `prefers-color-scheme` com prioridade para a escolha do menu de acessibilidade.
 - Telas não migradas continuam usando `ui/*` dentro da moldura nova. *Decisão de design:* o conteúdo delas fica numa "folha de leitura" **clara e sólida** (as variáveis atuais do tema claro) sobre a aurora, mesmo no tema escuro. Assim as 21 telas com cores fixas continuam legíveis e a etapa 1 pode ser entregue sem migrá‑las; a diferença entre moldura e conteúdo é aceita até a etapa 2.
 
 **Etapa 2 — migração tela a tela**
