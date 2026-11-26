@@ -113,7 +113,7 @@ export function Acessibilidade() {
                 onClick={resetar}
                 title="Restaurar padrão"
                 aria-label="Restaurar configurações de acessibilidade"
-                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-foreground/10"
+                className="vd-foco h-7 w-7 inline-flex items-center justify-center rounded hover:bg-foreground/10"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>

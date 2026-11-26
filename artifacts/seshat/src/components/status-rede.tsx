@@ -58,7 +58,7 @@ export function StatusRede() {
       className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2 rounded-full shadow-lg text-sm font-medium transition-all ${
         !online
           ? "bg-destructive text-destructive-foreground"
-          : "bg-amber-500 text-white"
+          : "bg-amber-500 text-amber-950"
       }`}
     >
       {!online ? (

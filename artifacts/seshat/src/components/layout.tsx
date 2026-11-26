@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/auth";
 import { Acessibilidade } from "@/components/acessibilidade";
@@ -24,6 +24,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const { hasPendingConsents } = useLGPD(user?.id ?? null);
   const [lgpdModalOpen, setLgpdModalOpen] = useState(false);
   const [modulosOpen, setModulosOpen] = useState(false);
+
+  // Sinaliza que há dock na tela (o banner de instalação, montado fora do Layout, sobe acima dele).
+  useLayoutEffect(() => {
+    const raiz = document.documentElement;
+    raiz.dataset.vdDock = "";
+    return () => {
+      delete raiz.dataset.vdDock;
+    };
+  }, []);
 
   // Início: portal para quem só tem papel de portal; Dashboard "/" para admin (mesma regra da antiga sidebar).
   const perfilAtivo =

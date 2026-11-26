@@ -215,3 +215,7 @@ html.a11y-pause-animations .vd-aurora::before {
 html.a11y-pause-animations .vd-spotlight::after {
   transition: none;
 }
+
+/* Banner de instalação: acima do dock quando há Layout (html[data-vd-dock]); sem dock, rente à base. */
+.vd-instalar-app { bottom: calc(8px + env(safe-area-inset-bottom)); }
+html[data-vd-dock] .vd-instalar-app { bottom: calc(var(--vd-dock-altura) + 8px + env(safe-area-inset-bottom)); }

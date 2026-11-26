@@ -182,12 +182,12 @@ export function CardapioWidget({
                           className={cn(
                             "group relative rounded-lg px-2 py-1 border transition-all",
                             editavel
-                              ? "bg-card border-border/60 hover:border-orange-300 cursor-pointer"
-                              : "bg-card/80 border-border/40"
+                              ? "bg-popover border-border/60 hover:border-orange-300 cursor-pointer"
+                              : "bg-popover border-border/40"
                           )}
                           onClick={editavel ? () => onEdit?.(a) : undefined}
                         >
-                          <p className="text-[11px] font-semibold text-orange-700 dark:text-orange-400 leading-tight truncate">
+                          <p className="text-[11px] font-semibold text-orange-700 dark:text-orange-400 [.a11y-high-contrast_&]:text-orange-400 leading-tight truncate">
                             {a.titulo}
                           </p>
                           <p className="text-[10px] text-muted-foreground leading-snug line-clamp-2">
@@ -252,10 +252,10 @@ export function CardapioWidget({
                       <p className="text-xs text-muted-foreground/50 italic">Sem cardápio.</p>
                     ) : itens.map((a) => (
                       <div key={a.id}
-                        className="flex gap-2 items-start rounded-lg bg-card border border-border/50 px-2 py-1.5 mb-1 last:mb-0"
+                        className="flex gap-2 items-start rounded-lg bg-popover border border-border/50 px-2 py-1.5 mb-1 last:mb-0"
                       >
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold text-orange-700 dark:text-orange-400 leading-tight">
+                          <p className="text-xs font-semibold text-orange-700 dark:text-orange-400 [.a11y-high-contrast_&]:text-orange-400 leading-tight">
                             {a.titulo}
                           </p>
                           <p className="text-[11px] text-muted-foreground leading-snug">{a.conteudo}</p>
