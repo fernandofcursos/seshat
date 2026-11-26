@@ -117,7 +117,16 @@ html[data-vd-tema="claro"] {
   opacity: 1;
 }
 
+/* Ponto da tela ativa no dock: segue a cor do texto sobre a superfície do dock. */
+.vd-dock-ponto {
+  background: var(--vd-texto);
+}
+
 /* Acessibilidade */
+html.a11y-high-contrast .vd-dock-ponto {
+  background: hsl(var(--card-foreground));
+}
+
 html.a11y-high-contrast .vd-spotlight::after {
   display: none;
 }

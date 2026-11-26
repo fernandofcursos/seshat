@@ -16,7 +16,7 @@ const professor = {
   codigoAcesso: "x",
   primeiroAcesso: false,
   roles: ["professor"],
-  allRoles: [{ id: "r1", nome: "professor" }],
+  allRoles: [{ id: "r1", nome: "professor" }, { id: "r2", nome: "coordenador" }],
   activeRoleId: "r1",
   permissions: ["carometro:view", "ocorrencias:view"],
   disciplinas: [],
@@ -30,7 +30,7 @@ beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
   Element.prototype.scrollIntoView ??= () => {};
 });
-beforeEach(() => logout.mockClear());
+beforeEach(() => { logout.mockClear(); switchRole.mockClear(); });
 
 function montar(path: string) {
   const { hook } = memoryLocation({ path });
@@ -72,5 +72,16 @@ describe("Layout", () => {
     expect(await screen.findByText("ana@escola.br")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("menuitem", { name: "Sair" }));
     expect(logout).toHaveBeenCalled();
+  });
+
+  it("menu do usuário alterna o perfil", async () => {
+    montar("/carometro");
+    await userEvent.click(screen.getByRole("button", { name: "Menu do usuário" }));
+    const ativo = await screen.findByRole("menuitem", { name: /professor/i });
+    expect(ativo.querySelector("svg")).not.toBeNull(); // check no perfil ativo
+    const outro = screen.getByRole("menuitem", { name: /coordenador/i });
+    expect(outro.querySelector("svg")).toBeNull();
+    await userEvent.click(outro);
+    expect(switchRole).toHaveBeenCalledWith("r2");
   });
 });

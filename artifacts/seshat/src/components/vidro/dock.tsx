@@ -136,7 +136,7 @@ export function Dock({ atalhos, isActive, onTodosModulos }: DockProps) {
             >
               <Icone className="h-1/2 w-1/2" aria-hidden="true" />
               {ativo && (
-                <span aria-hidden="true" className="absolute -bottom-1.5 h-1 w-1 rounded-full bg-[color:var(--vd-texto)]" />
+                <span aria-hidden="true" className="absolute -bottom-1.5 h-1 w-1 rounded-full vd-dock-ponto" />
               )}
             </Link>
           );
