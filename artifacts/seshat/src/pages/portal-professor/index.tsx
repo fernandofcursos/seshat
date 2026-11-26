@@ -19,12 +19,12 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  BookOpen, AlertTriangle, Bell, User, Plus, Pencil, Trash2,
-  Clock, MapPin, CalendarDays, ChevronRight,
+  AlertTriangle, Bell, User, Plus, Pencil, Trash2, CalendarDays,
 } from "lucide-react";
-import { AvisosWidget } from "@/components/avisos-widget";
-import { CardapioWidget } from "@/components/cardapio-widget";
 import { cn } from "@/lib/utils";
+import { FolhaLeitura } from "@/components/vidro/folha-leitura";
+import { PainelVidro, profOcorrenciasQuery } from "./painel-vidro";
+import type { Dashboard, Ocorrencia, ProfMe } from "./painel-helpers";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const api = (path: string, opts?: RequestInit) =>
@@ -43,160 +43,11 @@ function apiMsg(err: unknown, fallback: string) {
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-type ProfMe = {
-  id: string; nome: string | null; fotoUrl: string | null;
-  disciplinas: {
-    ofertaId: string; disciplinaId: string; disciplinaNome: string; disciplinaSigla: string;
-    cursoId: string; cursoNome: string; turnoId: string; turnoNome: string;
-    turmaId: string | null; turmaSigla: string | null;
-  }[];
-};
-
-type AulaSlot = {
-  horaInicio: string; horaFim: string;
-  disciplinaNome: string; disciplinaSigla: string; turmaSigla: string; sala: string | null;
-};
-
-type AgendaDia = { dia: number; diaNome: string; aulas: AulaSlot[] };
-
-type HorarioCurso = {
-  cursoId: string; cursoNome: string; turnoId: string; turnoNome: string;
-  agenda: AgendaDia[];
-};
-
-type CardapioItem = { refeicao: string; descricao: string };
-type CardapioDia = { dia: number; diaNome: string; data: string; itens: CardapioItem[] };
-
-type AvisoDash = {
-  id: string; titulo: string; conteudo: string; tipo: string;
-  publicoAlvo: string; turmaSigla: string | null; criadoEm: string;
-};
-
-type Dashboard = {
-  hoje: string; diaSemana: number;
-  horariosDisponiveis: boolean; horariosPorCurso: HorarioCurso[];
-  cardapioDisponivel: boolean; cardapio: CardapioDia[];
-  avisos: AvisoDash[];
-};
-
-type Ocorrencia = {
-  id: string; estudanteId: string; estudanteNome: string | null;
-  tipoDescricao: string; disciplinaNome: string | null;
-  dataOcorrencia: string; observacao: string | null;
-  cienteEm: string | null; criadoEm: string;
-};
-
 type Aviso = {
   id: string; titulo: string; conteudo: string; tipo: string;
   publicoAlvo: string; turmaId: string | null; turmaSigla: string | null;
   publicado: boolean; criadoEm: string;
 };
-
-// ── Quadro de Horários ─────────────────────────────────────────────────────────
-
-const DIAS = ["", "Seg", "Ter", "Qua", "Qui", "Sex"];
-const DIAS_FULL = ["", "Segunda", "Terça", "Quarta", "Quinta", "Sexta"];
-
-function QuadroHorariosCurso({ hc, hoje }: { hc: HorarioCurso; hoje: Date }) {
-  const diaSemanaHoje = hoje.getDay(); // 0=dom…6=sab
-
-  return (
-    <div className="mb-6">
-      <div className="flex items-center gap-2 mb-3">
-        <Badge variant="secondary" className="text-xs">{hc.turnoNome}</Badge>
-        <span className="font-semibold text-sm">{hc.cursoNome}</span>
-      </div>
-      {/* Mobile: lista vertical por dia */}
-      <div className="block sm:hidden space-y-3">
-        {hc.agenda.map((dia) => {
-          if (dia.aulas.length === 0) return null;
-          return (
-            <div key={dia.dia} className={cn(
-              "rounded-lg border p-3",
-              dia.dia === diaSemanaHoje ? "border-primary/50 bg-primary/5" : "bg-card"
-            )}>
-              <p className="text-xs font-semibold text-muted-foreground mb-2">{DIAS_FULL[dia.dia]}</p>
-              <div className="space-y-1.5">
-                {dia.aulas.map((aula, i) => (
-                  <div key={i} className="flex gap-2 text-xs">
-                    <span className="text-muted-foreground whitespace-nowrap">{aula.horaInicio}–{aula.horaFim}</span>
-                    <span className="font-mono font-bold text-primary">{aula.disciplinaSigla}</span>
-                    <span className="text-muted-foreground">{aula.turmaSigla}</span>
-                    {aula.sala && <span className="text-muted-foreground flex items-center gap-0.5"><MapPin className="h-3 w-3" />{aula.sala}</span>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-        {hc.agenda.every((d) => d.aulas.length === 0) && (
-          <p className="text-sm text-muted-foreground italic">Sem aulas cadastradas.</p>
-        )}
-      </div>
-      {/* Desktop: grade */}
-      <div className="hidden sm:grid grid-cols-5 gap-2">
-        {hc.agenda.map((dia) => (
-          <div key={dia.dia} className={cn(
-            "rounded-lg border p-2 min-h-[80px]",
-            dia.dia === diaSemanaHoje ? "border-primary/50 bg-primary/5" : "bg-muted/20"
-          )}>
-            <p className={cn(
-              "text-xs font-bold mb-1.5",
-              dia.dia === diaSemanaHoje ? "text-primary" : "text-muted-foreground"
-            )}>{DIAS[dia.dia]}</p>
-            {dia.aulas.length === 0 ? (
-              <p className="text-xs text-muted-foreground/50">—</p>
-            ) : dia.aulas.map((aula, i) => (
-              <div key={i} className="mb-1 last:mb-0">
-                <p className="font-mono text-xs font-bold text-primary leading-tight">{aula.disciplinaSigla}</p>
-                <p className="text-[10px] text-muted-foreground leading-tight">{aula.horaInicio}–{aula.horaFim}</p>
-                {aula.sala && <p className="text-[10px] text-muted-foreground leading-tight">{aula.sala}</p>}
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ── Dashboard Tab ──────────────────────────────────────────────────────────────
-
-function DashboardTab({ dash }: { dash: Dashboard }) {
-  const hoje = new Date(dash.hoje + "T12:00:00");
-
-  return (
-    <div className="space-y-6">
-      {/* Horários */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <CalendarDays className="h-4 w-4 text-primary" /> Quadro de Horários
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!dash.horariosDisponiveis ? (
-            <p className="text-sm text-muted-foreground italic">Horários ainda não disponíveis.</p>
-          ) : dash.horariosPorCurso.length === 0 ? (
-            <p className="text-sm text-muted-foreground italic">Nenhum horário cadastrado para suas disciplinas.</p>
-          ) : dash.horariosPorCurso.map((hc) => (
-            <QuadroHorariosCurso key={`${hc.cursoId}:${hc.turnoId}`} hc={hc} hoje={hoje} />
-          ))}
-        </CardContent>
-      </Card>
-
-      {/* Comunicados & Cardápio */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Comunicados & Cardápio</span>
-          <div className="flex-1 h-px bg-border" />
-        </div>
-        <AvisosWidget perfil="professores" limite={5} />
-        <CardapioWidget />
-      </div>
-    </div>
-  );
-}
 
 // ── Ocorrências Tab ────────────────────────────────────────────────────────────
 
@@ -216,14 +67,7 @@ function OcorrenciasTab() {
     dataOcorrencia: new Date().toISOString().slice(0, 10), observacao: "",
   });
 
-  const { data: ocorrencias = [], isLoading } = useQuery<Ocorrencia[]>({
-    queryKey: ["prof-ocorrencias"],
-    queryFn: async () => {
-      const r = await api("/api/portal-professor/ocorrencias");
-      if (!r.ok) throw new Error(await r.text());
-      return r.json();
-    },
-  });
+  const { data: ocorrencias = [], isLoading } = useQuery(profOcorrenciasQuery);
 
   const saveMut = useMutation({
     mutationFn: async () => {
@@ -667,69 +511,52 @@ export default function PortalProfessorPage() {
     },
   });
 
+  const abas = [
+    { valor: "dashboard", rotulo: "Painel", Icone: CalendarDays },
+    { valor: "ocorrencias", rotulo: "Ocorrências", Icone: AlertTriangle },
+    { valor: "avisos", rotulo: "Avisos", Icone: Bell },
+    { valor: "perfil", rotulo: "Perfil", Icone: User },
+  ];
+
   return (
-    <div className="max-w-4xl mx-auto px-4 py-4 space-y-4">
-      {/* Header */}
-      <div className="rounded-2xl bg-gradient-to-r from-green-600 to-emerald-700 p-5 text-white">
-        <div className="flex items-center gap-3">
-          <div className="h-12 w-12 rounded-full bg-white/20 flex items-center justify-center text-xl font-bold">
-            {me?.nome?.charAt(0).toUpperCase() ?? "P"}
-          </div>
-          <div>
-            <p className="font-bold text-lg leading-tight">{me?.nome ?? "Professor"}</p>
-            <p className="text-green-100 text-sm">Portal do Professor</p>
-          </div>
-        </div>
-        {me && me.disciplinas.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-3">
-            {[...new Map(me.disciplinas.map((d) => [d.cursoId, d.cursoNome])).entries()].map(([id, nome]) => (
-              <span key={id} className="text-xs bg-white/20 rounded-full px-2.5 py-0.5">{nome}</span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Tabs */}
-      <Tabs defaultValue="dashboard">
-        <TabsList className="w-full grid grid-cols-4">
-          <TabsTrigger value="dashboard" className="gap-1.5 text-xs sm:text-sm">
-            <CalendarDays className="h-4 w-4" />
-            <span className="hidden sm:inline">Dashboard</span>
+    <Tabs defaultValue="dashboard" className="space-y-3.5">
+      <TabsList
+        aria-label="Portal do Professor"
+        className="vd-glass h-auto w-full justify-start gap-1.5 overflow-x-auto p-1.5"
+      >
+        {abas.map(({ valor, rotulo, Icone }) => (
+          <TabsTrigger
+            key={valor}
+            value={valor}
+            className="vd-pilula gap-1.5 px-3 py-1.5 text-xs font-semibold shadow-none sm:text-sm"
+          >
+            <Icone className="hidden h-4 w-4 sm:block" aria-hidden="true" />
+            {rotulo}
           </TabsTrigger>
-          <TabsTrigger value="ocorrencias" className="gap-1.5 text-xs sm:text-sm">
-            <AlertTriangle className="h-4 w-4" />
-            <span className="hidden sm:inline">Ocorrências</span>
-          </TabsTrigger>
-          <TabsTrigger value="avisos" className="gap-1.5 text-xs sm:text-sm">
-            <Bell className="h-4 w-4" />
-            <span className="hidden sm:inline">Avisos</span>
-          </TabsTrigger>
-          <TabsTrigger value="perfil" className="gap-1.5 text-xs sm:text-sm">
-            <User className="h-4 w-4" />
-            <span className="hidden sm:inline">Perfil</span>
-          </TabsTrigger>
-        </TabsList>
+        ))}
+      </TabsList>
 
-        <TabsContent value="dashboard" className="mt-4">
-          {dashLoading ? (
-            <p className="text-sm text-muted-foreground">Carregando...</p>
-          ) : dash ? (
-            <DashboardTab dash={dash} />
-          ) : null}
-        </TabsContent>
+      <TabsContent value="dashboard" className="mt-0">
+        {dashLoading ? (
+          <p className="text-sm" style={{ color: "var(--vd-texto)" }}>Carregando...</p>
+        ) : dash ? (
+          <PainelVidro dash={dash} me={me} />
+        ) : null}
+      </TabsContent>
 
-        <TabsContent value="ocorrencias" className="mt-4">
-          <OcorrenciasTab />
-        </TabsContent>
+      <TabsContent value="ocorrencias" className="mt-0">
+        <FolhaLeitura><OcorrenciasTab /></FolhaLeitura>
+      </TabsContent>
 
-        <TabsContent value="avisos" className="mt-4">
-          <AvisosTab />
-        </TabsContent>
+      <TabsContent value="avisos" className="mt-0">
+        <FolhaLeitura><AvisosTab /></FolhaLeitura>
+      </TabsContent>
 
-        <TabsContent value="perfil" className="mt-4">
+      <TabsContent value="perfil" className="mt-0">
+        <FolhaLeitura>
           {me ? <PerfilTab me={me} /> : <p className="text-sm text-muted-foreground">Carregando...</p>}
-        </TabsContent>
-      </Tabs>
-    </div>
+        </FolhaLeitura>
+      </TabsContent>
+    </Tabs>
   );
 }

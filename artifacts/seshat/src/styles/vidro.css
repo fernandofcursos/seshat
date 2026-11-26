@@ -16,6 +16,8 @@ html[data-vd-tema="escuro"] {
   --vd-aurora-3: #f59e0b;
   --vd-aurora-4: #a855f7;
   --vd-aurora-opacidade: 0.75;
+  --vd-pilula: rgba(255, 255, 255, 0.14);
+  --vd-divisor: rgba(255, 255, 255, 0.16);
 }
 
 html[data-vd-tema="claro"] {
@@ -33,6 +35,8 @@ html[data-vd-tema="claro"] {
   --vd-aurora-3: #ffd59a;
   --vd-aurora-4: #d7b8ff;
   --vd-aurora-opacidade: 0.9;
+  --vd-pilula: rgba(255, 255, 255, 0.7);
+  --vd-divisor: rgba(22, 33, 58, 0.1);
 }
 
 :root {
@@ -117,6 +121,44 @@ html[data-vd-tema="claro"] {
   opacity: 1;
 }
 
+/* Pílulas (dias da agenda, abas), blocos de número, rostos do carômetro e divisórias de lista */
+.vd-pilula {
+  background: var(--vd-pilula);
+  color: var(--vd-texto);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.vd-pilula[aria-pressed="true"],
+.vd-pilula[data-state="active"] {
+  background: var(--vd-texto);
+  color: var(--vd-fundo);
+}
+
+.vd-bloco {
+  background: var(--vd-pilula);
+  border: 1px solid var(--vd-vidro-borda);
+  border-radius: 16px;
+}
+
+.vd-rosto {
+  background: var(--vd-pilula);
+  border: 1px solid var(--vd-vidro-borda);
+  border-radius: 16px;
+  color: var(--vd-texto);
+}
+
+.vd-pilula:focus-visible,
+.vd-rosto:focus-visible {
+  outline: 2px solid var(--vd-texto);
+  outline-offset: 2px;
+}
+
+.vd-divisor + .vd-divisor {
+  border-top: 1px solid var(--vd-divisor);
+}
+
 /* Ponto da tela ativa no dock: segue a cor do texto sobre a superfície do dock. */
 .vd-dock-ponto {
   background: var(--vd-texto);
@@ -132,11 +174,23 @@ html.a11y-high-contrast .vd-spotlight::after {
 }
 
 html.a11y-high-contrast .vd-glass {
+  /* Texto e detalhes dentro do vidro seguem as cores do alto contraste. */
+  --vd-texto: hsl(var(--card-foreground));
+  --vd-texto-suave: hsl(var(--muted-foreground));
+  --vd-destaque: hsl(var(--primary));
+  --vd-fundo: hsl(var(--card));
+  --vd-pilula: hsl(var(--secondary));
+  --vd-divisor: hsl(var(--border));
+  --vd-vidro-borda: hsl(var(--card-border));
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background: hsl(var(--card));
   border-color: hsl(var(--card-border));
   color: hsl(var(--card-foreground));
+}
+
+html.a11y-high-contrast .vd-pilula {
+  border-color: hsl(var(--border));
 }
 
 html.a11y-high-contrast .vd-aurora {
