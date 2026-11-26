@@ -208,7 +208,7 @@ export function PainelVidro({ dash, me }: { dash: Dashboard; me: ProfMe | undefi
       <GlassPanel className="flex flex-wrap items-end justify-between gap-3 p-[18px]">
         <div>
           <p className="text-sm first-letter:uppercase" style={suave}>{dataExtenso}</p>
-          <h2 className="text-2xl font-bold leading-tight">{me?.nome ? `${ola}, ${me.nome}` : ola}</h2>
+          <h1 className="text-2xl font-bold leading-tight">{me?.nome ? `${ola}, ${me.nome}` : ola}</h1>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <div className="vd-bloco min-w-[110px] px-3.5 py-2.5">

@@ -4,11 +4,12 @@ import QRCode from "qrcode";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { UserCircle, AlertTriangle, CheckCircle2, CreditCard, Fingerprint, ArrowLeft } from "lucide-react";
+import { UserCircle, BookOpen, AlertTriangle, CheckCircle2, GraduationCap, CreditCard, Fingerprint, ArrowLeft, HeartHandshake } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/auth";
 import {
@@ -710,7 +711,8 @@ export default function PortalEstudantePage() {
   });
   const srPlano = srPlanoData?.plano ?? null;
 
-  const { data: ocorrencias = [] } = useQuery({ ...ocorrenciasQuery, enabled: !!me });
+  // Só para o número "aguardando ciência", que aparece apenas para o maior de idade.
+  const { data: ocorrencias = [] } = useQuery({ ...ocorrenciasQuery, enabled: !!me?.usuario.isMaior });
 
   // Carteira ativa do tipo 'carteira' (prioriza mais recente)
   const carteiraAtiva = carteiras
@@ -731,6 +733,14 @@ export default function PortalEstudantePage() {
   );
 
   const { usuario, matriculas, disciplinas } = me;
+  const abas = [
+    { valor: "matriculas", rotulo: "Minha enturmação", Icone: BookOpen },
+    { valor: "ocorrencias", rotulo: "Ocorrências", Icone: AlertTriangle },
+    { valor: "carteira", rotulo: "Carteira", Icone: CreditCard },
+    { valor: "cartao-liberacao", rotulo: "Cartão de Liberação", Icone: Fingerprint },
+    { valor: "soe", rotulo: "SOE", Icone: HeartHandshake },
+    { valor: "plano-aee", rotulo: "Plano AEE", Icone: GraduationCap },
+  ];
 
   return (
     <div className="space-y-3.5" style={{ color: "var(--vd-texto)" }}>
@@ -746,60 +756,98 @@ export default function PortalEstudantePage() {
         aguardandoCiencia={ocorrencias.filter((o) => o.cienteEm === null).length}
       />
 
+      {/* Abas: só a aba ativa fica montada (imprimir a carteira/cartão imprime só a aba aberta). */}
+      <Tabs defaultValue="matriculas" className="space-y-3.5">
+        <TabsList
+          aria-label="Portal do Estudante"
+          className="vd-glass h-auto w-full flex-wrap justify-start gap-1.5 p-1.5"
+        >
+          {abas.map(({ valor, rotulo, Icone }) => (
+            <TabsTrigger
+              key={valor}
+              value={valor}
+              className="vd-pilula gap-1.5 px-3 py-1.5 text-xs font-semibold shadow-none sm:text-sm"
+            >
+              <Icone className="hidden h-4 w-4 sm:block" aria-hidden="true" />
+              {rotulo}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        {/* Aba: Enturmação */}
+        <TabsContent value="matriculas" className={`mt-0 ${grade}`}>
+          <BlocoEnturmacao matriculas={matriculas} disciplinas={disciplinas} />
+        </TabsContent>
+
+        {/* Aba: Ocorrências */}
+        <TabsContent value="ocorrencias" className={`mt-0 ${grade}`}>
+          <GlassCard className="min-[860px]:col-span-12">
+            <GlassCardHeader>
+              <GlassCardTitle className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4" aria-hidden="true" /> Ocorrências
+              </GlassCardTitle>
+            </GlassCardHeader>
+            <GlassCardContent className="flex flex-col gap-3">
+              {!usuario.isMaior && (
+                <div className="flex items-center gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 dark:text-amber-100 dark:bg-amber-950/50 dark:border-amber-800">
+                  <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                  Você é menor de idade. Pode visualizar suas ocorrências, mas dar ciência é restrito a maiores de 18 anos.
+                </div>
+              )}
+              <OcorrenciasTab isMaior={usuario.isMaior} />
+            </GlassCardContent>
+          </GlassCard>
+        </TabsContent>
+
+        {/* Aba: Carteira de Estudante */}
+        <TabsContent value="carteira" className={`mt-0 ${grade}`}>
+          <GlassCard className="min-[860px]:col-span-12">
+            <GlassCardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+              <GlassCardTitle className="flex items-center gap-2">
+                <CreditCard className="w-4 h-4" aria-hidden="true" /> Carteira de Estudante
+              </GlassCardTitle>
+              {carteiraAtiva && <StatusCarteiraBadge status={carteiraAtiva.status} />}
+            </GlassCardHeader>
+            <GlassCardContent className="flex flex-col gap-4">
+              <p className="text-xs" style={suave}>
+                Documento válido para identificação estudantil e meia-entrada em eventos culturais e esportivos
+                (Lei Federal 12.989/2014). Emitida automaticamente ao enturmar. Dados protegidos pela LGPD (Lei 13.709/2018).
+              </p>
+              <CarteiraEstudante me={me} carteira={carteiraAtiva} />
+            </GlassCardContent>
+          </GlassCard>
+        </TabsContent>
+
+        {/* Aba: Cartão de Liberação */}
+        <TabsContent value="cartao-liberacao" className={`mt-0 ${grade}`}>
+          <GlassCard className="min-[860px]:col-span-12">
+            <GlassCardHeader>
+              <GlassCardTitle className="flex items-center gap-2">
+                <Fingerprint className="w-4 h-4" aria-hidden="true" /> Cartão de Liberação
+              </GlassCardTitle>
+            </GlassCardHeader>
+            <GlassCardContent className="flex flex-col gap-4">
+              <p className="text-xs" style={suave}>
+                Documento de autorização de saída antecipada. Exige requerimento aprovado pela coordenação, supervisão ou direção.
+              </p>
+              <CartaoLiberacao me={me} cartaoSemestral={cartaoSemestral} />
+            </GlassCardContent>
+          </GlassCard>
+        </TabsContent>
+
+        {/* Aba: SOE */}
+        <TabsContent value="soe" className={`mt-0 ${grade}`}>
+          <BlocoSoe atendimentos={soeAtendimentos} acoes={soeAcoes} />
+        </TabsContent>
+
+        {/* Aba: Plano AEE */}
+        <TabsContent value="plano-aee" className={`mt-0 ${grade}`}>
+          <BlocoPlanoAee plano={srPlano} />
+        </TabsContent>
+      </Tabs>
+
+      {/* Comunicados & Cardápio (fora das abas, como antes) */}
       <div className={grade}>
-        <BlocoEnturmacao matriculas={matriculas} disciplinas={disciplinas} />
-
-        <GlassCard className="min-[860px]:col-span-5">
-          <GlassCardHeader>
-            <GlassCardTitle className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4" aria-hidden="true" /> Ocorrências
-            </GlassCardTitle>
-          </GlassCardHeader>
-          <GlassCardContent className="flex flex-col gap-3">
-            {!usuario.isMaior && (
-              <div className="flex items-center gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 dark:text-amber-100 dark:bg-amber-950/50 dark:border-amber-800">
-                <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                Você é menor de idade. Pode visualizar suas ocorrências, mas dar ciência é restrito a maiores de 18 anos.
-              </div>
-            )}
-            <OcorrenciasTab isMaior={usuario.isMaior} />
-          </GlassCardContent>
-        </GlassCard>
-
-        {/* Carteira de Estudante */}
-        <GlassCard className="min-[860px]:col-span-6">
-          <GlassCardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-            <GlassCardTitle className="flex items-center gap-2">
-              <CreditCard className="w-4 h-4" aria-hidden="true" /> Carteira de Estudante
-            </GlassCardTitle>
-            {carteiraAtiva && <StatusCarteiraBadge status={carteiraAtiva.status} />}
-          </GlassCardHeader>
-          <GlassCardContent className="flex flex-col gap-4">
-            <p className="text-xs" style={suave}>
-              Documento válido para identificação estudantil e meia-entrada em eventos culturais e esportivos
-              (Lei Federal 12.989/2014). Emitida automaticamente ao enturmar. Dados protegidos pela LGPD (Lei 13.709/2018).
-            </p>
-            <CarteiraEstudante me={me} carteira={carteiraAtiva} />
-          </GlassCardContent>
-        </GlassCard>
-
-        {/* Cartão de Liberação */}
-        <GlassCard className="min-[860px]:col-span-6">
-          <GlassCardHeader>
-            <GlassCardTitle className="flex items-center gap-2">
-              <Fingerprint className="w-4 h-4" aria-hidden="true" /> Cartão de Liberação
-            </GlassCardTitle>
-          </GlassCardHeader>
-          <GlassCardContent className="flex flex-col gap-4">
-            <p className="text-xs" style={suave}>
-              Documento de autorização de saída antecipada. Exige requerimento aprovado pela coordenação, supervisão ou direção.
-            </p>
-            <CartaoLiberacao me={me} cartaoSemestral={cartaoSemestral} />
-          </GlassCardContent>
-        </GlassCard>
-
-        <BlocoSoe atendimentos={soeAtendimentos} acoes={soeAcoes} />
-        <BlocoPlanoAee plano={srPlano} />
         <BlocoComunicados />
       </div>
     </div>

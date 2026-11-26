@@ -92,7 +92,7 @@ export function BarraSaudacao({ usuario, aguardandoCiencia, disciplinas }: {
           </div>
         )}
         <div className="min-w-0">
-          <h2 className="text-2xl font-bold leading-tight">{usuario.nome ? `${ola}, ${usuario.nome}` : ola}</h2>
+          <h1 className="text-2xl font-bold leading-tight">{`${ola}, ${usuario.nome ?? "Estudante"}`}</h1>
           <p className="text-sm" style={suave}>Código: {usuario.codigoAcesso}</p>
           {usuario.dataNascimento && (
             <p className="text-xs" style={suave}>
@@ -109,9 +109,12 @@ export function BarraSaudacao({ usuario, aguardandoCiencia, disciplinas }: {
         <div className="vd-bloco min-w-[110px] px-3.5 py-2.5">
           <StatTile valor={disciplinas} rotulo="disciplinas" />
         </div>
-        <div className="vd-bloco min-w-[110px] px-3.5 py-2.5">
-          <StatTile valor={aguardandoCiencia} rotulo="aguardando ciência" />
-        </div>
+        {/* Dar ciência é só para maiores de idade: o número não vale para o menor. */}
+        {usuario.isMaior && (
+          <div className="vd-bloco min-w-[110px] px-3.5 py-2.5">
+            <StatTile valor={aguardandoCiencia} rotulo="aguardando ciência" />
+          </div>
+        )}
       </div>
     </GlassPanel>
   );
@@ -121,47 +124,51 @@ export function BlocoEnturmacao({ matriculas, disciplinas }: {
   matriculas: PortalMe["matriculas"]; disciplinas: PortalMe["disciplinas"];
 }) {
   return (
-    <GlassCard className="min-[860px]:col-span-7">
-      <GlassCardHeader>
-        <GlassCardTitle className="flex items-center gap-2">
-          <BookOpen className="h-4 w-4" aria-hidden="true" /> Minha enturmação
-        </GlassCardTitle>
-      </GlassCardHeader>
-      <GlassCardContent className="flex flex-col gap-3">
-        {matriculas.length === 0 ? (
-          <p className="text-sm" style={suave}>Nenhuma enturmação ativa.</p>
-        ) : (
-          matriculas.map((mat) => (
-            <div key={mat.id} className="vd-bloco flex flex-col gap-2 p-3.5">
-              <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                <GraduationCap className="h-4 w-4" aria-hidden="true" />
-                {mat.cursoNome}
-                {mat.moduloMenor && <Badge variant="outline" className="text-xs">Módulo menor</Badge>}
-              </p>
-              <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-                <div><span className="text-xs" style={suave}>Turma:</span> {mat.turmaSigla}</div>
-                <div><span className="text-xs" style={suave}>Turno:</span> {mat.turnoNome ?? "—"}</div>
-                <div><span className="text-xs" style={suave}>Registro:</span> {mat.registro}</div>
-                <div><span className="text-xs" style={suave}>Período:</span> {mat.semestre}º sem. / {mat.ano}</div>
+    <>
+      <GlassCard className={disciplinas.length > 0 ? "min-[860px]:col-span-7" : "min-[860px]:col-span-12"}>
+        <GlassCardHeader>
+          <GlassCardTitle className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4" aria-hidden="true" /> Minha enturmação
+          </GlassCardTitle>
+        </GlassCardHeader>
+        <GlassCardContent className="flex flex-col gap-3">
+          {matriculas.length === 0 ? (
+            <p className="text-sm" style={suave}>Nenhuma enturmação ativa.</p>
+          ) : (
+            matriculas.map((mat) => (
+              <div key={mat.id} className="vd-bloco flex flex-col gap-2 p-3.5">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                  <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                  {mat.cursoNome}
+                  {mat.moduloMenor && <Badge variant="outline" className="text-xs">Módulo menor</Badge>}
+                </p>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
+                  <div><span className="text-xs" style={suave}>Turma:</span> {mat.turmaSigla}</div>
+                  <div><span className="text-xs" style={suave}>Turno:</span> {mat.turnoNome ?? "—"}</div>
+                  <div><span className="text-xs" style={suave}>Registro:</span> {mat.registro}</div>
+                  <div><span className="text-xs" style={suave}>Período:</span> {mat.semestre}º sem. / {mat.ano}</div>
+                </div>
               </div>
-            </div>
-          ))
-        )}
+            ))
+          )}
+        </GlassCardContent>
+      </GlassCard>
 
-        {disciplinas.length > 0 && (
-          <div className="flex flex-col gap-2 pt-1">
-            <h4 className="text-xs font-semibold" style={suave}>Disciplinas cursadas</h4>
-            <div className="flex flex-wrap gap-2">
-              {disciplinas.map((d) => (
-                <Badge key={d.disciplinaOfertaId} variant="secondary" className="max-w-full whitespace-normal text-xs">
-                  {d.disciplinaNome} · {d.cursoNome} · {d.turnoNome}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
-      </GlassCardContent>
-    </GlassCard>
+      {disciplinas.length > 0 && (
+        <GlassCard className="min-[860px]:col-span-5">
+          <GlassCardHeader>
+            <GlassCardTitle>Disciplinas cursadas</GlassCardTitle>
+          </GlassCardHeader>
+          <GlassCardContent className="flex flex-wrap gap-2">
+            {disciplinas.map((d) => (
+              <Badge key={d.disciplinaOfertaId} variant="secondary" className="max-w-full whitespace-normal text-xs">
+                {d.disciplinaNome} · {d.cursoNome} · {d.turnoNome}
+              </Badge>
+            ))}
+          </GlassCardContent>
+        </GlassCard>
+      )}
+    </>
   );
 }
 
@@ -169,7 +176,7 @@ export function BlocoSoe({ atendimentos, acoes }: {
   atendimentos: SoePortalAtendimentos | undefined; acoes: SoePortalAcoes | undefined;
 }) {
   return (
-    <GlassCard className="min-[860px]:col-span-6">
+    <GlassCard className="min-[860px]:col-span-12">
       <GlassCardHeader>
         <GlassCardTitle className="flex items-center gap-2">
           <HeartHandshake className="h-4 w-4" aria-hidden="true" /> SOE
@@ -221,7 +228,7 @@ export function BlocoSoe({ atendimentos, acoes }: {
 
 export function BlocoPlanoAee({ plano }: { plano: PlanoAee | null }) {
   return (
-    <GlassCard className="min-[860px]:col-span-6">
+    <GlassCard className="min-[860px]:col-span-12">
       <GlassCardHeader>
         <GlassCardTitle className="flex items-center gap-2">
           <GraduationCap className="h-4 w-4" aria-hidden="true" /> Plano AEE
@@ -238,6 +245,7 @@ export function BlocoPlanoAee({ plano }: { plano: PlanoAee | null }) {
             <div className={avisoInfo}>
               Plano elaborado pela Sala de Recursos Generalista · {plano.ano}/{plano.semestre}º semestre
             </div>
+            <div className="grid grid-cols-1 gap-3 min-[860px]:grid-cols-3">
             {[
               ["Objetivos", plano.objetivos],
               ["Estratégias", plano.estrategias],
@@ -248,6 +256,7 @@ export function BlocoPlanoAee({ plano }: { plano: PlanoAee | null }) {
                 <p className="text-sm">{texto}</p>
               </div>
             ))}
+            </div>
             <p className="text-xs" style={suave}>Prazo: {plano.prazo}</p>
           </div>
         )}

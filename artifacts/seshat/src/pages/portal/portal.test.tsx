@@ -54,12 +54,24 @@ const vazio: Fixtures = {
 };
 
 const fetchMock = vi.fn();
+let cientes: string[] = [];
 
 function servir(fixtures: Fixtures) {
+  cientes = [];
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
-    if (init?.method === "POST") return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    if (init?.method === "POST") {
+      const id = url.match(/ocorrencias\/([^/]+)\/ciencia$/)?.[1];
+      if (id) cientes.push(id);
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
     if (!(url in fixtures)) return new Response(JSON.stringify({ error: url }), { status: 404 });
-    return new Response(JSON.stringify(fixtures[url]), { status: 200 });
+    let dados = fixtures[url];
+    // O servidor registra a ciência: na próxima leitura a ocorrência vem com cienteEm.
+    if (url === "/api/portal/ocorrencias") {
+      dados = (dados as { id: string; cienteEm: string | null }[]).map((o) =>
+        cientes.includes(o.id) ? { ...o, cienteEm: "2026-11-24T10:00:00.000Z" } : o);
+    }
+    return new Response(JSON.stringify(dados), { status: 200 });
   });
 }
 
@@ -77,6 +89,17 @@ function noVidro(el: HTMLElement) {
   expect(el.closest('[data-slot="card"], .vd-glass'), el.textContent ?? "").not.toBeNull();
 }
 
+/** Bloco do número (StatTile) pelo rótulo. */
+function tile(rotulo: string) {
+  const el = screen.getByText(rotulo).closest(".vd-bloco");
+  expect(el, rotulo).not.toBeNull();
+  return within(el as HTMLElement);
+}
+
+async function abrirAba(user: ReturnType<typeof userEvent.setup>, nome: string) {
+  await user.click(screen.getByRole("tab", { name: nome }));
+}
+
 describe("Portal do Estudante — layout G", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -89,74 +112,123 @@ describe("Portal do Estudante — layout G", () => {
     vi.unstubAllGlobals();
   });
 
-  it("barra de saudação com nome e números que a tela já mostra", async () => {
+  it("barra de saudação: h1 com nome e números que a tela já mostra", async () => {
     servir(cheio);
     renderPortal();
-    const h2 = await screen.findByRole("heading", { level: 2, name: /, Maria Souza$/ });
-    noVidro(h2);
-    expect(h2).toHaveTextContent(/^(Bom dia|Boa tarde|Boa noite), Maria Souza$/);
+    const h1 = await screen.findByRole("heading", { level: 1 });
+    noVidro(h1);
+    expect(h1).toHaveTextContent(/^(Bom dia|Boa tarde|Boa noite), Maria Souza$/);
     expect(screen.getByText("Código: EST123")).toBeInTheDocument();
-    expect(await screen.findByText("aguardando ciência")).toBeInTheDocument();
-    await vi.waitFor(() => expect(screen.getByText("aguardando ciência").previousElementSibling).toHaveTextContent("1"));
-    expect(screen.getByText("disciplinas").previousElementSibling).toHaveTextContent("1");
+    await vi.waitFor(() => tile("aguardando ciência").getByText("1"));
+    tile("disciplinas").getByText("1");
   });
 
-  it("todos os blocos aparecem juntos, cada um num cartão de vidro", async () => {
-    servir(cheio);
+  it("sem nome, a saudação usa \"Estudante\" como antes", async () => {
+    servir({ ...cheio, "/api/portal/me": { ...meCheio, usuario: { ...meCheio.usuario, nome: null } } });
     renderPortal();
-    await screen.findByRole("heading", { level: 2 });
-    for (const titulo of ["Minha enturmação", "Ocorrências", "Carteira de Estudante", "Cartão de Liberação", "SOE", "Plano AEE"]) {
-      noVidro(screen.getByRole("heading", { name: titulo }));
-    }
-    for (const texto of [
-      "Técnico em Informática", "Disciplinas cursadas", "Meus atendimentos", "Acompanhamento escolar",
-      "Minhas ações", "Rotina de estudos", "Ampliar a leitura", "Leitura guiada", "Portfólio", "avisos", "cardapio",
-    ]) {
-      for (const el of await screen.findAllByText(texto)) noVidro(el);
-    }
-    noVidro(await screen.findByText("Atraso recorrente"));
-    noVidro(screen.getByText("Imprimir carteira"));
-    noVidro(screen.getByText("Nenhum cartão de liberação semestral ativo"));
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/^(Bom dia|Boa tarde|Boa noite), Estudante$/);
   });
 
-  it("estudante maior continua dando ciência", async () => {
+  it("abas como antes: só a aba ativa fica montada", async () => {
     servir(cheio);
     const user = userEvent.setup();
     renderPortal();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "Minha enturmação", "Ocorrências", "Carteira", "Cartão de Liberação", "SOE", "Plano AEE",
+    ]);
+    expect(screen.getByRole("tab", { name: "Minha enturmação" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+    noVidro(screen.getByRole("heading", { name: "Minha enturmação" }));
+    expect(screen.queryByText("Atraso recorrente")).toBeNull();
+    expect(screen.queryByText("Imprimir carteira")).toBeNull();
+    expect(screen.queryByText("Acompanhamento escolar")).toBeNull();
+    expect(screen.queryByText("Ampliar a leitura")).toBeNull();
+
+    await abrirAba(user, "Carteira");
+    noVidro(await screen.findByText("Imprimir carteira"));
+    expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+    expect(screen.queryByRole("heading", { name: "Minha enturmação" })).toBeNull();
+    // Comunicados & Cardápio ficam fora das abas, como antes.
+    noVidro(screen.getByText("avisos"));
+    noVidro(screen.getByText("cardapio"));
+  });
+
+  it("cada aba mostra seus blocos em cartões de vidro", async () => {
+    servir(cheio);
+    const user = userEvent.setup();
+    renderPortal();
+    await screen.findByRole("heading", { level: 1 });
+    for (const t of ["Técnico em Informática", "Disciplinas cursadas", "Redes I · Técnico em Informática · Matutino"]) {
+      for (const el of screen.getAllByText(t)) noVidro(el);
+    }
+    const abas: [string, string[]][] = [
+      ["Ocorrências", ["Ocorrências", "Atraso recorrente", "Uso de celular"]],
+      ["Carteira", ["Carteira de Estudante", "Imprimir carteira"]],
+      ["Cartão de Liberação", ["Nenhum cartão de liberação semestral ativo"]],
+      ["SOE", ["Meus atendimentos", "Acompanhamento escolar", "Minhas ações", "Rotina de estudos"]],
+      ["Plano AEE", ["Ampliar a leitura", "Leitura guiada", "Portfólio"]],
+    ];
+    for (const [aba, textos] of abas) {
+      await abrirAba(user, aba);
+      const painel = screen.getByRole("tabpanel");
+      for (const t of textos) {
+        for (const el of await within(painel).findAllByText(t)) noVidro(el);
+      }
+    }
+  });
+
+  it("estudante maior dá ciência: o pedido vai ao servidor e a lista e o número se atualizam", async () => {
+    servir(cheio);
+    const user = userEvent.setup();
+    renderPortal();
+    await screen.findByRole("heading", { level: 1 });
+    await vi.waitFor(() => tile("aguardando ciência").getByText("1"));
+    await abrirAba(user, "Ocorrências");
     await user.click(await screen.findByRole("button", { name: "Dar ciência" }));
     const dialogo = await screen.findByRole("alertdialog");
     await user.click(within(dialogo).getByRole("button", { name: "Confirmar ciência" }));
     await vi.waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith("/api/portal/ocorrencias/o1/ciencia", expect.objectContaining({ method: "POST" })),
     );
-    expect(screen.getByText(/Ciente em 19\/11\/2026/)).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Dar ciência" })).toBeNull());
+    expect(screen.getByText(/Ciente em 24\/11\/2026/)).toBeInTheDocument();
+    await vi.waitFor(() => tile("aguardando ciência").getByText("0"));
   });
 
-  it("estudante menor só visualiza as ocorrências", async () => {
+  it("estudante menor só visualiza as ocorrências e não vê o número de ciência", async () => {
     servir({ ...cheio, "/api/portal/me": { ...meCheio, usuario: { ...meCheio.usuario, isMaior: false } } });
+    const user = userEvent.setup();
     renderPortal();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.getByText("Menor de idade")).toBeInTheDocument();
+    expect(screen.queryByText("aguardando ciência")).toBeNull();
+    tile("disciplinas").getByText("1");
+    await abrirAba(user, "Ocorrências");
     noVidro(await screen.findByText("Menor — visualização apenas"));
     expect(screen.queryByRole("button", { name: "Dar ciência" })).toBeNull();
     noVidro(screen.getByText(/Você é menor de idade/));
-    expect(screen.getByText("Menor de idade")).toBeInTheDocument();
   });
 
   it("estados vazios atuais aparecem nos cartões", async () => {
     servir(vazio);
+    const user = userEvent.setup();
     renderPortal();
-    await screen.findByRole("heading", { level: 2 });
-    for (const texto of [
-      "Nenhuma enturmação ativa.",
-      "Nenhuma ocorrência registrada.",
-      "Nenhuma carteira emitida. A carteira é gerada automaticamente ao enturmar.",
-      "Nenhum cartão de liberação semestral ativo",
-      "Nenhum atendimento registrado.",
-      "Nenhum Plano de AEE ativo no momento.",
-    ]) {
+    await screen.findByRole("heading", { level: 1 });
+    noVidro(screen.getByText("Nenhuma enturmação ativa."));
+    expect(screen.queryByText("Disciplinas cursadas")).toBeNull();
+    await vi.waitFor(() => tile("aguardando ciência").getByText("0"));
+    const abas: [string, string][] = [
+      ["Ocorrências", "Nenhuma ocorrência registrada."],
+      ["Carteira", "Nenhuma carteira emitida. A carteira é gerada automaticamente ao enturmar."],
+      ["Cartão de Liberação", "Nenhum cartão de liberação semestral ativo"],
+      ["SOE", "Nenhum atendimento registrado."],
+      ["Plano AEE", "Nenhum Plano de AEE ativo no momento."],
+    ];
+    for (const [aba, texto] of abas) {
+      await abrirAba(user, aba);
       noVidro(await screen.findByText(texto));
     }
-    expect(screen.queryByText("Disciplinas cursadas")).toBeNull();
     expect(screen.queryByText("Minhas ações")).toBeNull();
-    expect(screen.getByText("aguardando ciência").previousElementSibling).toHaveTextContent("0");
   });
 });
