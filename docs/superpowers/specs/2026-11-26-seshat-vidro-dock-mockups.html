@@ -1,0 +1,598 @@
+<title>Seshat — Novos Estilos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: página-moldura com abas A/B/C; cada aba mostra o painel do professor do Seshat num estilo de componente diferente. */
+:root{
+  --bg:#f5f4f0; --fg:#18202e; --muted:#5d6677; --line:#dcdad3; --chip:#ffffff; --accent:#2c3e5a;
+  --sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#10141c;--fg:#eef1f6;--muted:#9aa3b3;--line:#283040;--chip:#1a2030;--accent:#c9d6ee;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10141c;--fg:#eef1f6;--muted:#9aa3b3;--line:#283040;--chip:#1a2030;--accent:#c9d6ee;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:20px}
+header.top h1{font-size:clamp(22px,3vw,30px);margin:0;letter-spacing:-.02em;text-wrap:balance}
+header.top p{margin:6px 0 0;color:var(--muted);max-width:68ch}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{font:600 14px var(--sans);padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer;display:flex;gap:8px;align-items:center;transition:transform .15s,background .2s}
+.tab b{font-family:var(--mono);font-size:12px;opacity:.7}
+.tab:hover{transform:translateY(-1px)}
+.tab[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.tab:focus-visible,button:focus-visible{outline:2px solid #4f8cff;outline-offset:2px}
+.note{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));font-size:14px}
+.note div{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--chip)}
+.note h3{margin:0 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.note ul{margin:0;padding-left:18px}
+.stage{border-radius:22px;overflow:hidden;position:relative;min-width:0}
+.foot{color:var(--muted);font-size:14px;text-align:center}
+
+/* ── comum aos mockups ── */
+.m{position:relative;min-height:640px;font-family:var(--sans)}
+.m h2{margin:0;font-size:24px;letter-spacing:-.02em}
+.m .sub{font-size:13px;opacity:.7;text-transform:capitalize}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr)}
+.c4{grid-column:span 4}.c5{grid-column:span 5}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}.c3{grid-column:span 3}.c6{grid-column:span 6}
+@media (max-width:860px){.c3,.c4,.c5,.c6,.c7,.c8{grid-column:span 12}.c3.half{grid-column:span 6}}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days button{font:600 12px var(--sans);border:0;border-radius:999px;padding:6px 12px;cursor:pointer;transition:all .2s}
+.aula{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 0}
+.aula .h{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+.aula .n{font-weight:600;font-size:14px}
+.aula .s{font-size:12px;opacity:.7}
+.oc{display:flex;align-items:center;gap:12px;padding:10px 0;transition:opacity .35s,transform .35s,max-height .4s;max-height:80px;overflow:hidden}
+.oc.done{opacity:0;transform:translateX(24px);max-height:0;padding:0}
+.oc .t{flex:1;min-width:0}
+.oc .t b{display:block;font-size:14px}
+.oc .t span{font-size:12px;opacity:.7}
+.ciencia{font:600 12px var(--sans);border:0;border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap;transition:transform .15s}
+.ciencia:active{transform:scale(.94)}
+.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:10px}
+.face{aspect-ratio:1;border-radius:16px;display:grid;place-items:center;font-weight:700;font-size:14px;transition:transform .25s cubic-bezier(.3,1.6,.5,1);cursor:pointer;max-width:100%}
+.face:hover{transform:translateY(-4px) scale(1.06)}
+.count{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.empty{font-size:13px;opacity:.75;padding:10px 0;display:none}
+.empty.show{display:block}
+
+/* ═════════ A · VIDRO ═════════ */
+.A{color:#f4f7ff;background:#0d1b33;padding:22px;display:grid;grid-template-columns:220px 1fr;gap:18px;overflow:hidden}
+.A::before{content:"";position:absolute;inset:-30%;background:
+  radial-gradient(40% 35% at 20% 25%,#3a6df0 0,transparent 70%),
+  radial-gradient(35% 35% at 80% 20%,#14b8a6 0,transparent 70%),
+  radial-gradient(40% 40% at 65% 85%,#f59e0b 0,transparent 70%),
+  radial-gradient(35% 35% at 15% 85%,#a855f7 0,transparent 70%);
+  filter:blur(40px);opacity:.75;animation:aurora 18s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:rotate(25deg) scale(1.1)}}
+.A>*{position:relative}
+.glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:22px;
+  backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:0 10px 40px rgba(5,10,30,.25),inset 0 1px 0 rgba(255,255,255,.35)}
+.A nav{padding:16px 10px;display:flex;flex-direction:column;gap:4px;align-self:start}
+.A nav .logo{font-weight:800;font-size:18px;padding:6px 12px 14px;letter-spacing:.02em}
+.A nav a{color:inherit;text-decoration:none;padding:10px 12px;border-radius:14px;font-size:14px;font-weight:500;display:flex;gap:10px;align-items:center;transition:background .2s}
+.A nav a:hover{background:rgba(255,255,255,.14)}
+.A nav a.on{background:rgba(255,255,255,.26);font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.A nav svg{width:18px;height:18px}
+.A main{display:grid;gap:14px;align-content:start;min-width:0}
+.A .card{padding:18px}
+.A .card h3{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.A .days button{background:rgba(255,255,255,.14);color:#fff}
+.A .days button.on{background:#fff;color:#0d1b33}
+.A .aula{border-top:1px solid rgba(255,255,255,.16)}
+.A .aula .pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.2)}
+.A .oc{border-top:1px solid rgba(255,255,255,.16)}
+.A .ciencia{background:rgba(255,255,255,.9);color:#0d1b33}
+.A .big{font-size:42px;font-weight:800;line-height:1}
+.A .face{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3)}
+.A .hello{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;padding:18px}
+.A .search{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);font-size:13px;min-width:220px}
+@media (max-width:860px){.A{grid-template-columns:1fr}.A nav{flex-direction:row;overflow-x:auto}.A nav .logo{display:none}.A nav a{white-space:nowrap}}
+
+/* ═════════ B · DOCK ═════════ */
+.B{background:#f3f1ec;color:#1b2333;padding:22px 22px 120px}
+.B .bar{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.B .logo{font-weight:800;font-size:18px;display:flex;gap:8px;align-items:center}
+.B .logo i{width:28px;height:28px;border-radius:9px;background:#2c3e5a;display:inline-block}
+.B .k{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #e3e0d8;border-radius:14px;padding:9px 12px;font-size:13px;color:#6b7280;min-width:260px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.B .k kbd{margin-left:auto;font:600 11px var(--mono);background:#f3f1ec;border:1px solid #e3e0d8;border-radius:6px;padding:2px 6px}
+.B .card{background:#fff;border-radius:24px;padding:18px;box-shadow:0 1px 2px rgba(27,35,51,.05),0 8px 24px rgba(27,35,51,.06);transition:transform .25s,box-shadow .25s}
+.B .card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(27,35,51,.06),0 16px 40px rgba(27,35,51,.1)}
+.B .card h3{margin:0 0 10px;font-size:14px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.B .card h3 small{font-weight:500;color:#6b7280;font-size:12px}
+.B .hero{background:#2c3e5a;color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.B .hero .stat{display:flex;gap:22px;flex-wrap:wrap}
+.B .hero .stat div b{display:block;font-size:30px;font-family:var(--mono)}
+.B .hero .stat div span{font-size:12px;opacity:.75}
+.B .days button{background:#f3f1ec;color:#1b2333}
+.B .days button.on{background:#1b2333;color:#fff}
+.B .aula{border-top:1px solid #efece5}
+.B .aula .dot{width:10px;height:10px;border-radius:50%}
+.B .oc{border-top:1px solid #efece5}
+.B .ciencia{background:#1b2333;color:#fff}
+.B .face{background:#f3f1ec;color:#2c3e5a}
+.B .tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+.dock{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;padding:10px 12px;border-radius:24px;
+  background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 40px rgba(27,35,51,.18);max-width:calc(100% - 24px)}
+.dock button{all:unset;cursor:pointer;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;position:relative;transition:width .18s,height .18s,margin .18s;flex-shrink:0}
+.dock button svg{width:50%;height:50%;color:#fff}
+.dock button .lbl{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%) translateY(4px);background:#1b2333;color:#fff;font:600 11px var(--sans);padding:4px 8px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:all .15s}
+.dock button:hover .lbl,.dock button:focus-visible .lbl{opacity:1;transform:translateX(-50%)}
+.dock button.on::after{content:"";position:absolute;bottom:-7px;width:4px;height:4px;border-radius:50%;background:#1b2333}
+.dock .sep{width:1px;align-self:stretch;background:#d9d5cc;margin:4px 2px}
+@media (max-width:560px){.dock button{width:38px;height:38px}.dock{gap:5px;padding:8px}}
+
+/* ═════════ C · NOITE BENTO ═════════ */
+.C{background:#07090f;color:#e9edf5;padding:22px;display:grid;grid-template-columns:64px 1fr;gap:16px}
+.C .rail{display:flex;flex-direction:column;gap:8px;align-items:center;padding:12px 0;border-radius:20px;background:#0e121b;border:1px solid #1b2130;align-self:start}
+.C .rail button{all:unset;cursor:pointer;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#7d879b;transition:all .2s}
+.C .rail button svg{width:20px;height:20px}
+.C .rail button:hover{color:#fff;background:#171c28}
+.C .rail button.on{color:#07090f;background:#9ef0ff;box-shadow:0 0 24px rgba(158,240,255,.45)}
+.C main{display:grid;gap:14px;align-content:start;min-width:0}
+.C .card{position:relative;border-radius:20px;padding:18px;background:#0e121b;border:1px solid #1b2130;overflow:hidden;isolation:isolate}
+.C .card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;z-index:-1;
+  background:radial-gradient(260px circle at var(--x,-200px) var(--y,-200px),rgba(158,240,255,.55),transparent 60%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.C .card::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(320px circle at var(--x,-300px) var(--y,-300px),rgba(158,240,255,.07),transparent 60%)}
+.C .card h3{margin:0 0 12px;font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#7d879b}
+.C .hello h2{font-size:28px}
+.C .hello h2 em{font-style:normal;background:linear-gradient(90deg,#9ef0ff,#c4a6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.C .num{font:700 44px var(--mono);line-height:1;font-variant-numeric:tabular-nums}
+.C .lbl2{font-size:12px;color:#7d879b;margin-top:6px}
+.C .days button{background:#171c28;color:#aab3c5}
+.C .days button.on{background:#e9edf5;color:#07090f}
+.C .aula{border-top:1px solid #1b2130}
+.C .aula .bar{width:3px;height:30px;border-radius:3px}
+.C .oc{border-top:1px solid #1b2130}
+.C .ciencia{background:#9ef0ff;color:#07090f}
+.C .face{background:#171c28;color:#c9d2e3;border:1px solid #232a3b}
+.C .face:hover{border-color:#9ef0ff;box-shadow:0 0 18px rgba(158,240,255,.35)}
+.C svg.spark{width:100%;height:56px;display:block;margin-top:10px}
+@media (max-width:860px){.C{grid-template-columns:1fr}.C .rail{flex-direction:row;justify-content:center;width:100%}}
+
+/* ═════════ D/E · VIDRO CLARO + DOCK ═════════ */
+.G{background:#eef0f6;color:#16213a;padding:22px;overflow:hidden}
+.G::before{content:"";position:absolute;inset:-20%;background:
+  radial-gradient(35% 30% at 15% 20%,#9db8ff 0,transparent 70%),
+  radial-gradient(30% 30% at 85% 15%,#8ee6d6 0,transparent 70%),
+  radial-gradient(35% 35% at 70% 90%,#ffd59a 0,transparent 70%),
+  radial-gradient(30% 30% at 10% 90%,#d7b8ff 0,transparent 70%);
+  filter:blur(30px);opacity:.9;animation:aurora 22s ease-in-out infinite alternate}
+.G>*{position:relative}
+.G .gl{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85);border-radius:24px;
+  backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);
+  box-shadow:0 8px 32px rgba(40,60,110,.10),inset 0 1px 0 rgba(255,255,255,.9)}
+.G main{display:grid;gap:14px;align-content:start;min-width:0}
+.G .card{padding:18px;transition:transform .25s,box-shadow .25s}
+.G .card:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(40,60,110,.16),inset 0 1px 0 rgba(255,255,255,.9)}
+.G .card h3{margin:0 0 10px;font-size:14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.G .card h3 small{font-weight:500;color:#5b6680;font-size:12px}
+.G .hello{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;padding:18px}
+.G .k{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);border-radius:14px;padding:9px 12px;font-size:13px;color:#5b6680;min-width:240px}
+.G .k kbd{margin-left:auto;font:600 11px var(--mono);background:rgba(22,33,58,.06);border-radius:6px;padding:2px 6px}
+.G .stat{display:flex;gap:22px;flex-wrap:wrap}
+.G .stat b{display:block;font:700 28px var(--mono);color:#2c3e5a}
+.G .stat span{font-size:12px;color:#5b6680}
+.G .days button{background:rgba(255,255,255,.7);color:#16213a}
+.G .days button.on{background:#16213a;color:#fff}
+.G .aula,.G .oc{border-top:1px solid rgba(22,33,58,.08)}
+.G .aula .dot{width:10px;height:10px;border-radius:50%}
+.G .ciencia{background:#16213a;color:#fff}
+.G .face{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.95);color:#2c3e5a}
+/* ícones do dock (comum D e E) */
+.gdock button{all:unset;cursor:pointer;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;position:relative;flex-shrink:0;
+  transition:width .18s,height .18s,background .2s;color:#2c3e5a}
+.gdock button .ic{width:100%;height:100%;border-radius:inherit;display:grid;place-items:center;background:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(40,60,110,.12)}
+.gdock button svg{width:48%;height:48%}
+.gdock button.on .ic{background:#16213a;color:#fff}
+.gdock button .lbl{position:absolute;background:#16213a;color:#fff;font:600 11px var(--sans);padding:4px 8px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+.gdock button:hover .lbl,.gdock button:focus-visible .lbl{opacity:1}
+/* D · sidebar de vidro vertical que vira dock */
+.D{display:grid;grid-template-columns:auto 1fr;gap:18px}
+.vdock{display:flex;flex-direction:column;gap:8px;padding:14px 12px;align-self:start;position:sticky;top:0;transition:width .3s}
+.vdock .logo{font-weight:800;font-size:16px;display:flex;align-items:center;gap:10px;padding:2px 2px 10px;color:#16213a}
+.vdock .logo i{width:44px;height:44px;border-radius:14px;background:#2c3e5a;flex-shrink:0;display:grid;place-items:center;color:#fff;font-style:normal;font-size:16px}
+.vdock .row{display:flex;align-items:center;gap:12px}
+.vdock .row .txt{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;max-width:0;opacity:0;transition:max-width .3s,opacity .2s}
+.vdock.open .row .txt,.vdock.open .logo span{max-width:160px;opacity:1}
+.vdock .logo span{overflow:hidden;max-width:0;opacity:0;transition:max-width .3s,opacity .2s;white-space:nowrap}
+.vdock button .lbl{left:calc(100% + 12px);top:50%;transform:translateY(-50%)}
+.vdock.open button .lbl{display:none}
+.vdock .sep{height:1px;background:rgba(22,33,58,.1);margin:4px 0}
+.vdock .tog{all:unset;cursor:pointer;font:600 12px var(--sans);color:#5b6680;padding:8px 4px;display:flex;gap:8px;align-items:center}
+.vdock .tog:focus-visible{outline:2px solid #4f8cff;border-radius:8px}
+@media (max-width:860px){.D{grid-template-columns:1fr}.vdock{flex-direction:row;overflow-x:auto;position:static}.vdock .logo,.vdock .tog,.vdock .sep{display:none}.vdock .row .txt{display:none}}
+/* E · dock inferior de vidro */
+.E{padding-bottom:120px}
+.hdock{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;padding:10px 12px;max-width:calc(100% - 24px)}
+.hdock button .lbl{bottom:calc(100% + 10px);left:50%;transform:translateX(-50%)}
+.hdock button.on::after{content:"";position:absolute;bottom:-7px;width:4px;height:4px;border-radius:50%;background:#16213a}
+.hdock .sep{width:1px;align-self:stretch;background:rgba(22,33,58,.12);margin:4px 2px}
+@media (max-width:560px){.gdock button{width:36px;height:36px}.hdock{gap:5px;padding:8px}}
+
+/* ═════════ F/G · VIDRO (cores + disposição) + gráfico do Noite bento ═════════ */
+.F .card,.Gx .card{position:relative;overflow:hidden;isolation:isolate}
+.F .card::after,.Gx .card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:radial-gradient(280px circle at var(--x,-400px) var(--y,-400px),rgba(255,255,255,.20),transparent 60%)}
+.F .tiles,.Gx .tiles{display:flex;gap:10px;flex-wrap:wrap}
+.F .tile,.Gx .tile{padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);min-width:110px}
+.F .tile b,.Gx .tile b{display:block;font:700 26px var(--mono);line-height:1.1;font-variant-numeric:tabular-nums}
+.F .tile span,.Gx .tile span{font-size:12px;opacity:.8}
+.chart{width:100%;height:auto;max-height:130px;display:block;margin:4px 0 6px}
+.chart text{font:600 10px var(--mono);fill:rgba(255,255,255,.7)}
+.chart .v{fill:#fff;font-size:11px}
+.Gx{grid-template-columns:1fr;padding-bottom:120px}
+.Gx .dock{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.32);box-shadow:0 12px 40px rgba(5,10,30,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.Gx .dock .sep{background:rgba(255,255,255,.25)}
+.Gx .dock button{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(0,0,0,.25)}
+.Gx .dock button.on::after{background:#fff}
+.Gx .dock .lbl{background:#fff;color:#0d1b33}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Seshat: três estilos para o painel do professor</h1>
+    <p>Mesma tela, mesmos dados de exemplo, três linguagens de componente inspiradas no CodeXR. Passe o mouse, troque o dia da agenda e clique em “Dar ciência” para sentir as interações.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Estilos">
+    <button class="tab" role="tab" id="t-A" aria-selected="true" aria-controls="p-A"><b>A</b> Vidro</button>
+    <button class="tab" role="tab" id="t-B" aria-selected="false" aria-controls="p-B"><b>B</b> Dock</button>
+    <button class="tab" role="tab" id="t-C" aria-selected="false" aria-controls="p-C"><b>C</b> Noite bento</button>
+    <button class="tab" role="tab" id="t-D" aria-selected="false" aria-controls="p-D"><b>D</b> Vidro + dock lateral</button>
+    <button class="tab" role="tab" id="t-E" aria-selected="false" aria-controls="p-E"><b>E</b> Vidro + dock inferior</button>
+    <button class="tab" role="tab" id="t-F" aria-selected="false" aria-controls="p-F"><b>F</b> Vidro + Noite bento · sidebar</button>
+    <button class="tab" role="tab" id="t-G" aria-selected="false" aria-controls="p-G"><b>G</b> Vidro + Dock + Noite bento</button>
+  </div>
+
+  <div class="note" id="note"></div>
+
+  <!-- ═══ A ═══ -->
+  <section class="stage" id="p-A" role="tabpanel" aria-labelledby="t-A">
+    <div class="m A">
+      <nav class="glass" aria-label="Menu">
+        <div class="logo">Seshat</div>
+        <a href="#" class="on" onclick="return false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10H3z"/></svg>Início</a>
+        <a href="#" onclick="return false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Carômetro</a>
+        <a href="#" onclick="return false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>Ocorrências</a>
+        <a href="#" onclick="return false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horários</a>
+        <a href="#" onclick="return false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>Avisos</a>
+        <a href="#" onclick="return false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>Requerimentos</a>
+      </nav>
+      <main>
+        <div class="glass hello">
+          <div><div class="sub" data-hoje></div><h2><span data-saud></span>, Prof.ª Ana</h2></div>
+          <div class="search">Buscar estudante, turma ou registro…</div>
+        </div>
+        <div class="grid">
+          <div class="glass card c7">
+            <h3>Minha agenda</h3>
+            <div class="days" data-days></div>
+            <div data-agenda></div>
+          </div>
+          <div class="glass card c5">
+            <h3>Ocorrências sem ciência</h3>
+            <div class="big count" data-count>3</div>
+            <div data-ocs></div>
+            <div class="empty" data-empty>Tudo em dia. Nenhuma ocorrência pendente.</div>
+          </div>
+          <div class="glass card c12">
+            <h3>Carômetro · 2º A Informática</h3>
+            <div class="faces" data-faces></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ═══ B ═══ -->
+  <section class="stage" id="p-B" role="tabpanel" aria-labelledby="t-B" hidden>
+    <div class="m B">
+      <div class="bar">
+        <div class="logo"><i></i>Seshat</div>
+        <div class="k">⌕ Buscar estudante, turma ou registro <kbd>Ctrl K</kbd></div>
+      </div>
+      <div class="grid">
+        <div class="card hero c5">
+          <div><div class="sub" data-hoje></div><h2><span data-saud></span>, Prof.ª Ana</h2></div>
+          <div class="stat">
+            <div><b data-aulas-hoje>5</b><span>aulas hoje</span></div>
+            <div><b class="count" data-count>3</b><span>ocorrências sem ciência</span></div>
+            <div><b>2</b><span>avisos novos</span></div>
+          </div>
+        </div>
+        <div class="card c7">
+          <h3>Minha agenda <small>Quadro de horários</small></h3>
+          <div class="days" data-days></div>
+          <div data-agenda></div>
+        </div>
+        <div class="card c5">
+          <h3>Ocorrências sem ciência <small>Dar ciência remove da lista</small></h3>
+          <div data-ocs></div>
+          <div class="empty" data-empty>Tudo em dia. Nenhuma ocorrência pendente.</div>
+        </div>
+        <div class="card c7">
+          <h3>Carômetro <small>2º A Informática · 32 estudantes</small></h3>
+          <div class="faces" data-faces></div>
+        </div>
+      </div>
+      <div class="dock" id="dock" aria-label="Navegação"></div>
+    </div>
+  </section>
+
+  <!-- ═══ C ═══ -->
+  <section class="stage" id="p-C" role="tabpanel" aria-labelledby="t-C" hidden>
+    <div class="m C">
+      <div class="rail" aria-label="Menu">
+        <button class="on" aria-label="Início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10H3z"/></svg></button>
+        <button aria-label="Carômetro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button>
+        <button aria-label="Ocorrências"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg></button>
+        <button aria-label="Horários"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+        <button aria-label="Avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg></button>
+      </div>
+      <main>
+        <div class="grid">
+          <div class="card hello c6"><div class="sub" data-hoje></div><h2><span data-saud></span>, <em>Prof.ª Ana</em></h2></div>
+          <div class="card c3 half"><h3>Aulas hoje</h3><div class="num" data-aulas-hoje>5</div><div class="lbl2">próxima às 13:30</div></div>
+          <div class="card c3 half"><h3>Pendentes</h3><div class="num count" data-count>3</div><div class="lbl2">ocorrências sem ciência</div></div>
+          <div class="card c7">
+            <h3>Agenda</h3>
+            <div class="days" data-days></div>
+            <div data-agenda></div>
+          </div>
+          <div class="card c5">
+            <h3>Ocorrências · semana</h3>
+            <svg class="spark" viewBox="0 0 200 56" preserveAspectRatio="none" aria-label="Ocorrências por dia: 2, 4, 3, 6, 3">
+              <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9ef0ff" stop-opacity=".35"/><stop offset="1" stop-color="#9ef0ff" stop-opacity="0"/></linearGradient></defs>
+              <path d="M0 40 L50 22 L100 31 L150 6 L200 31 L200 56 L0 56Z" fill="url(#g)"/>
+              <path d="M0 40 L50 22 L100 31 L150 6 L200 31" fill="none" stroke="#9ef0ff" stroke-width="2"/>
+              <circle cx="196" cy="31" r="3.5" fill="#9ef0ff"/>
+            </svg>
+            <div data-ocs></div>
+            <div class="empty" data-empty>Tudo em dia. Nenhuma ocorrência pendente.</div>
+          </div>
+          <div class="card c12">
+            <h3>Carômetro · 2º A Informática</h3>
+            <div class="faces" data-faces></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ═══ D ═══ -->
+  <section class="stage" id="p-D" role="tabpanel" aria-labelledby="t-D" hidden>
+    <div class="m G D">
+      <nav class="gl vdock gdock" id="vdock" aria-label="Menu"></nav>
+      <main>
+        <div class="gl hello">
+          <div><div class="sub" data-hoje></div><h2><span data-saud></span>, Prof.ª Ana</h2></div>
+          <div class="k">⌕ Buscar estudante, turma ou registro <kbd>Ctrl K</kbd></div>
+        </div>
+        <div class="grid">
+          <div class="gl card c7"><h3>Minha agenda <small>Quadro de horários</small></h3><div class="days" data-days></div><div data-agenda></div></div>
+          <div class="gl card c5"><h3>Ocorrências sem ciência <small class="count" data-count>3</small></h3><div data-ocs></div><div class="empty" data-empty>Tudo em dia. Nenhuma ocorrência pendente.</div></div>
+          <div class="gl card c12"><h3>Carômetro <small>2º A Informática · 32 estudantes</small></h3><div class="faces" data-faces></div></div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ═══ E ═══ -->
+  <section class="stage" id="p-E" role="tabpanel" aria-labelledby="t-E" hidden>
+    <div class="m G E">
+      <main>
+        <div class="gl hello">
+          <div><div class="sub" data-hoje></div><h2><span data-saud></span>, Prof.ª Ana</h2></div>
+          <div class="stat">
+            <div><b data-aulas-hoje>5</b><span>aulas hoje</span></div>
+            <div><b class="count" data-count>3</b><span>sem ciência</span></div>
+            <div><b>2</b><span>avisos novos</span></div>
+          </div>
+          <div class="k">⌕ Buscar estudante, turma ou registro <kbd>Ctrl K</kbd></div>
+        </div>
+        <div class="grid">
+          <div class="gl card c7"><h3>Minha agenda <small>Quadro de horários</small></h3><div class="days" data-days></div><div data-agenda></div></div>
+          <div class="gl card c5"><h3>Ocorrências sem ciência <small>Dar ciência remove da lista</small></h3><div data-ocs></div><div class="empty" data-empty>Tudo em dia. Nenhuma ocorrência pendente.</div></div>
+          <div class="gl card c12"><h3>Carômetro <small>2º A Informática · 32 estudantes</small></h3><div class="faces" data-faces></div></div>
+        </div>
+      </main>
+      <div class="gl hdock gdock" id="hdock" aria-label="Navegação"></div>
+    </div>
+  </section>
+
+  <!-- ═══ F ═══ -->
+  <section class="stage" id="p-F" role="tabpanel" aria-labelledby="t-F" hidden>
+    <div class="m A F">
+      <nav class="glass" aria-label="Menu" data-sidenav></nav>
+      <main>
+        <div class="glass hello card">
+          <div><div class="sub" data-hoje></div><h2><span data-saud></span>, Prof.ª Ana</h2></div>
+          <div class="tiles">
+            <div class="tile"><b data-aulas-hoje>5</b><span>aulas hoje</span></div>
+            <div class="tile"><b class="count" data-count>3</b><span>sem ciência</span></div>
+          </div>
+          <div class="search">Buscar estudante, turma ou registro…</div>
+        </div>
+        <div class="grid">
+          <div class="glass card c7"><h3>Minha agenda</h3><div class="days" data-days></div><div data-agenda></div></div>
+          <div class="glass card c5">
+            <h3>Ocorrências · semana</h3>
+            <svg class="chart" data-chart viewBox="0 0 220 96" role="img" aria-label="Ocorrências registradas por dia nesta semana"></svg>
+            <div data-ocs></div>
+            <div class="empty" data-empty>Tudo em dia. Nenhuma ocorrência pendente.</div>
+          </div>
+          <div class="glass card c12"><h3>Carômetro · 2º A Informática</h3><div class="faces" data-faces></div></div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ═══ G ═══ -->
+  <section class="stage" id="p-G" role="tabpanel" aria-labelledby="t-G" hidden>
+    <div class="m A Gx">
+      <main>
+        <div class="glass hello card">
+          <div><div class="sub" data-hoje></div><h2><span data-saud></span>, Prof.ª Ana</h2></div>
+          <div class="tiles">
+            <div class="tile"><b data-aulas-hoje>5</b><span>aulas hoje</span></div>
+            <div class="tile"><b class="count" data-count>3</b><span>sem ciência</span></div>
+          </div>
+          <div class="search">Buscar estudante, turma ou registro…</div>
+        </div>
+        <div class="grid">
+          <div class="glass card c7"><h3>Minha agenda</h3><div class="days" data-days></div><div data-agenda></div></div>
+          <div class="glass card c5">
+            <h3>Ocorrências · semana</h3>
+            <svg class="chart" data-chart viewBox="0 0 220 96" role="img" aria-label="Ocorrências registradas por dia nesta semana"></svg>
+            <div data-ocs></div>
+            <div class="empty" data-empty>Tudo em dia. Nenhuma ocorrência pendente.</div>
+          </div>
+          <div class="glass card c12"><h3>Carômetro · 2º A Informática</h3><div class="faces" data-faces></div></div>
+        </div>
+      </main>
+      <div class="dock" data-colordock aria-label="Navegação"></div>
+    </div>
+  </section>
+
+  <p class="foot">Dados fictícios de exemplo. Responda no chat com a letra que mais te agradou, ou com o que você misturaria.</p>
+</div>
+
+<script>
+const NOTES={
+ A:{t:'Vidro (glassmorphism)',p:['Cards translúcidos sobre fundo aurora animado','Menu lateral mantido, mas flutuante e “de vidro”','Visual mais marcante e “premium”'],c:['Contraste do texto varia com o fundo: exige cuidado com acessibilidade (alto contraste, VLibras)','blur pesa em celulares mais simples']},
+ B:{t:'Dock (estilo Apple)',p:['Navegação principal num dock flutuante com ampliação','Grid de cards claros, sombra suave, busca rápida Ctrl K','Mais próximo da paleta atual (azul‑marinho + creme)'],c:['O dock comporta poucos itens: os 40+ módulos ficam na busca e num menu “Todos os módulos”','Muda o hábito de quem usa o menu lateral hoje']},
+ C:{t:'Noite bento',p:['Tema escuro com borda que brilha seguindo o cursor','Números grandes, mini‑gráfico, trilho de ícones compacto','Sensação de produto SaaS moderno'],c:['Escuro como padrão foge do tom institucional atual','O efeito de brilho só existe no mouse; no celular fica estático']},
+ D:{t:'Vidro claro + dock lateral',p:['Sidebar de vidro que funciona como dock vertical: ícones ampliam ao passar o mouse','Botão “Expandir menu” mostra os nomes (modo sidebar) e “Recolher” volta ao dock','Vidro claro com texto escuro: contraste bem melhor que o A','Mantém o hábito do menu à esquerda'],c:['Os 40+ módulos ainda precisam de agrupamento (ou do item “Todos os módulos” + busca)','Ampliação só no mouse; no celular vira barra de ícones rolável']},
+ F:{t:'Vidro + Noite bento com sidebar de vidro',p:['Cores e disposição dos cards do A (aurora escura, vidro)','Gráfico de ocorrências da semana, do C, com rótulos por dia','Brilho que segue o cursor nos cards e números em destaque (C)','Sidebar de vidro à esquerda, como hoje'],c:['Texto branco sobre vidro: precisa de um modo de alto contraste sólido para acessibilidade','blur pesa em celulares mais simples']},
+ G:{t:'Vidro + Dock + Noite bento',p:['Cores e disposição dos cards do A','Dock inferior colorido do B, agora em vidro escuro, com ampliação','Gráfico de ocorrências e brilho do cursor do C','Toda a largura da tela fica para o conteúdo'],c:['Poucos itens cabem no dock: os 40+ módulos vão para “Todos os módulos” e para a busca','Mesmo cuidado de contraste do F']},
+ E:{t:'Vidro claro + dock inferior',p:['O B com tema de vidro: cards translúcidos sobre aurora suave','Dock inferior de vidro com ampliação','Toda a largura fica para o conteúdo'],c:['Mesma limitação do B: poucos itens cabem no dock','Muda o hábito de quem usa o menu lateral hoje']}
+};
+const AGENDA={1:[['07:30','Lógica de Programação','Lab 2','#3b82f6'],['09:20','Banco de Dados','Lab 4','#10b981'],['13:30','Projeto Integrador','Sala 12','#f59e0b']],
+2:[['07:30','Redes I','Lab 1','#a855f7'],['10:10','Banco de Dados','Lab 4','#10b981']],
+3:[['07:30','Lógica de Programação','Lab 2','#3b82f6'],['08:20','Lógica de Programação','Lab 2','#3b82f6'],['13:30','Projeto Integrador','Sala 12','#f59e0b'],['15:20','Tutoria','Sala 3','#ef4444'],['16:10','Conselho de classe','Auditório','#64748b']],
+4:[['09:20','Banco de Dados','Lab 4','#10b981'],['13:30','Redes I','Lab 1','#a855f7']],
+5:[['07:30','Projeto Integrador','Sala 12','#f59e0b']]};
+const DIAS=['Seg','Ter','Qua','Qui','Sex'];
+const OCS=[['Atraso recorrente','Lucas M. · 2º A'],['Uso de celular em aula','Beatriz S. · 1º B'],['Elogio: monitoria','Rafael T. · 2º A']];
+const NOMES=['AL','BS','CR','DF','EM','FG','GH','IJ','JK','LM','MN','NP','OQ','PR','RT','SV','TW','VX'];
+const hoje=new Date(); const dow=Math.min(Math.max(hoje.getDay(),1),5);
+const sa=hoje.getHours()<12?'Bom dia':hoje.getHours()<18?'Boa tarde':'Boa noite';
+
+document.querySelectorAll('.m').forEach(m=>{
+  const style=m.classList.contains('G')?'G':m.classList[1];
+  m.querySelectorAll('[data-hoje]').forEach(e=>e.textContent=hoje.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'}));
+  m.querySelectorAll('[data-saud]').forEach(e=>e.textContent=sa);
+  const days=m.querySelector('[data-days]'), ag=m.querySelector('[data-agenda]');
+  function show(d){
+    days.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i+1===d));
+    ag.innerHTML=AGENDA[d].map(([h,n,s,c])=>{
+      const mark=style==='A'?`<span class="pill">${s}</span>`:style!=='C'?`<span class="dot" style="background:${c}"></span>`:`<span class="bar" style="background:${c};box-shadow:0 0 12px ${c}"></span>`;
+      return style==='A'?`<div class="aula"><span class="h">${h}</span><div><div class="n">${n}</div><div class="s">2º A Informática</div></div>${mark}</div>`
+                        :`<div class="aula">${mark}<div><div class="n">${n}</div><div class="s">${s} · 2º A Informática</div></div><span class="h">${h}</span></div>`;
+    }).join('');
+    m.querySelectorAll('[data-aulas-hoje]').forEach(e=>e.textContent=AGENDA[d].length);
+  }
+  DIAS.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>show(i+1);days.appendChild(b)});
+  show(dow);
+  const ocs=m.querySelector('[data-ocs]'); let n=OCS.length;
+  ocs.innerHTML=OCS.map(([t,s])=>`<div class="oc"><div class="t"><b>${t}</b><span>${s}</span></div><button class="ciencia">Dar ciência</button></div>`).join('');
+  ocs.querySelectorAll('.ciencia').forEach(b=>b.onclick=()=>{
+    b.textContent='✓ Ciente'; const row=b.closest('.oc');
+    setTimeout(()=>{row.classList.add('done');n--;m.querySelectorAll('[data-count]').forEach(e=>e.textContent=n);
+      if(n===0)m.querySelector('[data-empty]').classList.add('show')},450);
+  });
+  m.querySelector('[data-faces]').innerHTML=NOMES.slice(0,style==='B'?12:style==='G'?16:18).map(x=>`<div class="face" title="Estudante ${x}">${x}</div>`).join('');
+  if(style==='C'){
+    m.querySelectorAll('.card').forEach(c=>c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--x',(e.clientX-r.left)+'px');c.style.setProperty('--y',(e.clientY-r.top)+'px')}));
+    m.querySelectorAll('.rail button').forEach(b=>b.onclick=()=>{m.querySelectorAll('.rail button').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
+  }
+});
+
+/* Dock com ampliação */
+const DOCK=[['Início','#2c3e5a','M3 11l9-8 9 8v10H3z'],['Carômetro','#3b82f6','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],['Ocorrências','#ef4444','M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z'],['Horários','#10b981','M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2'],['Avisos','#f59e0b','M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9'],['Requerimentos','#a855f7','M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6'],null,['Todos os módulos','#64748b','M4 6h16M4 12h16M4 18h16']];
+const dock=document.getElementById('dock');
+DOCK.forEach((d,i)=>{
+  if(!d){const s=document.createElement('span');s.className='sep';dock.appendChild(s);return}
+  const b=document.createElement('button');b.style.background=d[1];if(i===0)b.classList.add('on');b.setAttribute('aria-label',d[0]);
+  b.innerHTML=`<span class="lbl">${d[0]}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d[2]}"/></svg>`;
+  b.onclick=()=>{dock.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')};
+  dock.appendChild(b);
+});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const base=()=>innerWidth<560?38:46;
+dock.addEventListener('pointermove',e=>{ if(reduce||e.pointerType!=='mouse')return;
+  dock.querySelectorAll('button').forEach(b=>{const r=b.getBoundingClientRect();const dist=Math.abs(e.clientX-(r.left+r.width/2));
+    const s=base()+Math.max(0,1-dist/140)*30;b.style.width=b.style.height=s+'px'})});
+dock.addEventListener('pointerleave',()=>dock.querySelectorAll('button').forEach(b=>b.style.width=b.style.height=''));
+
+/* D/E · docks de vidro */
+function mkBtn(d,i,host,withTxt){
+  const b=document.createElement('button');if(i===0)b.classList.add('on');b.setAttribute('aria-label',d[0]);
+  b.innerHTML=`<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d[2]}"/></svg></span><span class="lbl">${d[0]}</span>`;
+  b.onclick=()=>{host.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')};
+  if(!withTxt)return b;
+  const row=document.createElement('div');row.className='row';row.appendChild(b);
+  const t=document.createElement('span');t.className='txt';t.textContent=d[0];t.onclick=()=>b.click();t.style.cursor='pointer';row.appendChild(t);return row;
+}
+function magnify(host,axis){
+  host.addEventListener('pointermove',e=>{ if(reduce||e.pointerType!=='mouse')return;
+    host.querySelectorAll('button:not(.tog)').forEach(b=>{const r=b.getBoundingClientRect();
+      const dist=axis==='y'?Math.abs(e.clientY-(r.top+r.height/2)):Math.abs(e.clientX-(r.left+r.width/2));
+      const s=(innerWidth<560?36:44)+Math.max(0,1-dist/130)*24;b.style.width=b.style.height=s+'px'})});
+  host.addEventListener('pointerleave',()=>host.querySelectorAll('button').forEach(b=>b.style.width=b.style.height=''));
+}
+const vd=document.getElementById('vdock');
+vd.innerHTML='<div class="logo"><i>S</i><span>Seshat</span></div>';
+DOCK.forEach((d,i)=>{ if(!d){const s=document.createElement('div');s.className='sep';vd.appendChild(s);return} vd.appendChild(mkBtn(d,i,vd,true)) });
+const tog=document.createElement('button');tog.className='tog';tog.textContent='⇥ Expandir menu';
+tog.onclick=()=>{const o=vd.classList.toggle('open');tog.textContent=o?'⇤ Recolher para dock':'⇥ Expandir menu'};
+vd.appendChild(tog);magnify(vd,'y');
+const hd=document.getElementById('hdock');
+DOCK.forEach((d,i)=>{ if(!d){const s=document.createElement('span');s.className='sep';hd.appendChild(s);return} hd.appendChild(mkBtn(d,i,hd,false)) });
+magnify(hd,'x');
+
+/* F/G · sidebar copiada do A, gráfico, dock colorido, brilho do cursor */
+const sideA=document.querySelector('.A:not(.F):not(.Gx) nav').innerHTML;
+document.querySelectorAll('[data-sidenav]').forEach(n=>n.innerHTML=sideA);
+const SEM=[['Seg',2],['Ter',4],['Qua',3],['Qui',6],['Sex',3]];
+document.querySelectorAll('[data-chart]').forEach((svg,k)=>{
+  const W=220,top=16,bot=74,x0=14,x1=206,max=6;
+  const pts=SEM.map(([,v],i)=>[x0+i*(x1-x0)/(SEM.length-1),bot-(v/max)*(bot-top)]);
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const id='gF'+k;
+  svg.innerHTML=`<defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9ef0ff" stop-opacity=".45"/><stop offset="1" stop-color="#9ef0ff" stop-opacity="0"/></linearGradient></defs>
+  ${[0,3,6].map(v=>{const y=bot-(v/max)*(bot-top);return `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.12)" stroke-dasharray="2 3"/>`}).join('')}
+  <path d="${line} L${x1} ${bot} L${x0} ${bot}Z" fill="url(#${id})"/>
+  <path d="${line}" fill="none" stroke="#9ef0ff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  ${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i===3?4.5:2.5}" fill="${i===3?'#9ef0ff':'#0d1b33'}" stroke="#9ef0ff" stroke-width="1.5"/>`).join('')}
+  <text class="v" x="${pts[3][0]}" y="${pts[3][1]-8}" text-anchor="middle">6</text>
+  ${pts.map((p,i)=>`<text x="${p[0]}" y="90" text-anchor="middle">${SEM[i][0]}</text>`).join('')}`;
+});
+document.querySelectorAll('[data-colordock]').forEach(el=>{
+  DOCK.forEach((d,i)=>{
+    if(!d){const s=document.createElement('span');s.className='sep';el.appendChild(s);return}
+    const b=document.createElement('button');b.style.background=d[1];if(i===0)b.classList.add('on');b.setAttribute('aria-label',d[0]);
+    b.innerHTML=`<span class="lbl">${d[0]}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d[2]}"/></svg>`;
+    b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')};
+    el.appendChild(b);
+  });
+  magnify(el,'x');
+});
+document.querySelectorAll('.F .card,.Gx .card').forEach(c=>c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--x',(e.clientX-r.left)+'px');c.style.setProperty('--y',(e.clientY-r.top)+'px')}));
+
+/* Abas */
+const tabs=[...document.querySelectorAll('.tab')];
+function sel(k){
+  tabs.forEach(t=>{const on=t.id==='t-'+k;t.setAttribute('aria-selected',on);document.getElementById('p-'+t.id.slice(2)).hidden=!on});
+  const n=NOTES[k];document.getElementById('note').innerHTML=`<div><h3>${k} · ${n.t}: ganhos</h3><ul>${n.p.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h3>Atenção</h3><ul>${n.c.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+  try{localStorage.setItem('seshat-estilo',k)}catch(e){}
+}
+tabs.forEach(t=>t.onclick=()=>sel(t.id.slice(2)));
+let k0='A';try{k0=localStorage.getItem('seshat-estilo')||'A'}catch(e){}
+sel(NOTES[k0]?k0:'A');
+</script>
