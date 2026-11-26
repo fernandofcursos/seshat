@@ -57,8 +57,8 @@ export function CommandSearch({ groups }: { groups: NavGroup[] }) {
           className="flex w-full items-center gap-2 rounded-[inherit] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Search className="h-4 w-4" aria-hidden />
-          <span className="flex-1 text-left">Buscar tela…</span>
-          <kbd className="vd-mono rounded border px-1.5 text-xs">Ctrl K</kbd>
+          <span className="min-w-0 flex-1 truncate text-left">Buscar tela…</span>
+          <kbd className="vd-mono hidden rounded border px-1.5 text-xs sm:inline">Ctrl K</kbd>
         </button>
       </GlassPanel>
       <Dialog open={open} onOpenChange={mudar}>

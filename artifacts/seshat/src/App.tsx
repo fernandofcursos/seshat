@@ -3,7 +3,6 @@ import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SidebarProvider } from "@/components/ui/sidebar";
 import { AuthProvider, useAuth } from "@/contexts/auth";
 import { ChangePasswordDialog } from "@/components/change-password-dialog";
 import { AudioDescricao } from "@/components/audio-descricao";
@@ -183,13 +182,11 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <SidebarProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <AuthProvider>
-              <AppRoutes />
-            </AuthProvider>
-          </WouterRouter>
-        </SidebarProvider>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </WouterRouter>
         <InstalarApp />
         <StatusRede />
         <ControleFonte />

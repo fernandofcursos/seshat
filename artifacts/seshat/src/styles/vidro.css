@@ -3,8 +3,10 @@
 html[data-vd-tema="escuro"] {
   --vd-fundo: #0d1b33;
   --vd-texto: #f4f7ff;
-  --vd-texto-suave: rgba(244, 247, 255, 0.72);
+  --vd-texto-suave: rgba(244, 247, 255, 0.9);
   --vd-vidro: rgba(255, 255, 255, 0.12);
+  /* Véu sob o vidro: garante texto >= 4.5:1 sobre o ponto mais claro da aurora (âmbar). */
+  --vd-vidro-veu: rgba(13, 27, 51, 0.5);
   --vd-vidro-borda: rgba(255, 255, 255, 0.28);
   --vd-vidro-blur: blur(18px) saturate(160%);
   --vd-vidro-solido: #1b2a47;
@@ -21,6 +23,7 @@ html[data-vd-tema="claro"] {
   --vd-texto: #16213a;
   --vd-texto-suave: rgba(22, 33, 58, 0.72);
   --vd-vidro: rgba(255, 255, 255, 0.55);
+  --vd-vidro-veu: transparent;
   --vd-vidro-borda: rgba(255, 255, 255, 0.85);
   --vd-vidro-blur: blur(20px) saturate(170%);
   --vd-vidro-solido: #ffffff;
@@ -34,11 +37,14 @@ html[data-vd-tema="claro"] {
 
 :root {
   --vd-raio-card: 22px;
-  --vd-dock-altura: 72px;
+  /* Altura ocupada pelo dock a partir da borda de baixo: bottom-2 + pt-8 + pb-2 (rem) + ícone 44px + borda. */
+  --vd-dock-altura: calc(3rem + 46px);
 }
 
 .vd-glass {
-  background: var(--vd-vidro);
+  background:
+    linear-gradient(var(--vd-vidro), var(--vd-vidro)),
+    linear-gradient(var(--vd-vidro-veu, transparent), var(--vd-vidro-veu, transparent));
   border: 1px solid var(--vd-vidro-borda);
   border-radius: var(--vd-raio-card);
   color: var(--vd-texto);
@@ -88,12 +94,14 @@ html[data-vd-tema="claro"] {
 /* Brilho que segue o cursor (GlassCard spotlight) */
 .vd-spotlight {
   position: relative;
+  isolation: isolate; /* brilho fica abaixo do conteúdo, acima do fundo do vidro */
 }
 
 .vd-spotlight::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: -1;
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;

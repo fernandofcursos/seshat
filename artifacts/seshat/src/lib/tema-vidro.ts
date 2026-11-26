@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 export type TemaVidro = "escuro" | "claro";
 
@@ -68,7 +68,8 @@ export function useTemaVidro(): TemaVidro {
     return observar(QUERY_ESCURO, atualizar);
   }, []);
 
-  useEffect(() => {
+  // Layout effect: grava o tema antes da primeira pintura (sem quadro sem tema).
+  useLayoutEffect(() => {
     document.documentElement.dataset.vdTema = tema;
   }, [tema]);
 

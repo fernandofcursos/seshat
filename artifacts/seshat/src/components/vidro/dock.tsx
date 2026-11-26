@@ -136,12 +136,12 @@ export function Dock({ atalhos, isActive, onTodosModulos }: DockProps) {
             >
               <Icone className="h-1/2 w-1/2" aria-hidden="true" />
               {ativo && (
-                <span aria-hidden="true" className="absolute -bottom-1.5 h-1 w-1 rounded-full bg-white" />
+                <span aria-hidden="true" className="absolute -bottom-1.5 h-1 w-1 rounded-full bg-[color:var(--vd-texto)]" />
               )}
             </Link>
           );
         })}
-        <span aria-hidden="true" className="mx-1 h-8 w-px shrink-0 self-center bg-white/30" />
+        <span aria-hidden="true" className="mx-1 h-8 w-px shrink-0 self-center bg-current opacity-30" />
         <button
           type="button"
           aria-label="Todos os módulos"
