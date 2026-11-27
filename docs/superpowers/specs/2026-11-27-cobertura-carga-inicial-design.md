@@ -46,7 +46,7 @@ o que impede medir e impede compartilhar o resultado sem expor dados pessoais.
   as rotas `POST /api/import/alunos-seshat` e `/professores-seshat` passam a devolver esses campos além dos atuais (aditivo, nada quebra).
   - Motivo = mensagem de erro sem o prefixo que identifica a pessoa (`Aluno "…": `, `Servidor "…": `); o restante (sigla de turma, disciplina, causa) é a chave do agrupamento.
   - Ordenado por contagem decrescente.
-- **Tela:** nos cards 6 (alunos) e de professores, bloco "Cobertura" com as porcentagens (verde ≥ 98%, vermelho abaixo),
+- **Tela:** nos cards 6 (alunos) e de professores, bloco "Cobertura" com as porcentagens (verde quando superior a 98%, vermelho caso contrário),
   tabela "motivo × quantidade" com botão "Copiar resumo" (texto puro), e a lista nominal atual em um `<details>` recolhido.
 - **Testes:** unitários da função (cálculo, agrupamento, ausência de nomes no resumo) e da rota (campos novos presentes).
 
