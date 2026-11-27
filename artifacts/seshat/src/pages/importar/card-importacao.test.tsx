@@ -1,0 +1,80 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const toast = vi.fn();
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
+
+import { CardImportacao } from "./card-importacao";
+import type { Formato } from "./formatos";
+
+const formatoJson = (over: Partial<Formato> = {}): Formato =>
+  ({
+    id: "json",
+    rotulo: "JSON do Banco Geral",
+    extensoes: [".json"],
+    ler: vi.fn(async () => ({ ok: true, dados: { x: 1 }, resumo: "2 alunos" })),
+    enviar: vi.fn(async () => ({ total: 2 })),
+    Resultado: ({ resultado, previa }: { resultado: { total: number }; previa: boolean }) => (
+      <p>{previa ? "prévia" : "final"} {resultado.total}</p>
+    ),
+    ...over,
+  }) as Formato;
+
+const renderCard = (props: Partial<React.ComponentProps<typeof CardImportacao>>) =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CardImportacao titulo="Alunos" descricao="d" formatos={[]} {...props} />
+    </QueryClientProvider>,
+  );
+
+const escolher = (container: HTMLElement, nome: string) =>
+  fireEvent.change(container.querySelector("input[type=file]")!, { target: { files: [new File(["{}"], nome)] } });
+
+describe("CardImportacao", () => {
+  it("reconhece, importa no clique e mostra o resultado", async () => {
+    const f = formatoJson();
+    const { container } = renderCard({ formatos: [f] });
+    escolher(container, "a.json");
+    expect(await screen.findByText(/Reconhecido: JSON do Banco Geral — 2 alunos/)).toBeInTheDocument();
+    expect(f.enviar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Importar" }));
+    expect(await screen.findByText("final 2")).toBeInTheDocument();
+    expect(f.enviar).toHaveBeenCalledWith({ x: 1 });
+  });
+  it("extensão não aceita: aviso e botão desabilitado", async () => {
+    const { container } = renderCard({ formatos: [formatoJson()] });
+    escolher(container, "a.pdf");
+    expect(await screen.findByText(/Formato não aceito aqui/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Importar" })).toBeDisabled();
+  });
+  it("conteúdo recusado: mostra o erro da leitura", async () => {
+    const f = formatoJson({ ler: vi.fn(async () => ({ ok: false as const, erro: "Este é o JSON da grade (professores) — use o card Professores" })) });
+    const { container } = renderCard({ formatos: [f] });
+    escolher(container, "a.json");
+    expect(await screen.findByText(/use o card Professores/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Importar" })).toBeDisabled();
+  });
+  it("formato com analisar: Analisar antes de Importar", async () => {
+    const f = formatoJson({ analisar: vi.fn(async () => ({ total: 9 })) });
+    const { container } = renderCard({ formatos: [f] });
+    escolher(container, "a.json");
+    fireEvent.click(await screen.findByRole("button", { name: "Analisar" }));
+    expect(await screen.findByText("prévia 9")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Importar" }));
+    expect(await screen.findByText("final 2")).toBeInTheDocument();
+  });
+  it("trocar de arquivo limpa o resultado anterior", async () => {
+    const { container } = renderCard({ formatos: [formatoJson()] });
+    escolher(container, "a.json");
+    fireEvent.click(await screen.findByRole("button", { name: "Importar" }));
+    await screen.findByText("final 2");
+    escolher(container, "b.json");
+    await screen.findByText(/Reconhecido/);
+    expect(screen.queryByText("final 2")).toBeNull();
+  });
+  it("botão Template aparece quando há template", () => {
+    renderCard({ formatos: [formatoJson()], template: { nome: "t.csv", conteudo: "a" } });
+    expect(screen.getByRole("button", { name: /Template/ })).toBeInTheDocument();
+  });
+});
