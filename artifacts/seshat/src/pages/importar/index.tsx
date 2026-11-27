@@ -24,7 +24,7 @@ export default function ImportarPage() {
         />
         <CardImportacao
           titulo="Professores"
-          descricao="Importe professores e grade. O formato é reconhecido pelo arquivo escolhido."
+          descricao="Importe professores e grade. Importe a base de alunos antes — as turmas vêm dela. O formato é reconhecido pelo arquivo escolhido."
           formatos={[jsonProfessores, planilhaDocentes, csvProfessores]}
           template={TEMPLATES.professores}
           destaque

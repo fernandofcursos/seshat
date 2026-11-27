@@ -15,6 +15,7 @@ describe("ImportarPage", () => {
     }
     expect(screen.queryByText(/Planilha de Docentes \(\.xlsx\)/)).toBeNull();
     expect(screen.queryByText(/6\. Importar Base de Alunos/)).toBeNull();
+    expect(screen.getByText(/Importe a base de alunos antes — as turmas vêm dela\./)).toBeInTheDocument();
     expect(screen.getByText(/Aceita: JSON do Banco Geral, CSV/)).toBeInTheDocument();
     expect(screen.getByText(/Aceita: JSON da grade, Planilha de docentes \(\.xlsx\), CSV/)).toBeInTheDocument();
   });

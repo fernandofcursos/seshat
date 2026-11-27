@@ -112,4 +112,26 @@ describe("CardImportacao", () => {
     expect(screen.queryByText("final 99")).toBeNull();
     expect(screen.getByRole("button", { name: "Importar" })).toBeEnabled();
   });
+  it("depois do sucesso o Importar fica desabilitado até escolher outro arquivo", async () => {
+    const { container } = renderCard({ formatos: [formatoJson()] });
+    escolher(container, "a.json");
+    fireEvent.click(await screen.findByRole("button", { name: "Importar" }));
+    await screen.findByText("final 2");
+    expect(screen.getByRole("button", { name: "Importar" })).toBeDisabled();
+    escolher(container, "b.json");
+    await screen.findByText(/Reconhecido/);
+    expect(screen.getByRole("button", { name: "Importar" })).toBeEnabled();
+  });
+  it("durante a importação a área de arquivo fica desabilitada", async () => {
+    let libera!: (v: unknown) => void;
+    const enviar = vi.fn(() => new Promise((r) => (libera = r)));
+    const { container } = renderCard({ formatos: [formatoJson({ enviar })] });
+    escolher(container, "a.json");
+    fireEvent.click(await screen.findByRole("button", { name: "Importar" }));
+    await screen.findByRole("button", { name: "Importando…" });
+    expect(container.querySelector("input[type=file]")).toBeDisabled();
+    libera({ total: 2 });
+    await screen.findByText("final 2");
+    expect(container.querySelector("input[type=file]")).not.toBeDisabled();
+  });
 });

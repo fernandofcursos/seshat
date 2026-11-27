@@ -81,8 +81,23 @@ const previaCsv = (colunas: string[]) =>
     );
   };
 
+type Assunto = "cursos" | "disciplinas" | "turmas" | "estudantes" | "professores";
+const CARD: Record<Assunto, string> = { cursos: "Cursos", disciplinas: "Disciplinas", turmas: "Turmas", estudantes: "Alunos", professores: "Professores" };
+
+// Descobre o assunto do CSV pelo cabeçalho distintivo (ordem importa).
+function detectarAssunto(colunas: string[]): Assunto | null {
+  const tem = (c: string) => colunas.includes(c);
+  if (tem("email")) return "professores";
+  if (tem("turmaSigla")) return "estudantes";
+  if (tem("sigla") && tem("cursoNome")) return "turmas";
+  if (tem("cursoNome")) return "disciplinas";
+  if (tem("nome")) return "cursos";
+  return null;
+}
+
 function criarFormatoCsv(opcoes: {
   id: string;
+  assunto: Assunto;
   obrigatorias: string[];
   colunas: string[];
   enviar: (linhas: Linhas) => Promise<ResultadoCsv>;
@@ -91,7 +106,16 @@ function criarFormatoCsv(opcoes: {
     id: opcoes.id,
     rotulo: "CSV",
     extensoes: [".csv", ".txt"],
-    ler: async (file) => lerCsv(await file.text(), opcoes.obrigatorias, "CSV"),
+    ler: async (file) => {
+      const texto = await file.text();
+      const bruto = lerCsv(texto, [], opcoes.assunto);
+      if (!bruto.ok) return bruto;
+      const assunto = detectarAssunto(Object.keys(bruto.dados[0]));
+      if (assunto && assunto !== opcoes.assunto) {
+        return { ok: false, erro: `Este é o CSV de ${assunto} — use o card ${CARD[assunto]}` };
+      }
+      return lerCsv(texto, opcoes.obrigatorias, opcoes.assunto);
+    },
     enviar: opcoes.enviar,
     Previa: previaCsv(opcoes.colunas),
     Resultado: ResultadoCsvBloco,
@@ -100,6 +124,7 @@ function criarFormatoCsv(opcoes: {
 
 export const csvCursos = criarFormatoCsv({
   id: "csv-cursos",
+  assunto: "cursos",
   obrigatorias: ["nome"],
   colunas: ["nome", "descricao", "turnoNome", "ativo"],
   enviar: (rows) =>
@@ -108,6 +133,7 @@ export const csvCursos = criarFormatoCsv({
 
 export const csvDisciplinas = criarFormatoCsv({
   id: "csv-disciplinas",
+  assunto: "disciplinas",
   obrigatorias: ["nome", "cursoNome"],
   colunas: ["nome", "cursoNome", "turnoNome", "ativo"],
   enviar: (rows) =>
@@ -116,6 +142,7 @@ export const csvDisciplinas = criarFormatoCsv({
 
 export const csvTurmas = criarFormatoCsv({
   id: "csv-turmas",
+  assunto: "turmas",
   obrigatorias: ["sigla", "cursoNome"],
   colunas: ["sigla", "descricao", "cursoNome", "turnoNomes", "ano", "semestre"],
   enviar: (rows) =>
@@ -124,6 +151,7 @@ export const csvTurmas = criarFormatoCsv({
 
 export const csvEstudantes = criarFormatoCsv({
   id: "csv-estudantes",
+  assunto: "estudantes",
   obrigatorias: ["nome", "turmaSigla"],
   colunas: ["nome", "registro", "emailProprio", "emailResponsavel", "turmaSigla"],
   enviar: (rows) =>
@@ -142,6 +170,7 @@ export const csvEstudantes = criarFormatoCsv({
 
 export const csvProfessores = criarFormatoCsv({
   id: "csv-professores",
+  assunto: "professores",
   obrigatorias: ["nome", "email"],
   colunas: ["nome", "email", "disciplinaNome", "cursoNome", "turnoNome"],
   enviar: (rows) =>

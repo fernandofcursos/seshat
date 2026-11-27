@@ -117,6 +117,7 @@ export function CardImportacao({ titulo, descricao, formatos, template, destaque
           nome={arquivo?.name ?? null}
           onArquivo={aoArquivo}
           onAviso={(msg) => toast({ title: msg })}
+          desabilitada={ocupado}
         />
         {leitura?.ok === true && formato && (
           <div className="space-y-2">
@@ -130,7 +131,7 @@ export function CardImportacao({ titulo, descricao, formatos, template, destaque
             <span>{leitura.erro}</span>
           </p>
         )}
-        <Button onClick={aoClicar} disabled={!pronto || ocupado}>
+        <Button onClick={aoClicar} disabled={!pronto || ocupado || !!resultado}>
           {textoBotao}
         </Button>
         {formato && exibido && <formato.Resultado resultado={exibido} previa={!resultado} />}

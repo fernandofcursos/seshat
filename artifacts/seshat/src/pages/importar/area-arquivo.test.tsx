@@ -48,4 +48,15 @@ describe("AreaArquivo", () => {
     render(<AreaArquivo aceita={[".json"]} nome="base.json" onArquivo={vi.fn()} />);
     expect(screen.getByText("base.json")).toBeInTheDocument();
   });
+  it("desabilitada: input desabilitado e change/drop não chamam onArquivo", () => {
+    const onArquivo = vi.fn();
+    const { container } = render(<AreaArquivo aceita={[".json"]} nome={null} onArquivo={onArquivo} desabilitada />);
+    const input = container.querySelector("input[type=file]") as HTMLInputElement;
+    expect(input).toBeDisabled();
+    const zona = screen.getByText(/Arraste o arquivo aqui/).closest("label")!;
+    expect(zona).toHaveAttribute("aria-disabled", "true");
+    fireEvent.change(input, { target: { files: [arquivo()] } });
+    fireEvent.drop(zona, { dataTransfer: { files: [arquivo()], types: ["Files"] } });
+    expect(onArquivo).not.toHaveBeenCalled();
+  });
 });
