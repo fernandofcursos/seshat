@@ -78,7 +78,7 @@ function OfertasModal({ disc, cursos, turnos, onClose }: {
     <DialogContent className="max-w-2xl">
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
-          <Grid3X3 className="w-4 h-4 text-violet-500" />
+          <Grid3X3 className="w-4 h-4 text-violet-800 dark:text-violet-300" />
           Cursos e Turnos — {disc.nome}
           <Badge variant="outline" className="text-xs font-mono">{disc.sigla}</Badge>
         </DialogTitle>
@@ -169,7 +169,7 @@ function EditarDiscDialog({ disc, onClose }: { disc: Disc; onClose: () => void }
     <DialogContent className="max-w-md">
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
-          <Edit2 className="w-4 h-4 text-violet-500" />
+          <Edit2 className="w-4 h-4 text-violet-800 dark:text-violet-300" />
           Editar Unidade Curricular
         </DialogTitle>
       </DialogHeader>
@@ -235,7 +235,7 @@ function DiscRow({ disc, cursos, turnos, onDelete }: {
   return (
     <>
       <div className="flex items-start gap-3 p-4 rounded-lg border bg-card hover:border-primary/30 transition-colors shadow-sm">
-        <div className="p-2 bg-violet-100 text-violet-700 rounded-md shrink-0 mt-0.5">
+        <div className="p-2 bg-violet-100 dark:bg-violet-950 text-violet-800 dark:text-violet-300 rounded-md shrink-0 mt-0.5">
           <BookOpen className="w-4 h-4" />
         </div>
         <div className="flex-1 min-w-0">
@@ -258,7 +258,7 @@ function DiscRow({ disc, cursos, turnos, onDelete }: {
         </div>
         <div className="flex gap-1 shrink-0">
           <Button
-            variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-violet-600 hover:bg-violet-50"
+            variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-violet-700 dark:hover:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-950"
             title="Configurar cursos e turnos"
             onClick={() => setShowOfertas(true)}
           >

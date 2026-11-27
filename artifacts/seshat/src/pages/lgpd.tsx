@@ -23,7 +23,7 @@ export default function LgpdPage() {
       </div>
 
       {hasPendingConsents && (
-        <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 text-sm text-amber-600 flex items-center gap-2">
+        <div className="rounded-lg bg-amber-100 dark:bg-amber-950 border border-amber-300 dark:border-amber-700 p-3 text-sm text-amber-800 dark:text-amber-200 flex items-center gap-2">
           <span className="font-semibold">⚠️ Você tem {pendingConsents.length} consentimento(s) pendente(s)</span>
           <Button size="sm" className="ml-auto h-7 text-xs" onClick={() => setModalOpen(true)}>Resolver</Button>
         </div>
@@ -43,7 +43,7 @@ export default function LgpdPage() {
               {Object.values(CONSENT_PURPOSES).map((p) => (
                 <div key={p.id} className="flex items-center gap-2 text-xs">
                   {consents[p.id] ? (
-                    <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle className="w-3.5 h-3.5 text-emerald-800 dark:text-emerald-300" />
                   ) : (
                     <XCircle className="w-3.5 h-3.5 text-muted-foreground" />
                   )}
@@ -54,7 +54,7 @@ export default function LgpdPage() {
                     <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">Obrigatório</span>
                   )}
                   {p.sensitive && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-medium">Sensível</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200 font-medium">Sensível</span>
                   )}
                 </div>
               ))}

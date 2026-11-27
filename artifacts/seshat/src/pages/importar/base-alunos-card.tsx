@@ -49,7 +49,7 @@ export function BaseAlunosCard() {
 
         {resultado && (
           <div className="space-y-2 text-sm">
-            <p className="flex items-center gap-1.5 text-emerald-700">
+            <p className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
               <CheckCircle2 className="w-4 h-4" />
               Alunos: {resultado.estudantes.criados} criados, {resultado.estudantes.atualizados} atualizados ·
               Responsáveis: {resultado.responsaveis.criados} criados, {resultado.responsaveis.atualizados} atualizados ·

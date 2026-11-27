@@ -61,7 +61,7 @@ function ImportCard({
           <div>
             <CardTitle className="text-base font-semibold">{title}</CardTitle>
             <CardDescription className="mt-1 text-xs">{description}</CardDescription>
-            {note && <p className="mt-1 text-xs text-muted-foreground/70 italic">{note}</p>}
+            {note && <p className="mt-1 text-xs text-muted-foreground italic">{note}</p>}
           </div>
           <Button variant="outline" size="sm" className="shrink-0 text-xs h-7 px-2 gap-1"
             onClick={() => downloadTemplate(templateName, templateContent)}>
@@ -102,16 +102,16 @@ function ImportCard({
         )}
 
         {result && (
-          <div className={`rounded-lg p-4 text-sm space-y-2 ${result.errors.length === 0 ? "bg-green-50 border border-green-200" : "bg-amber-50 border border-amber-200"}`}>
+          <div className={`rounded-lg p-4 text-sm space-y-2 ${result.errors.length === 0 ? "bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-700" : "bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-700"}`}>
             <div className="flex items-center gap-2 font-semibold">
               {result.errors.length === 0 ? (
-                <><CheckCircle2 className="w-4 h-4 text-green-600" /><span className="text-green-700">{result.imported} registro{result.imported !== 1 ? "s" : ""} importado{result.imported !== 1 ? "s" : ""} com sucesso!</span></>
+                <><CheckCircle2 className="w-4 h-4 text-green-800 dark:text-green-300" /><span className="text-green-800 dark:text-green-300">{result.imported} registro{result.imported !== 1 ? "s" : ""} importado{result.imported !== 1 ? "s" : ""} com sucesso!</span></>
               ) : (
-                <><AlertCircle className="w-4 h-4 text-amber-600" /><span className="text-amber-700">{result.imported} importado{result.imported !== 1 ? "s" : ""}, {result.errors.length} erro{result.errors.length !== 1 ? "s" : ""}</span></>
+                <><AlertCircle className="w-4 h-4 text-amber-800 dark:text-amber-300" /><span className="text-amber-800 dark:text-amber-300">{result.imported} importado{result.imported !== 1 ? "s" : ""}, {result.errors.length} erro{result.errors.length !== 1 ? "s" : ""}</span></>
               )}
             </div>
             {result.errors.length > 0 && (
-              <ul className="space-y-1 text-xs text-amber-700 pl-6 list-disc">
+              <ul className="space-y-1 text-xs text-amber-800 dark:text-amber-300 pl-6 list-disc">
                 {result.errors.map((err, i) => <li key={i}>{err}</li>)}
               </ul>
             )}
@@ -140,14 +140,14 @@ function EntityResultSection({ label, result }: { label: string; result: EntityR
         {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
         {label}
         <span className="ml-auto flex gap-3 text-xs text-muted-foreground font-normal">
-          <span className="text-green-700 font-medium">{result.novos} novos</span>
+          <span className="text-green-800 dark:text-green-300 font-medium">{result.novos} novos</span>
           <span>{result.existentes} existentes</span>
           {result.sem_email !== undefined && <span>{result.sem_email} sem e-mail</span>}
-          {result.erros.length > 0 && <span className="text-amber-600">{result.erros.length} erros</span>}
+          {result.erros.length > 0 && <span className="text-amber-800 dark:text-amber-300">{result.erros.length} erros</span>}
         </span>
       </button>
       {open && result.erros.length > 0 && (
-        <ul className="pl-6 mt-1 space-y-0.5 list-disc text-xs text-amber-700">
+        <ul className="pl-6 mt-1 space-y-0.5 list-disc text-xs text-amber-800 dark:text-amber-300">
           {result.erros.map((e, i) => <li key={i}>{e}</li>)}
         </ul>
       )}
@@ -226,7 +226,7 @@ function PlanilhaDocentesCard() {
         )}
 
         {result && (
-          <div className={`rounded-lg border p-4 space-y-3 ${finalResult ? "bg-green-50 border-green-200" : "bg-muted/30 border-border/50"}`}>
+          <div className={`rounded-lg border p-4 space-y-3 ${finalResult ? "bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-700" : "bg-muted/30 border-border/50"}`}>
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               {finalResult ? "Resultado da Importação" : "Pré-visualização (não importado)"}
             </p>

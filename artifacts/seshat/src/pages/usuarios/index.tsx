@@ -99,9 +99,9 @@ function ResponsaveisSelector({
       {selected.length > 0 && (
         <div className="flex flex-wrap gap-1.5 pt-1">
           {selected.map((r) => (
-            <span key={r.id} className="flex items-center gap-1 bg-indigo-50 border border-indigo-200 text-indigo-800 rounded-full px-2 py-0.5 text-xs">
+            <span key={r.id} className="flex items-center gap-1 bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-700 text-indigo-800 dark:text-indigo-200 rounded-full px-2 py-0.5 text-xs">
               {r.nome ?? r.codigoAcesso}
-              <button type="button" onClick={() => toggle(r)} className="ml-0.5 hover:text-red-600">
+              <button type="button" onClick={() => toggle(r)} className="ml-0.5 hover:text-red-700 dark:hover:text-red-300">
                 <X className="w-3 h-3" />
               </button>
             </span>
@@ -182,7 +182,7 @@ function DisciplinasModal({
           allDisciplinas.filter((d) => d.ofertas.length > 0).map((disc) => (
             <div key={disc.id}>
               <p className="text-sm font-semibold text-foreground mb-1.5 flex items-center gap-2">
-                <BookOpen className="w-3.5 h-3.5 text-violet-500" />{disc.nome}
+                <BookOpen className="w-3.5 h-3.5 text-violet-800 dark:text-violet-300" />{disc.nome}
               </p>
               <div className="space-y-1 pl-5">
                 {disc.ofertas.map((o) => (
@@ -520,7 +520,7 @@ function EditarUsuarioModal({
         {isEstudante && (
           <div className="space-y-2">
             <Label className="flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-indigo-500" />
+              <Users className="w-3.5 h-3.5 text-indigo-800 dark:text-indigo-300" />
               Pai / Responsável
               <span className="text-xs font-normal text-muted-foreground ml-1">(opcional)</span>
             </Label>
@@ -541,7 +541,7 @@ function EditarUsuarioModal({
           <div className="flex items-center gap-2 px-3 py-2 rounded-md border bg-muted/30 text-sm font-mono text-muted-foreground">
             <Lock className="w-3.5 h-3.5 shrink-0" />
             <span>{usuario.codigoAcesso}</span>
-            <span className="text-xs text-muted-foreground/60 ml-1">(gerado automaticamente, não editável)</span>
+            <span className="text-xs text-muted-foreground ml-1">(gerado automaticamente, não editável)</span>
           </div>
         </div>
 
@@ -559,11 +559,11 @@ function EditarUsuarioModal({
           <Label className="text-sm">Resetar Senha</Label>
           <p className="text-xs text-muted-foreground">Gera uma nova senha provisória e a envia por e-mail ao usuário. O flag "primeiro acesso" será ativado automaticamente.</p>
           {senhaReset ? (
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+            <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-700">
+              <AlertCircle className="w-4 h-4 text-amber-800 dark:text-amber-300 shrink-0" />
               <div>
-                <p className="text-xs text-amber-700 font-medium">Nova senha provisória (anote agora):</p>
-                <p className="font-mono font-bold text-amber-900">{senhaReset}</p>
+                <p className="text-xs text-amber-800 dark:text-amber-300 font-medium">Nova senha provisória (anote agora):</p>
+                <p className="font-mono font-bold text-amber-900 dark:text-amber-100">{senhaReset}</p>
               </div>
             </div>
           ) : (
@@ -611,7 +611,7 @@ function UsuarioRow({
           {usuario.fotoUrl && <AvatarImage src={usuario.fotoUrl} alt={usuario.email} className="object-cover" />}
           <AvatarFallback className="text-sm bg-primary/10 text-primary font-semibold">{getInitials(usuario)}</AvatarFallback>
         </Avatar>
-        <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="absolute inset-0 bg-[rgb(0_0_0/0.4)] rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
           <Camera className="w-3.5 h-3.5 text-white" />
         </div>
       </div>
@@ -629,7 +629,7 @@ function UsuarioRow({
               {calcIdadeStr(usuario.dataNascimento)} anos
             </span>
           )}
-          {usuario.primeiroAcesso && <span className="text-xs bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full font-medium">1º acesso</span>}
+          {usuario.primeiroAcesso && <span className="text-xs bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200 px-1.5 py-0.5 rounded-full font-medium">1º acesso</span>}
         </div>
         <div className="flex flex-wrap gap-1 mt-1">
           {usuario.roles.map((r) => (
@@ -817,24 +817,24 @@ function NovoUsuarioModal({
             Anote as credenciais abaixo — a senha não será exibida novamente.
             {createdCreds.nome && <> Um e-mail foi enviado para <strong>{createdCreds.email}</strong>.</>}
           </p>
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-3">
+          <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-700 rounded-lg p-4 space-y-3">
             {createdCreds.nome && (
               <div>
-                <p className="text-xs text-amber-700 font-medium mb-0.5">Nome</p>
-                <p className="font-semibold text-amber-900">{createdCreds.nome}</p>
+                <p className="text-xs text-amber-800 dark:text-amber-300 font-medium mb-0.5">Nome</p>
+                <p className="font-semibold text-amber-900 dark:text-amber-100">{createdCreds.nome}</p>
               </div>
             )}
             <div>
-              <p className="text-xs text-amber-700 font-medium mb-0.5">E-mail</p>
-              <p className="font-mono text-sm text-amber-900">{createdCreds.email}</p>
+              <p className="text-xs text-amber-800 dark:text-amber-300 font-medium mb-0.5">E-mail</p>
+              <p className="font-mono text-sm text-amber-900 dark:text-amber-100">{createdCreds.email}</p>
             </div>
             <div>
-              <p className="text-xs text-amber-700 font-medium mb-0.5">Código de Acesso</p>
-              <p className="font-mono text-xl font-bold text-amber-900 tracking-widest">{createdCreds.codigo}</p>
+              <p className="text-xs text-amber-800 dark:text-amber-300 font-medium mb-0.5">Código de Acesso</p>
+              <p className="font-mono text-xl font-bold text-amber-900 dark:text-amber-100 tracking-widest">{createdCreds.codigo}</p>
             </div>
             <div>
-              <p className="text-xs text-amber-700 font-medium mb-0.5">Senha Provisória</p>
-              <p className="font-mono text-xl font-bold text-amber-900">{createdCreds.senha}</p>
+              <p className="text-xs text-amber-800 dark:text-amber-300 font-medium mb-0.5">Senha Provisória</p>
+              <p className="font-mono text-xl font-bold text-amber-900 dark:text-amber-100">{createdCreds.senha}</p>
             </div>
           </div>
           <Button className="w-full" onClick={onClose}>Fechar</Button>
@@ -893,8 +893,8 @@ function NovoUsuarioModal({
         <div className="space-y-2">
           <Label>Perfil(s)</Label>
           {ehMenorEstudante && (
-            <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
-              <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-600" />
+            <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-700 text-xs text-amber-800 dark:text-amber-200">
+              <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-800 dark:text-amber-300" />
               Usuário menor de 18 anos com perfil <strong>estudante</strong> não pode ter outros perfis combinados.
             </div>
           )}
@@ -924,7 +924,7 @@ function NovoUsuarioModal({
         {temEstudante && (
           <div className="space-y-2">
             <Label className="flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-indigo-500" />
+              <Users className="w-3.5 h-3.5 text-indigo-800 dark:text-indigo-300" />
               Pai / Responsável
               <span className="text-xs font-normal text-muted-foreground ml-1">(opcional)</span>
             </Label>
@@ -942,7 +942,7 @@ function NovoUsuarioModal({
               {allDisciplinas.filter((d) => d.ofertas.length > 0).map((disc) => (
                 <div key={disc.id}>
                   <p className="text-xs font-semibold text-foreground mb-1 flex items-center gap-1.5">
-                    <BookOpen className="w-3 h-3 text-violet-500" />{disc.nome}
+                    <BookOpen className="w-3 h-3 text-violet-800 dark:text-violet-300" />{disc.nome}
                   </p>
                   <div className="grid grid-cols-2 gap-1 pl-4">
                     {disc.ofertas.map((o) => (
@@ -960,7 +960,7 @@ function NovoUsuarioModal({
 
         {temCoordenador && (
           <div className="space-y-2">
-            <Label className="flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5 text-violet-500" />Curso(s) que coordena</Label>
+            <Label className="flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5 text-violet-800 dark:text-violet-300" />Curso(s) que coordena</Label>
             {allCursos.length === 0 ? (
               <p className="text-sm text-muted-foreground">Carregando cursos...</p>
             ) : (

@@ -60,7 +60,7 @@ export function ProfessoresSeshatCard() {
 
         {resultado && (
           <div className="space-y-2 text-sm">
-            <p className="flex items-center gap-1.5 text-emerald-700">
+            <p className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
               <CheckCircle2 className="w-4 h-4" />
               Servidores: {resultado.servidores.criados} criados, {resultado.servidores.atualizados} atualizados,
               {" "}{resultado.servidores.unidos} unidos · Usuários: {resultado.usuarios.criados} criados, {resultado.usuarios.ligados} ligados ·

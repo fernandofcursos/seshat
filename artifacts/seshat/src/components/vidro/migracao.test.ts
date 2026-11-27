@@ -17,6 +17,8 @@ describe("manifesto de migração", () => {
     expect(rotaMigrada("/rota-nao-migrada/x")).toBe(false);
     // Lote carômetro/estudantes: rotas com subcaminho casam pelo prefixo.
     for (const r of ["/carometro", "/carometro/corpo-docente", "/estudantes/novo", "/estudantes/abc", "/carteiras", "/leitura-qr", "/enturmacao", "/seshat-usuarios"]) expect(rotaMigrada(r), r).toBe(true);
+    // Lote cadastros e administração.
+    for (const r of ["/turmas", "/turnos", "/cursos", "/disciplinas", "/importar", "/usuarios", "/roles", "/permissoes", "/auditoria", "/admin/escolas", "/lgpd", "/iso27001", "/tipos-ocorrencias", "/textos-padrao-ocorrencias", "/meu-perfil"]) expect(rotaMigrada(r), r).toBe(true);
     expect(rotaMigrada("/calendario")).toBe(true);
     expect(rotaMigrada("/calendarios")).toBe(false);
   });

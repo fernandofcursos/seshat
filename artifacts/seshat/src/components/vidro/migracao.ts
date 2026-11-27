@@ -40,6 +40,29 @@ export const MIGRACAO: readonly Migracao[] = [
   { rota: "/carteiras", arquivos: ["src/pages/carteiras/index.tsx"] },
   { rota: "/leitura-qr", arquivos: ["src/pages/leitura-qr/index.tsx"] },
   { rota: "/enturmacao", arquivos: ["src/pages/enturmacao/index.tsx"] },
+  { rota: "/turmas", arquivos: ["src/pages/turmas/index.tsx"] },
+  { rota: "/turnos", arquivos: ["src/pages/turnos/index.tsx"] },
+  { rota: "/cursos", arquivos: ["src/pages/cursos/index.tsx"] },
+  { rota: "/disciplinas", arquivos: ["src/pages/disciplinas/index.tsx"] },
+  {
+    rota: "/importar",
+    arquivos: [
+      "src/pages/importar/index.tsx",
+      "src/pages/importar/base-alunos-card.tsx",
+      "src/pages/importar/importacao-json.tsx",
+      "src/pages/importar/professores-seshat-card.tsx",
+    ],
+  },
+  { rota: "/usuarios", arquivos: ["src/pages/usuarios/index.tsx"] },
+  { rota: "/roles", arquivos: ["src/pages/roles/index.tsx"] },
+  { rota: "/permissoes", arquivos: ["src/pages/permissoes.tsx"] },
+  { rota: "/auditoria", arquivos: ["src/pages/auditoria.tsx"] },
+  { rota: "/admin/escolas", arquivos: ["src/pages/admin-escolas/index.tsx"] },
+  { rota: "/lgpd", arquivos: ["src/pages/lgpd.tsx"] },
+  { rota: "/iso27001", arquivos: ["src/pages/iso27001.tsx"] },
+  { rota: "/tipos-ocorrencias", arquivos: ["src/pages/tipos-ocorrencias/index.tsx"] },
+  { rota: "/textos-padrao-ocorrencias", arquivos: ["src/pages/textos-padrao/index.tsx"] },
+  { rota: "/meu-perfil", arquivos: ["src/pages/meu-perfil/index.tsx"] },
 ];
 
 /** Rotas públicas (fora do Layout) que também usam a área de vidro. */

@@ -146,9 +146,9 @@ function TurmaRow({ turma, onDelete }: { turma: Turma; onDelete: (id: string) =>
       <div className="flex-1 min-w-0">
         <p className="font-medium text-sm truncate">{turma.descricao}</p>
         <div className="flex flex-wrap gap-1 mt-1">
-          <span className="text-xs bg-violet-100 text-violet-700 px-2 rounded-full">{turma.cursoNome}</span>
+          <span className="text-xs bg-violet-100 dark:bg-violet-950 text-violet-800 dark:text-violet-300 px-2 rounded-full">{turma.cursoNome}</span>
           {turma.modulo && (
-            <span className="text-xs bg-amber-100 text-amber-700 px-2 rounded-full font-semibold">
+            <span className="text-xs bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 px-2 rounded-full font-semibold">
               {rotuloModulo(turma.modulo)}
             </span>
           )}
