@@ -98,8 +98,16 @@ function AppRoutes() {
     );
   }
 
+  // Rota pública (fora do auth). Precisa estar dentro de <Route path="/verificar/:token">
+  // para que useParams() na página receba o token gerado nos QR codes
+  // (`${BASE}/verificar/${token}`); "/verificar" sem token cai no fallback.
   if (location.startsWith("/verificar")) {
-    return <VerificarPage />;
+    return (
+      <Switch>
+        <Route path="/verificar/:token" component={VerificarPage} />
+        <Route component={VerificarPage} />
+      </Switch>
+    );
   }
 
   if (!user || location === "/login") {
