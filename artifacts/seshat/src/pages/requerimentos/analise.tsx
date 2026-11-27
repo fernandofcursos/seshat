@@ -556,7 +556,7 @@ export default function RequerimentoAnalisePage() {
 
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="w-full overflow-x-auto">
+        <TabsList className="w-full overflow-x-auto justify-start sm:justify-center">
           <TabsTrigger value="pendente" className="flex-1">
             Pendentes{" "}
             <span className="ml-1.5 text-xs bg-muted px-1.5 rounded">{counts.pendente}</span>

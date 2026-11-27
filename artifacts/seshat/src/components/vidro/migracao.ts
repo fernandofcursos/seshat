@@ -71,6 +71,7 @@ export const MIGRACAO: readonly Migracao[] = [
   { rota: "/requerimentos/analise", arquivos: ["src/pages/requerimentos/analise.tsx"] },
   { rota: "/requerimentos/tipos", arquivos: ["src/pages/requerimentos/tipos.tsx"] },
   { rota: "/requerimentos/textos-padrao", arquivos: ["src/pages/requerimentos/textos-padrao.tsx"] },
+  { rota: "/eeaa/gestao", arquivos: ["src/pages/eeaa/gestao.tsx"] },
   { rota: "/eeaa/analise", arquivos: ["src/pages/eeaa/analise.tsx"] },
   { rota: "/soe/gestao", arquivos: ["src/pages/soe/gestao.tsx"] },
   { rota: "/soe/analise", arquivos: ["src/pages/soe/analise.tsx"] },
