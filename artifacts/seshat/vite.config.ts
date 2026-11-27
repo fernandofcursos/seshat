@@ -109,6 +109,15 @@ export default defineConfig({
       strict: true,
     },
     proxy: {
+      // Importação JSON de alunos/professores leva de 20 a 60 s (~2 mil alunos); com o limite
+      // de 10 s abaixo o proxy derrubava a conexão (ERR_EMPTY_RESPONSE) enquanto a API seguia
+      // importando. Mesmo limite do nginx (600 s) só para estas rotas. Precisa vir antes de "/api".
+      "^/api/import/(alunos|professores)-seshat$": {
+        target: `http://localhost:${process.env.API_PORT ?? 8080}`,
+        changeOrigin: true,
+        proxyTimeout: 600000,
+        timeout: 600000,
+      },
       "/api": {
         target: `http://localhost:${process.env.API_PORT ?? 8080}`,
         changeOrigin: true,
