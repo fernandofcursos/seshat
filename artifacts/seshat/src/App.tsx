@@ -100,8 +100,15 @@ function AppRoutes() {
     );
   }
 
+  // Página pública: renderizada antes da checagem de login, mas dentro de um <Route>
+  // para que useParams() receba o :token dos links/QR (`${BASE}/verificar/<token>`).
   if (location.startsWith("/verificar")) {
-    return <VerificarPage />;
+    return (
+      <Switch>
+        <Route path="/verificar/:token" component={VerificarPage} />
+        <Route component={VerificarPage} />
+      </Switch>
+    );
   }
 
   if (!user || location === "/login") {

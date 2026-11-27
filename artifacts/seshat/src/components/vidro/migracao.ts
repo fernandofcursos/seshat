@@ -88,6 +88,7 @@ export const MIGRACAO: readonly Migracao[] = [
   { rota: "/almoxarifado/catalogo", arquivos: ["src/pages/almoxarifado/catalogo.tsx"] },
   { rota: "/almoxarifado/movimentos", arquivos: ["src/pages/almoxarifado/movimentos.tsx"] },
   { rota: "/portal-almoxarifado", arquivos: ["src/pages/portal-almoxarifado/index.tsx"] },
+  { rota: "/verificar", arquivos: ["src/pages/verificar/index.tsx"] },
 ];
 
 function casa(location: string, rota: string): boolean {

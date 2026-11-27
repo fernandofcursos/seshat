@@ -10,8 +10,8 @@ function b64url(obj: object) {
 const tokenValido = `${b64url({ escolaId: "esc1", tipo: "carteira" })}.${btoa("assinatura")}`;
 const tokenExpirado = `${b64url({ escolaId: "esc1", exp: 1000 })}.${btoa("assinatura")}`;
 
-// Os testes montam a página dentro de <Route path="/verificar/:token">; o App hoje a renderiza sem Route
-// (bug preexistente, acompanhado à parte), então lá o token não chega.
+// Os testes montam a página dentro de <Route path="/verificar/:token">, como o App faz
+// (a integração com o roteamento do App é coberta em src/App.verificar.test.tsx).
 function renderPagina(token: string) {
   const { hook } = memoryLocation({ path: `/verificar/${encodeURIComponent(token)}` });
   return render(
