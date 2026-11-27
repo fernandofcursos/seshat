@@ -8,7 +8,8 @@ export default defineConfig({
     setupFiles: ["./src/tests/setup.ts"],
     coverage: {
       provider: "v8",
-      reporter: ["text", "lcov"],
+      // projectRoot: caminhos no lcov a partir da raiz do repo (o Sonar resolve por lá)
+      reporter: ["text", ["lcov", { projectRoot: "../.." }]],
       include: ["src/**/*.ts"],
       exclude: ["src/tests/**", "src/scripts/**", "src/test-*.ts"],
     },

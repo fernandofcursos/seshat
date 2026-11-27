@@ -43,7 +43,8 @@ jobs:
           DATABASE_URL: postgresql://test:test@localhost/test
 
       - name: Run tests with coverage
-        run: pnpm --filter @workspace/api-server run test -- --coverage
+        # `exec` em vez de `run test --`: o pnpm repassaria o `--` e o vitest ignoraria --coverage
+        run: pnpm --filter @workspace/api-server exec vitest run --coverage
         env:
           DATABASE_URL: postgresql://test:test@localhost/test
           SESSION_SECRET: ci-test-secret-must-be-at-least-32-chars-long!!
@@ -94,6 +95,16 @@ jobs:
       - name: TypeScript check (seshat frontend)
         run: pnpm --filter @workspace/seshat run typecheck
 
+      - name: Run tests with coverage (seshat frontend)
+        run: pnpm --filter @workspace/seshat exec vitest run --coverage
+
+      - name: Upload coverage report (frontend)
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov-frontend
+          path: artifacts/seshat/coverage/lcov.info
+          retention-days: 1
+
   # ── SonarCloud Analysis ───────────────────────────────────────────────────
   sonar:
     name: SonarCloud Analysis
@@ -113,6 +124,13 @@ jobs:
           name: coverage-lcov
           path: artifacts/api-server/coverage
         continue-on-error: true  # não bloqueia Sonar se backend falhou
+
+      - name: Download coverage report (frontend)
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-lcov-frontend
+          path: artifacts/seshat/coverage
+        continue-on-error: true  # não bloqueia Sonar se frontend falhou
 
       - name: SonarCloud Scan
         uses: SonarSource/sonarqube-scan-action@v5
