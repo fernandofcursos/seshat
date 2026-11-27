@@ -100,7 +100,7 @@ export function CardImportacao({ titulo, descricao, formatos, template, destaque
     <Card className={destaque ? "border-primary/30" : undefined}>
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
-          <CardTitle>{titulo}</CardTitle>
+          <CardTitle role="heading" aria-level={2}>{titulo}</CardTitle>
           {template && (
             <Button variant="outline" size="sm" onClick={() => downloadTemplate(template.nome, template.conteudo)}>
               <Download className="mr-1 h-4 w-4" aria-hidden="true" />
