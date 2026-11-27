@@ -1,6 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-const UPLOADS_DIR = path.join(__dirname, "../uploads/avisos/");
+import { fileURLToPath } from "node:url";
+// __dirname existe no bundle CJS de produção; no dev (tsx, ESM) vem de import.meta.url
+const DIR = typeof __dirname !== "undefined" ? __dirname : path.dirname(fileURLToPath(import.meta.url));
+const UPLOADS_DIR = path.join(DIR, "../uploads/avisos/");
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 import { createApp } from "./app.js";

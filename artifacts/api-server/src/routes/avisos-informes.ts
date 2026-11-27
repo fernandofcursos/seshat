@@ -13,6 +13,7 @@ import { requirePermissao } from "../lib/permissions.js";
 import multer from "multer";
 import { fileTypeFromBuffer } from "file-type";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 
@@ -20,7 +21,9 @@ const router = Router();
 
 // ─── Multer / Uploads ─────────────────────────────────────────────────────────
 
-const UPLOADS_DIR = path.join(__dirname, "../../uploads/avisos/");
+// __dirname existe no bundle CJS de produção; no dev (tsx, ESM) vem de import.meta.url
+const DIR = typeof __dirname !== "undefined" ? __dirname : path.dirname(fileURLToPath(import.meta.url));
+const UPLOADS_DIR = path.join(DIR, "../../uploads/avisos/");
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const ALLOWED_MIME: Record<string, string> = {
