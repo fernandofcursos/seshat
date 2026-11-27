@@ -106,7 +106,7 @@ describe("POST /api/import/alunos-seshat", () => {
     mockDb.select.mockReturnValueOnce(makeQuery(PERM));
     const res = await request(app).post("/api/import/alunos-seshat").set("Cookie", await cookie("escola-1")).send(corpo());
     expect(res.status).toBe(200);
-    expect(res.body).toEqual(RESULTADO);
+    expect(res.body).toMatchObject(RESULTADO);
     expect(criarRepositorioDrizzle).toHaveBeenCalledWith("escola-1");
     expect(importarBaseAlunos).toHaveBeenCalledTimes(1);
     const tabelas = registrarAuditoria.mock.calls.map((c) => (c[0] as { tabela: string }).tabela).sort();
@@ -118,5 +118,13 @@ describe("POST /api/import/alunos-seshat", () => {
     expect(auditado).not.toContain("52998224725");
     expect(auditado).not.toContain(CPF);
     expect(auditado).not.toContain("FULANO|");
+  });
+  it("200 devolve cobertura além do resultado", async () => {
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    const res = await request(app).post("/api/import/alunos-seshat").set("Cookie", await cookie("escola-1")).send(corpo());
+    expect(res.status).toBe(200);
+    expect(res.body.cobertura.meta).toBe(98);
+    expect(res.body.cobertura.indicadores).toEqual([{ rotulo: "Alunos", gravados: 3, total: 1, percentual: 300, atingiu: true }]);
+    expect(res.body.cobertura.motivos).toEqual([]);
   });
 });

@@ -111,12 +111,21 @@ describe("POST /api/import/professores-seshat", () => {
     mockDb.select.mockReturnValueOnce(makeQuery(PERM));
     const res = await request(app).post(URL).set("Cookie", await cookie("escola-1")).send(corpo());
     expect(res.status).toBe(200);
-    expect(res.body).toEqual(RESULTADO);
+    expect(res.body).toMatchObject(RESULTADO);
     expect(criarRepositorioProfessoresDrizzle).toHaveBeenCalledWith("escola-1");
     const tabelas = registrarAuditoria.mock.calls.map((c) => (c[0] as { tabela: string }).tabela).sort();
     expect(tabelas).toEqual(["disciplinas", "horarios_aulas", "servidores"]);
     for (const [p] of registrarAuditoria.mock.calls) expect((p as { endpoint: string }).endpoint).toBe(`POST ${URL}`);
     expect(JSON.stringify(registrarAuditoria.mock.calls)).not.toContain("@");
+  });
+
+  it("200 devolve cobertura além do resultado", async () => {
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    const res = await request(app).post(URL).set("Cookie", await cookie("escola-1")).send(corpo());
+    expect(res.status).toBe(200);
+    expect(res.body.cobertura.meta).toBe(98);
+    expect(res.body.cobertura.indicadores.map((i: { rotulo: string; total: number }) => [i.rotulo, i.total])).toEqual([["Servidores", 1], ["Grades", 1]]);
+    expect(res.body.cobertura.motivos).toEqual([]);
   });
 
   it("500 genérico quando a importação falha", async () => {
