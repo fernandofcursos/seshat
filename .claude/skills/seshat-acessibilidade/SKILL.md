@@ -31,11 +31,11 @@ Todas as features de cor pertencem ao grupo `visual` — ativar qualquer uma des
 
 ## Regras críticas de implementação
 
-### ❌ NÃO aplicar `filter` no `<html>`
-`filter` em `html` cria stacking context que prende `position:fixed` (sidebar, header, dialogs Radix) dentro dele, quebrando o layout. Regra:
+### ❌ NÃO aplicar `filter` no `<body>` (nem em contêineres do layout)
+`filter` em qualquer elemento que não seja o raiz vira bloco de contenção dos descendentes `position:fixed`: com o filtro no `body`, dock, aurora e barra superior passavam a rolar com a página. No elemento raiz (`<html>`) o `filter` **não** cria bloco de contenção para os fixos. Regra:
 
-- **`alto-contraste`**: sobrescrita de variáveis CSS `:root` — sem filter, sem stacking context
-- **Demais filtros** (`invert`, `grayscale`, `saturate`, `colorblind`): aplicados no `body` — elementos portados pelo Radix ficam fora do filtro (aceitável)
+- **`alto-contraste`**: sobrescrita de variáveis CSS `:root` — sem filter
+- **Demais filtros** (`invert`, `grayscale`, `saturate`, `colorblind`): aplicados no `html` (`html.a11y-x { filter: ... }`) — alcançam também os portais do Radix; `img`/`video`/`picture` são re-invertidos no `a11y-invert`
 
 ### ❌ NÃO usar `visibility:hidden` em `ocultar-imagens`
 `visibility:hidden` preserva espaço visual deixando lacunas. Usar `display:none`.

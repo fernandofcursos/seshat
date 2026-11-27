@@ -61,11 +61,11 @@ Header com gradiente `from-blue-600 to-indigo-700`.
 
 ## Menu
 
-Role `coordenador` (ou admin) vê o grupo "Portal do Coordenador" no sidebar.
+Role `coordenador` (ou admin) vê o grupo "Portal do Coordenador" em "Todos os módulos" (botão no fim do dock) e na busca Ctrl K; os atalhos mais usados aparecem no dock.
 
 ## Implementação
 
 - `artifacts/api-server/src/routes/portal-coordenador.ts`
 - `artifacts/seshat/src/pages/portal-coordenador/index.tsx`
 - Registrado em `artifacts/api-server/src/index.ts` e `artifacts/seshat/src/App.tsx`
-- Menu em `artifacts/seshat/src/components/layout.tsx`
+- Menu em `artifacts/seshat/src/components/navegacao/use-nav-groups.tsx` (grupos) + `components/vidro/dock-config.ts` (atalhos do dock)
