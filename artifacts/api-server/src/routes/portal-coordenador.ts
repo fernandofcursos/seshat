@@ -13,6 +13,7 @@ import {
   requerimentoAssuntosTable,
   requerimentoTiposTable,
   requerimentoTipoAnalisadoresTable,
+  coordenadorCursosTable,
   eq,
   and,
   isNull,
@@ -24,21 +25,12 @@ import {
 import { requireAuth } from "../lib/auth.js";
 import { z, ZodError } from "zod";
 
-// coordenadorCursosTable importado de forma lazy para evitar top-level await
-let coordenadorCursosTable: any = null;
-try {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const mod = require("@workspace/db/schema");
-  coordenadorCursosTable = mod.coordenadorCursosTable ?? null;
-} catch { /* tabela ainda não existe no schema */ }
-
 const router = Router();
 router.use(requireAuth);
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
 async function getCursoIds(usuarioId: string): Promise<string[]> {
-  if (!coordenadorCursosTable) return [];
   try {
     const rows = await db
       .select({ cursoId: coordenadorCursosTable.cursoId })

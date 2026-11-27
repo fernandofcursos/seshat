@@ -1,8 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import mammoth from "mammoth";
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { PDFParse } = require("pdf-parse") as { PDFParse: new () => { loadPDF(buf: Buffer): Promise<{ pages: { content: string }[] }> } };
+import { extrairTextoPdf } from "../lib/extrair-texto-pdf.js";
 import {
   db,
   textosPadraoOcorrenciasTable,
@@ -318,9 +317,7 @@ router.post(
         const result = await mammoth.extractRawText({ buffer });
         texto = result.value;
       } else if (ext === "pdf" || mimetype === "application/pdf") {
-        const parser = new PDFParse();
-        const result = await parser.loadPDF(buffer);
-        texto = result.pages.map((p) => p.content).join("\n");
+        texto = await extrairTextoPdf(buffer);
       } else {
         return res.status(400).json({ error: "Formato não suportado. Use .md, .docx ou .pdf." });
       }
