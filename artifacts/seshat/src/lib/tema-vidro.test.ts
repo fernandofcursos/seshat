@@ -37,7 +37,12 @@ describe("useTemaVidro", () => {
     expect(document.documentElement.dataset.vdTema).toBe("claro");
 
     document.documentElement.classList.add("dark");
-    await waitFor(() => expect(document.documentElement.dataset.vdTema).toBe("escuro"));
-    expect(result.current).toBe("escuro");
+    // `data-vd-tema` é gravado num layout effect, mas o renderHook só atualiza
+    // `result.current` num effect passivo, depois. Por isso as duas asserções
+    // ficam no mesmo waitFor: senão a checagem do hook pode perder essa corrida.
+    await waitFor(() => {
+      expect(document.documentElement.dataset.vdTema).toBe("escuro");
+      expect(result.current).toBe("escuro");
+    });
   });
 });
