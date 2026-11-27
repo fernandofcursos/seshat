@@ -77,4 +77,39 @@ describe("CardImportacao", () => {
     renderCard({ formatos: [formatoJson()], template: { nome: "t.csv", conteudo: "a" } });
     expect(screen.getByRole("button", { name: /Template/ })).toBeInTheDocument();
   });
+  it("leitura antiga que termina depois da nova é ignorada", async () => {
+    let liberaA!: (v: unknown) => void;
+    const ler = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise((r) => (liberaA = r)))
+      .mockImplementationOnce(async () => ({ ok: true, dados: { x: "B" }, resumo: "B" }));
+    const f = formatoJson({ ler });
+    const { container } = renderCard({ formatos: [f] });
+    escolher(container, "a.json");
+    escolher(container, "b.json");
+    await screen.findByText(/Reconhecido: JSON do Banco Geral — B/);
+    liberaA({ ok: true, dados: { x: "A" }, resumo: "A" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText(/— A$/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Importar" }));
+    await screen.findByText("final 2");
+    expect(f.enviar).toHaveBeenCalledWith({ x: "B" });
+  });
+  it("importação pendente de A que termina após trocar para B não aparece", async () => {
+    let liberaA!: (v: unknown) => void;
+    const enviar = vi.fn(() => new Promise((r) => (liberaA = r)));
+    const ler = vi
+      .fn()
+      .mockImplementationOnce(async () => ({ ok: true, dados: { x: "A" }, resumo: "A" }))
+      .mockImplementationOnce(async () => ({ ok: true, dados: { x: "B" }, resumo: "B" }));
+    const { container } = renderCard({ formatos: [formatoJson({ ler, enviar })] });
+    escolher(container, "a.json");
+    fireEvent.click(await screen.findByRole("button", { name: "Importar" }));
+    escolher(container, "b.json");
+    await screen.findByText(/— B/);
+    liberaA({ total: 99 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText("final 99")).toBeNull();
+    expect(screen.getByRole("button", { name: "Importar" })).toBeEnabled();
+  });
 });

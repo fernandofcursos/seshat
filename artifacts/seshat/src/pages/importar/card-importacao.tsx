@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,22 +36,31 @@ export function CardImportacao({ titulo, descricao, formatos, template, destaque
   const aoErro = (err: unknown, padrao: string) =>
     toast({ title: (err as Error)?.message ?? padrao, variant: "destructive" });
 
+  // Incrementa a cada arquivo novo: resultados assíncronos de arquivos anteriores são descartados.
+  const token = useRef(0);
+  type Envio = { dados: unknown; token: number };
+
   const analisar = useMutation({
-    mutationFn: (dados: unknown) => formato!.analisar!(dados),
-    onSuccess: setAnalise,
+    mutationFn: ({ dados }: Envio) => formato!.analisar!(dados),
+    onSuccess: (r, v) => {
+      if (v.token === token.current) setAnalise(r);
+    },
     onError: (err) => aoErro(err, "Erro ao analisar"),
   });
 
   const importar = useMutation({
-    mutationFn: (dados: unknown) => formato!.enviar(dados),
-    onSuccess: (r) => {
-      setResultado(r);
+    mutationFn: ({ dados }: Envio) => formato!.enviar(dados),
+    onSuccess: (r, v) => {
       queryClient.invalidateQueries();
+      if (v.token === token.current) setResultado(r);
     },
     onError: (err) => aoErro(err, "Erro ao importar"),
   });
 
   const aoArquivo = async (file: File) => {
+    const meu = ++token.current;
+    analisar.reset();
+    importar.reset();
     setArquivo(file);
     setFormato(null);
     setLeitura(null);
@@ -65,9 +74,9 @@ export function CardImportacao({ titulo, descricao, formatos, template, destaque
     setFormato(escolhido);
     try {
       const lida = await escolhido.ler(file);
-      setLeitura(lida);
+      if (meu === token.current) setLeitura(lida);
     } catch (err) {
-      setLeitura({ ok: false, erro: (err as Error)?.message ?? "Erro ao ler o arquivo" });
+      if (meu === token.current) setLeitura({ ok: false, erro: (err as Error)?.message ?? "Erro ao ler o arquivo" });
     }
   };
 
@@ -78,8 +87,9 @@ export function CardImportacao({ titulo, descricao, formatos, template, destaque
 
   const aoClicar = () => {
     if (!pronto || !leitura.ok) return;
-    if (precisaAnalisar) analisar.mutate(leitura.dados);
-    else importar.mutate(leitura.dados);
+    const envio = { dados: leitura.dados, token: token.current };
+    if (precisaAnalisar) analisar.mutate(envio);
+    else importar.mutate(envio);
   };
 
   const textoBotao = precisaAnalisar
