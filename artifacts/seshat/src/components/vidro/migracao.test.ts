@@ -8,13 +8,13 @@ describe("manifesto de migração", () => {
     expect(rotaMigrada("/portal-professor")).toBe(true);
     expect(rotaMigrada("/portal-professor/x")).toBe(true);
     expect(rotaMigrada("/portal-professores")).toBe(false);
-    expect(rotaMigrada("/rota-nao-migrada")).toBe(false);
+    expect(rotaMigrada("/rota-inexistente")).toBe(false);
     expect(rotaMigrada("/portal")).toBe(true);
     expect(rotaMigrada("/portal-responsavel")).toBe(true);
     expect(rotaMigrada("/portal-responsaveis")).toBe(false);
     // "/" casa só com a rota exata (o painel geral), não com todas as rotas.
     expect(rotaMigrada("/")).toBe(true);
-    expect(rotaMigrada("/rota-nao-migrada/x")).toBe(false);
+    expect(rotaMigrada("/rota-inexistente/x")).toBe(false);
     // Lote carômetro/estudantes: rotas com subcaminho casam pelo prefixo.
     for (const r of ["/carometro", "/carometro/corpo-docente", "/estudantes/novo", "/estudantes/abc", "/carteiras", "/leitura-qr", "/enturmacao", "/seshat-usuarios"]) expect(rotaMigrada(r), r).toBe(true);
     // Lote cadastros e administração.
@@ -29,9 +29,20 @@ describe("manifesto de migração", () => {
     expect(ROTAS_PUBLICAS_VIDRO).toEqual(["/login", "/verificar"]);
     expect(usaAreaVidro("/login")).toBe(true);
     expect(usaAreaVidro("/verificar/abc")).toBe(true);
-    expect(usaAreaVidro("/loginx")).toBe(false);
     expect(usaAreaVidro("/portal-professor")).toBe(true);
-    expect(usaAreaVidro("/rota-nao-migrada")).toBe(false);
+    // A área de vidro vale para toda rota (inclusive a página não encontrada).
+    expect(usaAreaVidro("/loginx")).toBe(true);
+    expect(usaAreaVidro("/rota-inexistente")).toBe(true);
+  });
+
+  it("toda rota de src/App.tsx está registrada em MIGRACAO", () => {
+    const raiz = path.resolve(__dirname, "../../..");
+    const app = fs.readFileSync(path.resolve(raiz, "src/App.tsx"), "utf8");
+    const rotas = [...app.matchAll(/path="([^"]+)"/g)].map((m) => m[1]);
+    expect(rotas.length).toBeGreaterThan(40);
+    for (const r of rotas) {
+      expect(rotaMigrada(r.replace(/:[^/]+/g, "x")), r).toBe(true);
+    }
   });
 
   it("começa com o portal do professor", () => {

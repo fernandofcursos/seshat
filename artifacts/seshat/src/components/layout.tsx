@@ -1,5 +1,4 @@
 import { useLayoutEffect, useState } from "react";
-import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/auth";
 import { Acessibilidade } from "@/components/acessibilidade";
 import { StatusPill } from "@/components/status-pill";
@@ -14,11 +13,8 @@ import { montarAtalhos } from "@/components/vidro/dock-config";
 import { ModulosDialog } from "@/components/vidro/modulos-dialog";
 import { Marca } from "@/components/vidro/marca";
 import { MenuUsuario } from "@/components/vidro/menu-usuario";
-import { FolhaLeitura } from "@/components/vidro/folha-leitura";
-import { rotaMigrada } from "@/components/vidro/migracao";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const [location] = useLocation();
   const { user } = useAuth();
   const { groups, portalHomeUrl, isActive, isPortalOnlyUser } = useNavGroups();
   const { hasPendingConsents } = useLGPD(user?.id ?? null);
@@ -84,7 +80,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         className="mx-auto w-full max-w-7xl px-2 pt-4 animate-in fade-in duration-300 md:px-4"
         style={{ paddingBottom: "calc(var(--vd-dock-altura) + 24px + env(safe-area-inset-bottom))" }}
       >
-        {rotaMigrada(location) ? children : <FolhaLeitura>{children}</FolhaLeitura>}
+        {children}
       </main>
 
       <Dock atalhos={atalhos} isActive={isActive} onTodosModulos={() => setModulosOpen(true)} />

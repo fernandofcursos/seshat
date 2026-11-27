@@ -8,11 +8,17 @@ describe("useAreaVidro", () => {
       initialProps: { l: "/portal-professor" },
     });
     expect(document.documentElement.dataset.vdArea).toBe("vidro");
-    rerender({ l: "/rota-nao-migrada" });
-    expect(document.documentElement.dataset.vdArea).toBeUndefined();
+    rerender({ l: "/qualquer" });
+    expect(document.documentElement.dataset.vdArea).toBe("vidro");
     rerender({ l: "/portal-professor" });
     expect(document.documentElement.dataset.vdArea).toBe("vidro");
     unmount();
     expect(document.documentElement.dataset.vdArea).toBeUndefined();
+  });
+
+  it("grava vidro em qualquer rota, inclusive inexistente", () => {
+    const { unmount } = renderHook(() => useAreaVidro("/qualquer"));
+    expect(document.documentElement.dataset.vdArea).toBe("vidro");
+    unmount();
   });
 });

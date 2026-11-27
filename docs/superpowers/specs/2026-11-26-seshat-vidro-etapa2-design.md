@@ -1,7 +1,7 @@
 # Design: Novo visual do Seshat — Etapa 2 (migração das telas)
 
 **Data:** 2026-11-26
-**Status:** Aguardando aprovação do responsável
+**Status:** Implementado
 **Base:** complementa `docs/superpowers/specs/2026-11-26-seshat-vidro-dock-design.md` (a etapa 1 está no PR fernandofcursos/seshat#94). Este documento **substitui o §5.5 "Etapa 2"** daquele spec; o resto (tokens, componentes, navegação, anti‑objetivos, restrições) continua valendo.
 **Abordagem:** B — "área de vidro" que adapta os componentes atuais (decisão do responsável).
 
