@@ -2,7 +2,8 @@
 // importar_professores_seshat para POST /api/import/professores-seshat.
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { CheckCircle2, Info } from "lucide-react";
-import { AvisoArquivo, BotaoImportar, ListaErros, SeletorArquivoJson, useImportacaoJson } from "./importacao-json";
+import { AvisoArquivo, BotaoImportar, ListaErros, ResumoCobertura, SeletorArquivoJson, useImportacaoJson } from "./importacao-json";
+import type { Cobertura } from "./cobertura";
 
 type ResultadoImportacao = {
   servidores: { criados: number; atualizados: number; unidos: number };
@@ -11,6 +12,7 @@ type ResultadoImportacao = {
   ofertas: { criadas: number };
   coordenacao: { ligados: number };
   grade: { substituidas: number; mantidas: number; vinculos: number; aulas: number; jornada: number };
+  cobertura: Cobertura;
   erros: string[];
   imported: number;
 };
@@ -76,6 +78,7 @@ export function ProfessoresSeshatCard() {
                 Disciplinas novas ficaram com sigla gerada e código de modulação "A DEFINIR" — complete na tela de Disciplinas.
               </p>
             )}
+            <ResumoCobertura titulo="Professores e grade" cobertura={resultado.cobertura} />
             <ListaErros erros={resultado.erros} />
           </div>
         )}

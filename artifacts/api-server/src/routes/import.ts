@@ -12,6 +12,7 @@ import { requireTenant } from "../middleware/tenant.js";
 import { contratoV1Schema } from "../lib/importar-base-alunos/contrato.js";
 import { importarBaseAlunos } from "../lib/importar-base-alunos/importar.js";
 import { criarRepositorioDrizzle } from "../lib/importar-base-alunos/repositorio-drizzle.js";
+import { coberturaAlunos, coberturaProfessores } from "../lib/cobertura-importacao.js";
 import { contratoProfessoresV1Schema } from "../lib/importar-professores-seshat/contrato.js";
 import { importarProfessoresSeshat } from "../lib/importar-professores-seshat/importar.js";
 import { criarRepositorioProfessoresDrizzle } from "../lib/importar-professores-seshat/repositorio-drizzle.js";
@@ -434,7 +435,7 @@ router.post("/alunos-seshat", requirePermissao("import:execute"), requireTenant,
     await registrarAuditoria({ ...base, tabela: "responsaveis", operacao: "INSERT", dadosDepois: { ...resultado.responsaveis } });
     await registrarAuditoria({ ...base, tabela: "turmas", operacao: "INSERT", dadosDepois: { ...resultado.turmas, cursosCriados: resultado.cursos.criados, turnosCriados: resultado.turnos.criados } });
 
-    res.json(resultado);
+    res.json({ ...resultado, cobertura: coberturaAlunos(resultado, parsed.data) });
   } catch (err) {
     // Nunca devolver err.message: erros do banco trazem os parâmetros (dados pessoais)
     console.error("[import/alunos-seshat] falha:", (err as { cause?: { code?: string } })?.cause?.code ?? "erro");
@@ -464,7 +465,7 @@ router.post("/professores-seshat", requirePermissao("import:execute"), requireTe
     await registrarAuditoria({ ...base, tabela: "disciplinas", operacao: "INSERT", dadosDepois: { ...resultado.disciplinas, ofertasCriadas: resultado.ofertas.criadas } });
     await registrarAuditoria({ ...base, tabela: "horarios_aulas", operacao: "INSERT", dadosDepois: { ...resultado.grade, ano: parsed.data.ano, semestre: parsed.data.semestre } });
 
-    res.json(resultado);
+    res.json({ ...resultado, cobertura: coberturaProfessores(resultado, parsed.data) });
   } catch (err) {
     // Nunca devolver err.message: erros do banco trazem os parâmetros (dados pessoais)
     console.error("[import/professores-seshat] falha:", (err as { cause?: { code?: string } })?.cause?.code ?? "erro");
