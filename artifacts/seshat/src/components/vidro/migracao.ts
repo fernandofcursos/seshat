@@ -90,21 +90,13 @@ export const MIGRACAO: readonly Migracao[] = [
   { rota: "/portal-almoxarifado", arquivos: ["src/pages/portal-almoxarifado/index.tsx"] },
 ];
 
-/** Rotas públicas (fora do Layout) que também usam a área de vidro. */
-export const ROTAS_PUBLICAS_VIDRO: readonly string[] = ["/login", "/verificar"];
-
 function casa(location: string, rota: string): boolean {
   return location === rota || location.startsWith(rota + "/");
 }
 
 /** A rota está registrada em MIGRACAO (lista de arquivos verificados pelo cores-fixas); coberta pelo teste de rotas do App. */
-export function rotaMigrada(location: string): boolean {
+export function rotaRegistrada(location: string): boolean {
   return MIGRACAO.map((m) => m.rota).some((r) => casa(location, r));
-}
-
-/** Etapa 2 concluída: toda rota (inclusive a página não encontrada) usa a área de vidro. */
-export function usaAreaVidro(_location: string): boolean {
-  return true;
 }
 
 /** Componentes compartilhados que aparecem nas telas migradas e não podem ter cores neutras fixas. */

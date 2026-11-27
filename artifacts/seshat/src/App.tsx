@@ -84,7 +84,7 @@ const queryClient = new QueryClient();
 function AppRoutes() {
   const { user, loading } = useAuth();
   const [location, setLocation] = useLocation();
-  useAreaVidro(location);
+  useAreaVidro();
 
   useEffect(() => {
     if (!loading && !user && location !== "/login" && !location.startsWith("/verificar")) {

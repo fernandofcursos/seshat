@@ -38,7 +38,7 @@ Todas as features de cor pertencem ao grupo `visual` — ativar qualquer uma des
 - **Demais filtros** (`invert`, `grayscale`, `saturate`, `colorblind`): aplicados no `html` (`html.a11y-x { filter: ... }`) — alcançam também os portais do Radix; `img`/`video`/`picture` são re-invertidos no `a11y-invert`
 
 ### Área de vidro: alto contraste vence e `dark:` vale no vidro
-Todas as rotas usam a área de vidro (`<html data-vd-area="vidro">`, `src/styles/area-vidro.css`). Os remapeamentos de variáveis têm `:not(.a11y-high-contrast)`: o alto contraste sempre vence e o vidro vira fundo sólido. A variante `dark:` do Tailwind também vale dentro do vidro com `data-vd-tema="escuro"` (`src/index.css`); não adicionar nem remover a classe `dark` em `<html>` para isso. Não há mais folha de leitura sólida; não usar cores neutras fixas (`bg-white`, `text-gray-*`) nas telas.
+Todas as rotas usam a área de vidro (`<html data-vd-area="vidro">`, `src/styles/area-vidro.css`). Os remapeamentos de variáveis têm `:not(.a11y-high-contrast)`: o alto contraste sempre vence e o vidro vira fundo sólido. A variante `dark:` do Tailwind também vale dentro do vidro com `data-vd-tema="escuro"` e sob `html.a11y-high-contrast` (HC é esquema escuro mesmo com o aparelho em claro; `src/index.css`), então todo par `dark:` deve ser escolhido para fundo escuro; não adicionar nem remover a classe `dark` em `<html>` para isso. Não há mais folha de leitura sólida; não usar cores neutras fixas (`bg-white`, `text-gray-*`) nas telas.
 
 ### ❌ NÃO usar `visibility:hidden` em `ocultar-imagens`
 `visibility:hidden` preserva espaço visual deixando lacunas. Usar `display:none`.

@@ -51,6 +51,14 @@ describe("VerificarPage", () => {
     expect(screen.getByTestId("icone-estado")).toBeInTheDocument();
   });
 
+  it("tem um único h1 com o título da página", async () => {
+    simularApi({ corpo: { status: "ativa", tipo: "carteira", ano: 2026, semestre: 2 } });
+    renderPagina(tokenValido);
+    const h1 = await screen.findAllByRole("heading", { level: 1 });
+    expect(h1).toHaveLength(1);
+    expect(h1[0]).toHaveTextContent("Verificação de Autenticidade");
+  });
+
   it("assinatura inválida mostra o motivo e o ícone", async () => {
     simularApi({ assinatura: false });
     renderPagina(tokenValido);

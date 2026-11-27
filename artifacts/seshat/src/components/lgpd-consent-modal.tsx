@@ -69,7 +69,7 @@ export function LgpdConsentModal({
           </p>
 
           {hasPendingConsents && (
-            <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-600">
+            <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-800 dark:text-amber-400">
               ⚠️ Você tem {pendingConsents.length} consentimento(s) pendente(s)
             </div>
           )}
@@ -94,7 +94,7 @@ export function LgpdConsentModal({
                       </span>
                     )}
                     {purpose.sensitive && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-medium">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-800 dark:text-amber-400 font-medium">
                         Dado sensível
                       </span>
                     )}

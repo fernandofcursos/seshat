@@ -1,4 +1,4 @@
-/* Área de vidro — em rotas migradas, <html data-vd-area="vidro"> remapeia as variáveis do
+/* Área de vidro — em toda rota, <html data-vd-area="vidro"> remapeia as variáveis do
    shadcn para que todos os componentes (inclusive diálogos, selects e toasts em portal)
    fiquem em vidro. O alto contraste sempre vence: nenhum seletor vale com .a11y-high-contrast.
    Contraste medido no pico mais claro da aurora (âmbar no escuro, azul no claro):

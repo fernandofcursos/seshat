@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "wouter";
 import { CheckCircle, XCircle, Loader2, ShieldCheck } from "lucide-react";
-import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AuroraBackground } from "@/components/vidro/aurora-background";
 import { GlassCard } from "@/components/vidro/glass";
@@ -123,7 +123,7 @@ export default function VerificarPage() {
           <div className="flex justify-center mb-2">
             <ShieldCheck className="w-10 h-10 text-primary" />
           </div>
-          <CardTitle className="text-lg">Verificação de Autenticidade</CardTitle>
+          <h1 className="text-lg font-semibold leading-none tracking-tight">Verificação de Autenticidade</h1>
           <p className="text-sm text-muted-foreground">Sistema Carômetro — GDF / SEEDF</p>
         </CardHeader>
         <CardContent>
