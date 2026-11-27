@@ -2,7 +2,8 @@
 // importar_base_dados_alunos_seshat para POST /api/import/alunos-seshat.
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { CheckCircle2 } from "lucide-react";
-import { AvisoArquivo, BotaoImportar, ListaErros, SeletorArquivoJson, useImportacaoJson } from "./importacao-json";
+import { AvisoArquivo, BotaoImportar, ListaErros, ResumoCobertura, SeletorArquivoJson, useImportacaoJson } from "./importacao-json";
+import type { Cobertura } from "./cobertura";
 
 type ResultadoImportacao = {
   estudantes: { criados: number; atualizados: number };
@@ -10,6 +11,7 @@ type ResultadoImportacao = {
   turmas: { criadas: number; existentes: number };
   cursos: { criados: number };
   turnos: { criados: number };
+  cobertura: Cobertura;
   erros: string[];
   imported: number;
 };
@@ -56,6 +58,7 @@ export function BaseAlunosCard() {
               Turmas: {resultado.turmas.criadas} criadas, {resultado.turmas.existentes} existentes ·
               Cursos criados: {resultado.cursos.criados} · Turnos criados: {resultado.turnos.criados}
             </p>
+            <ResumoCobertura titulo="Base de alunos" cobertura={resultado.cobertura} />
             <ListaErros erros={resultado.erros} />
           </div>
         )}
