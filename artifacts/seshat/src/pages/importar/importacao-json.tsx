@@ -118,12 +118,16 @@ export function ListaErros({ erros }: { erros: string[] }) {
 /** Quanto do arquivo entrou (meta: superior a 98%) e os erros agrupados por motivo, sem nomes. */
 export function ResumoCobertura({ titulo, cobertura }: { titulo: string; cobertura: Cobertura }) {
   const { toast } = useToast();
+  const [manual, setManual] = useState(false);
+  const texto = textoResumo(titulo, cobertura);
   const copiar = async () => {
     try {
-      await navigator.clipboard.writeText(textoResumo(titulo, cobertura));
+      await navigator.clipboard.writeText(texto);
       toast({ title: "Resumo copiado" });
     } catch {
-      toast({ title: "Não foi possível copiar — selecione o texto manualmente", variant: "destructive" });
+      // Sem clipboard (ex.: página fora de HTTPS): mostra o texto para copiar à mão.
+      setManual(true);
+      toast({ title: "Não foi possível copiar — selecione o texto abaixo e copie", variant: "destructive" });
     }
   };
   return (
@@ -140,6 +144,13 @@ export function ResumoCobertura({ titulo, cobertura }: { titulo: string; cobertu
           </li>
         ))}
       </ul>
+      {manual && (
+        <textarea
+          readOnly value={texto} rows={Math.min(12, texto.split("\n").length)}
+          className="w-full rounded-md border border-border/60 bg-muted/30 p-2 font-mono text-xs"
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      )}
       {cobertura.motivos.length > 0 && (
         <div className="max-h-48 overflow-y-auto">
           <table className="w-full text-xs">

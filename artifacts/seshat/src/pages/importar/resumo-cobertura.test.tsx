@@ -32,6 +32,17 @@ describe("ResumoCobertura", () => {
   });
 });
 
+describe("ResumoCobertura sem clipboard", () => {
+  it("navigator.clipboard ausente → mostra o texto do resumo para copiar à mão", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    render(<ResumoCobertura titulo="Base de alunos" cobertura={cobertura} />);
+    fireEvent.click(screen.getByRole("button", { name: /Copiar resumo/ }));
+    const area = (await screen.findByRole("textbox")) as HTMLTextAreaElement;
+    expect(area.readOnly).toBe(true);
+    expect(area.value).toContain("Importação: Base de alunos\nAlunos: 99/100 (99,0%)");
+  });
+});
+
 describe("ListaErros", () => {
   it("fica recolhida num details", () => {
     const { container } = render(<ListaErros erros={['Aluno "A": x']} />);
