@@ -215,13 +215,13 @@ export default function OcorrenciasPage() {
           <div className="divide-y">
             {ocorrencias?.map((o) => (
               <div key={o.id} className="p-4 flex items-start gap-4 hover:bg-muted/30 transition-colors">
-                <div className="p-2 bg-amber-100 text-amber-700 rounded-lg shrink-0 mt-0.5"><AlertTriangle className="w-4 h-4" /></div>
+                <div className="p-2 bg-amber-100 dark:bg-amber-950 [.a11y-high-contrast_&]:bg-amber-950 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 rounded-lg shrink-0 mt-0.5"><AlertTriangle className="w-4 h-4" /></div>
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-sm">{o.estudanteNome}</span>
-                    <Badge variant="secondary" className="bg-amber-100 text-amber-800 text-xs">{o.tipoOcorrenciaDescricao}</Badge>
+                    <Badge variant="secondary" className="bg-amber-100 dark:bg-amber-950 [.a11y-high-contrast_&]:bg-amber-950 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 text-xs">{o.tipoOcorrenciaDescricao}</Badge>
                     {o.disciplinaNome && (
-                      <Badge variant="outline" className="text-xs text-violet-700 border-violet-200">{o.disciplinaNome}</Badge>
+                      <Badge variant="outline" className="text-xs text-violet-800 dark:text-violet-300 [.a11y-high-contrast_&]:text-violet-300 border-violet-200 dark:border-violet-700 [.a11y-high-contrast_&]:border-violet-700">{o.disciplinaNome}</Badge>
                     )}
                     <span className="text-xs text-muted-foreground">
                       {new Date(o.dataOcorrencia).toLocaleDateString("pt-BR", { timeZone: "UTC" })}

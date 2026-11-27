@@ -177,7 +177,7 @@ export function SolicitacoesTab() {
   return (
     <div className="space-y-4">
       <Tabs defaultValue="pendentes">
-        <TabsList>
+        <TabsList className="max-w-full overflow-x-auto justify-start">
           <TabsTrigger value="pendentes">Pendentes ({pendentes.length})</TabsTrigger>
           <TabsTrigger value="andamento">Em andamento ({emAndamento.length})</TabsTrigger>
           <TabsTrigger value="historico">Histórico ({historico.length})</TabsTrigger>

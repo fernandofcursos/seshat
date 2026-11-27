@@ -254,7 +254,7 @@ export default function PortalAlmoxarifadoPage() {
                               </span>
                             )}
                             {emp.devolvido && (
-                              <span className="text-green-600"> (devolvido)</span>
+                              <span className="text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300"> (devolvido)</span>
                             )}
                           </li>
                         ))}

@@ -413,7 +413,7 @@ export default function AvisosPage() {
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Bell className="w-6 h-6 text-amber-500" /> Avisos
+          <Bell className="w-6 h-6 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300" /> Avisos
         </h1>
         <Button onClick={handleNovoAviso}>
           <Plus className="h-4 w-4 mr-1" /> Novo Aviso
@@ -475,7 +475,7 @@ export default function AvisosPage() {
                               <Badge key={p} variant="secondary" className="text-xs">{p}</Badge>
                             ))}
                             {a.publicado ? (
-                              <Badge className="text-xs bg-green-100 text-green-800 border-green-200">Publicado</Badge>
+                              <Badge className="text-xs bg-green-100 dark:bg-green-950 [.a11y-high-contrast_&]:bg-green-950 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300 border-green-200 dark:border-green-700 [.a11y-high-contrast_&]:border-green-700">Publicado</Badge>
                             ) : (
                               <Badge variant="outline" className="text-xs text-muted-foreground">Rascunho</Badge>
                             )}

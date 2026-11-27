@@ -63,6 +63,30 @@ export const MIGRACAO: readonly Migracao[] = [
   { rota: "/tipos-ocorrencias", arquivos: ["src/pages/tipos-ocorrencias/index.tsx"] },
   { rota: "/textos-padrao-ocorrencias", arquivos: ["src/pages/textos-padrao/index.tsx"] },
   { rota: "/meu-perfil", arquivos: ["src/pages/meu-perfil/index.tsx"] },
+  { rota: "/ocorrencias", arquivos: ["src/pages/ocorrencias/index.tsx"] },
+  { rota: "/avisos", arquivos: ["src/pages/avisos/index.tsx"] },
+  { rota: "/informes", arquivos: ["src/pages/informes/index.tsx"] },
+  { rota: "/tipos-avisos", arquivos: ["src/pages/tipos-avisos/index.tsx"] },
+  { rota: "/requerimentos", arquivos: ["src/pages/requerimentos/index.tsx"] },
+  { rota: "/requerimentos/analise", arquivos: ["src/pages/requerimentos/analise.tsx"] },
+  { rota: "/requerimentos/tipos", arquivos: ["src/pages/requerimentos/tipos.tsx"] },
+  { rota: "/requerimentos/textos-padrao", arquivos: ["src/pages/requerimentos/textos-padrao.tsx"] },
+  { rota: "/eeaa/analise", arquivos: ["src/pages/eeaa/analise.tsx"] },
+  { rota: "/soe/gestao", arquivos: ["src/pages/soe/gestao.tsx"] },
+  { rota: "/soe/analise", arquivos: ["src/pages/soe/analise.tsx"] },
+  { rota: "/soe/encaminhar", arquivos: ["src/pages/soe/encaminhar.tsx"] },
+  { rota: "/portal-coordenador", arquivos: ["src/pages/portal-coordenador/index.tsx"] },
+  {
+    rota: "/almoxarifado",
+    arquivos: [
+      "src/pages/almoxarifado/index.tsx",
+      "src/pages/almoxarifado/emprestimos.tsx",
+      "src/pages/almoxarifado/solicitacoes.tsx",
+    ],
+  },
+  { rota: "/almoxarifado/catalogo", arquivos: ["src/pages/almoxarifado/catalogo.tsx"] },
+  { rota: "/almoxarifado/movimentos", arquivos: ["src/pages/almoxarifado/movimentos.tsx"] },
+  { rota: "/portal-almoxarifado", arquivos: ["src/pages/portal-almoxarifado/index.tsx"] },
 ];
 
 /** Rotas públicas (fora do Layout) que também usam a área de vidro. */
@@ -96,4 +120,8 @@ export const COMPONENTES_COMPARTILHADOS: readonly string[] = [
   "src/components/encaminhamentos-tab.tsx",
   "src/components/avisos-widget.tsx",
   "src/components/camera-capture.tsx",
+  "src/components/anexo-uploader.tsx",
+  "src/components/anexo-viewer.tsx",
+  "src/components/publico-alvo-selector.tsx",
+  "src/components/rich-text-editor.tsx",
 ];

@@ -269,7 +269,7 @@ export default function TextosPadraoRequerimentosPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold flex items-center gap-2">
-            <FileText className="w-6 h-6 text-cyan-500" />
+            <FileText className="w-6 h-6 text-cyan-800 dark:text-cyan-300 [.a11y-high-contrast_&]:text-cyan-300" />
             Textos Padrão de Requerimentos
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -292,7 +292,7 @@ export default function TextosPadraoRequerimentosPage() {
 
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <div className="w-8 h-8 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-4 border-cyan-600 dark:border-cyan-500 [.a11y-high-contrast_&]:border-cyan-500 border-t-transparent rounded-full animate-spin" />
         </div>
       ) : textosFiltrados.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
@@ -303,13 +303,13 @@ export default function TextosPadraoRequerimentosPage() {
           {textosFiltrados.map((texto) => (
             <div
               key={texto.id}
-              className={`rounded-lg border bg-card p-4 shadow-sm transition-opacity ${!texto.ativo ? "opacity-60" : ""}`}
+              className={`rounded-lg border bg-card p-4 shadow-sm ${!texto.ativo ? "border-dashed" : ""}`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-medium text-base truncate">{texto.titulo}</span>
-                    <Badge variant="outline" className="text-xs shrink-0 bg-cyan-50 border-cyan-200 text-cyan-800">
+                    <Badge variant="outline" className="text-xs shrink-0 bg-cyan-50 dark:bg-cyan-950 [.a11y-high-contrast_&]:bg-cyan-950 border-cyan-200 dark:border-cyan-700 [.a11y-high-contrast_&]:border-cyan-700 text-cyan-800 dark:text-cyan-300 [.a11y-high-contrast_&]:text-cyan-300">
                       {texto.tipoNome ?? "—"}
                     </Badge>
                     <Badge variant={texto.ativo ? "default" : "secondary"} className="text-xs shrink-0">

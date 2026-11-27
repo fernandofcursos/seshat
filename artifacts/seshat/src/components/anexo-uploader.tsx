@@ -125,7 +125,7 @@ export function AnexoUploader({ avisoId, editavel = true, className }: AnexoUplo
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-6 w-6 shrink-0 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="h-6 w-6 shrink-0 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                   onClick={() => deleteMut.mutate(a.id)}
                   disabled={deleteMut.isPending}
                 >

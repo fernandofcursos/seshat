@@ -19,6 +19,8 @@ describe("manifesto de migração", () => {
     for (const r of ["/carometro", "/carometro/corpo-docente", "/estudantes/novo", "/estudantes/abc", "/carteiras", "/leitura-qr", "/enturmacao", "/seshat-usuarios"]) expect(rotaMigrada(r), r).toBe(true);
     // Lote cadastros e administração.
     for (const r of ["/turmas", "/turnos", "/cursos", "/disciplinas", "/importar", "/usuarios", "/roles", "/permissoes", "/auditoria", "/admin/escolas", "/lgpd", "/iso27001", "/tipos-ocorrencias", "/textos-padrao-ocorrencias", "/meu-perfil"]) expect(rotaMigrada(r), r).toBe(true);
+    // Lote pedagógico, comunicação e almoxarifado.
+    for (const r of ["/ocorrencias", "/avisos", "/informes", "/tipos-avisos", "/requerimentos", "/requerimentos/analise", "/requerimentos/tipos", "/requerimentos/textos-padrao", "/eeaa/analise", "/soe/gestao", "/soe/analise", "/soe/encaminhar", "/portal-coordenador", "/almoxarifado", "/almoxarifado/catalogo", "/almoxarifado/movimentos", "/portal-almoxarifado"]) expect(rotaMigrada(r), r).toBe(true);
     expect(rotaMigrada("/calendario")).toBe(true);
     expect(rotaMigrada("/calendarios")).toBe(false);
   });
