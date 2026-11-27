@@ -110,6 +110,12 @@ O tema de vidro (`src/styles/vidro.css`, `src/lib/tema-vidro.ts`) é resolvido p
 - **Pausar animações** (`html.a11y-pause-animations`) e `prefers-reduced-motion: reduce`: animação da aurora desligada (`movimentoPermitido()` / `useMovimentoPermitido()` para animações em JS).
 - **Sem suporte a `backdrop-filter`**: `@supports not` aplica fundo sólido.
 
+### Área de vidro (`data-vd-area`)
+Todas as telas do app (e `/login`, `/verificar` e a página não encontrada) vivem sobre a aurora na "área de vidro": `useAreaVidro()` (`src/lib/area-vidro.ts`) grava `<html data-vd-area="vidro">` em toda rota, e `src/styles/area-vidro.css` remapeia as variáveis semânticas (`--background`, `--card`, `--foreground`, `--border`...) para vidro claro/escuro conforme `data-vd-tema`. Não existe mais "folha de leitura" sólida: as telas usam os componentes atuais (shadcn) já adaptados.
+- **Alto contraste vence**: todos os remapeamentos usam `:not(.a11y-high-contrast)`; com `html.a11y-high-contrast` o vidro sai e valem as cores sólidas preto/amarelo.
+- **`dark:` no vidro**: a variante `dark:` do Tailwind (`src/index.css`) vale também dentro da área de vidro com tema escuro (`html[data-vd-area][data-vd-tema="escuro"] *`) e também sob `html.a11y-high-contrast *` (o alto contraste é um esquema escuro: fundo quase preto, mesmo com o aparelho em claro), então as classes `dark:` existentes funcionam para quem recebe o escuro pelo aparelho e no alto contraste, sem classe `dark` em `<html>`. Pares `text-*-800 dark:text-*-400` e `bg-*-50 dark:bg-*-950` portanto também valem no alto contraste.
+- **Sem cores neutras fixas**: telas e componentes compartilhados não usam `bg-white`, `text-gray-*` etc.; o teste `src/test/cores-fixas.test.ts` verifica os arquivos listados em `MIGRACAO` e `COMPONENTES_COMPARTILHADOS` (`src/components/vidro/migracao.ts`). Toda rota de `src/App.tsx` deve estar em `MIGRACAO` (teste em `migracao.test.ts`).
+
 ### `alto-contraste` usa variáveis CSS, não `filter`
 `filter: contrast()` não dá as cores exatas do alto contraste (preto + amarelo) e altera o vidro; a sobrescrita de variáveis CSS dá as cores exatas. Atenção: `filter` só pode ficar no `<html>` — em qualquer outro elemento (ex.: `body`) ele prende os `position: fixed` (dock, aurora, barra) e eles passam a rolar com a página.
 

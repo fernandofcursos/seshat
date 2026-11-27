@@ -250,7 +250,7 @@ function DetalheModal({ req: reqBase, onClose, onAssinar }: {
 
           {/* Data/Hora solicitada — saida-semestral tem apenas horaSolicitacao (sem dataSolicitacao) */}
           {(req.dataSolicitacao || req.horaSolicitacao) && (
-            <div className="grid grid-cols-2 gap-4 p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-lg">
+            <div className="grid grid-cols-2 gap-4 p-3 bg-amber-50 dark:bg-amber-950 [.a11y-high-contrast_&]:bg-amber-950 border border-amber-200 dark:border-amber-800 [.a11y-high-contrast_&]:border-amber-800 rounded-lg">
               {req.dataSolicitacao ? (
                 <div>
                   <p className="text-xs text-muted-foreground">Data solicitada</p>
@@ -302,7 +302,7 @@ function DetalheModal({ req: reqBase, onClose, onAssinar }: {
             <div className="border rounded-lg p-4 text-center mb-3">
               {(req.assinaturas ?? []).find((a) => a.papel === "requerente") ? (
                 <div className="space-y-1">
-                  <CheckCircle2 className="h-8 w-8 text-green-600 mx-auto" />
+                  <CheckCircle2 className="h-8 w-8 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300 mx-auto" />
                   <p className="text-xs font-medium">Assinado por {(req.assinaturas ?? []).find((a) => a.papel === "requerente")!.nome}</p>
                   <p className="text-xs text-muted-foreground">
                     {new Date((req.assinaturas ?? []).find((a) => a.papel === "requerente")!.assinadoEm)
@@ -329,7 +329,7 @@ function DetalheModal({ req: reqBase, onClose, onAssinar }: {
                   <div key={role} className="border rounded-lg p-4 text-center">
                     {sig ? (
                       <div className="space-y-1">
-                        <CheckCircle2 className="h-8 w-8 text-blue-600 mx-auto" />
+                        <CheckCircle2 className="h-8 w-8 text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300 mx-auto" />
                         <p className="text-xs font-medium">{sig.nome}</p>
                         <p className="text-xs text-muted-foreground">
                           {new Date(sig.assinadoEm).toLocaleDateString("pt-BR")}
@@ -349,11 +349,11 @@ function DetalheModal({ req: reqBase, onClose, onAssinar }: {
 
           {/* Resultado da análise */}
           {(req.status === "deferido" || req.status === "indeferido") && (
-            <div className={`border rounded-lg p-4 ${req.status === "deferido" ? "border-green-300 bg-green-50 dark:bg-green-950/20" : "border-red-300 bg-red-50 dark:bg-red-950/20"}`}>
+            <div className={`border rounded-lg p-4 ${req.status === "deferido" ? "border-green-300 dark:border-green-700 [.a11y-high-contrast_&]:border-green-700 bg-green-50 dark:bg-green-950 [.a11y-high-contrast_&]:bg-green-950" : "border-red-300 dark:border-red-700 [.a11y-high-contrast_&]:border-red-700 bg-red-50 dark:bg-red-950 [.a11y-high-contrast_&]:bg-red-950"}`}>
               <div className="flex items-center gap-2 mb-2">
                 {req.status === "deferido"
-                  ? <CheckCircle2 className="h-5 w-5 text-green-600" />
-                  : <XCircle className="h-5 w-5 text-red-600" />}
+                  ? <CheckCircle2 className="h-5 w-5 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300" />
+                  : <XCircle className="h-5 w-5 text-red-800 dark:text-red-300 [.a11y-high-contrast_&]:text-red-300" />}
                 <p className="font-semibold uppercase text-sm">
                   {req.status === "deferido" ? "Deferido" : "Indeferido"}
                   {req.analisadoEm && ` em ${new Date(req.analisadoEm).toLocaleDateString("pt-BR")}`}
@@ -597,8 +597,8 @@ function NovoRequerimentoModal({
 
               {/* Horário de saída — saida-semestral: apenas hora; saida-eventual: data + hora */}
               {assunto?.requerDataHora && assunto.slug === "saida-semestral" && (
-                <div className="border rounded-lg p-3 space-y-3 bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800">
-                  <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
+                <div className="border rounded-lg p-3 space-y-3 bg-amber-50 dark:bg-amber-950 [.a11y-high-contrast_&]:bg-amber-950 border-amber-200 dark:border-amber-800 [.a11y-high-contrast_&]:border-amber-800">
+                  <p className="text-xs font-medium text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300">
                     Horário diário de saída autorizado *
                   </p>
                   <div className="space-y-1">
@@ -618,8 +618,8 @@ function NovoRequerimentoModal({
                 </div>
               )}
               {assunto?.requerDataHora && assunto.slug !== "saida-semestral" && (
-                <div className="border rounded-lg p-3 space-y-3 bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800">
-                  <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
+                <div className="border rounded-lg p-3 space-y-3 bg-amber-50 dark:bg-amber-950 [.a11y-high-contrast_&]:bg-amber-950 border-amber-200 dark:border-amber-800 [.a11y-high-contrast_&]:border-amber-800">
+                  <p className="text-xs font-medium text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300">
                     Informe a data e o horário de saída desejados *
                   </p>
                   <div className="grid grid-cols-2 gap-3">
@@ -785,7 +785,7 @@ export default function RequerimentosPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-6 p-4">
       {/* Cabeçalho */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <FileText className="h-6 w-6" /> Requerimentos
@@ -836,7 +836,7 @@ export default function RequerimentosPage() {
                         <span className="font-mono text-xs text-muted-foreground">{req.numero}</span>
                         <StatusBadge status={req.status} />
                         {!jaAssinou && req.status === "pendente" && (
-                          <Badge variant="outline" className="text-amber-600 border-amber-400 text-xs">
+                          <Badge variant="outline" className="text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 border-amber-600 dark:border-amber-500 [.a11y-high-contrast_&]:border-amber-500 text-xs">
                             Aguardando assinatura
                           </Badge>
                         )}
@@ -848,8 +848,8 @@ export default function RequerimentosPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       {jaAssinou
-                        ? <CheckCircle2 className="h-4 w-4 text-green-600" />
-                        : <Clock className="h-4 w-4 text-amber-500" />}
+                        ? <CheckCircle2 className="h-4 w-4 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300" />
+                        : <Clock className="h-4 w-4 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300" />}
                       <ChevronRight className="h-4 w-4 text-muted-foreground" />
                     </div>
                   </div>

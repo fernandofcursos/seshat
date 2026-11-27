@@ -73,7 +73,7 @@ export function ChangePasswordDialog() {
       <DialogContent className="sm:max-w-md" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <div className="flex justify-center mb-2">
-            <div className="p-3 rounded-full bg-amber-100 text-amber-700"><KeyRound className="w-6 h-6" /></div>
+            <div className="p-3 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-300"><KeyRound className="w-6 h-6" /></div>
           </div>
           <DialogTitle className="text-center">Defina sua nova senha</DialogTitle>
           <DialogDescription className="text-center">

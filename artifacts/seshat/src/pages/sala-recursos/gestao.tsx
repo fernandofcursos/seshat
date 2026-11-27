@@ -227,15 +227,15 @@ export default function SalaRecursosGestao() {
   });
 
   const kpis = [
-    { label: "ENEEs Ativos",        value: enees.filter(e => e.ativo).length, icon: Users,         color: "text-blue-600" },
-    { label: "Atendimentos no Mês", value: "—",                               icon: BookOpen,       color: "text-green-600" },
-    { label: "Planos AEE Ativos",   value: "—",                               icon: ClipboardList,  color: "text-amber-600" },
-    { label: "Estudos de Caso",     value: "—",                               icon: Heart,          color: "text-rose-600" },
+    { label: "ENEEs Ativos",        value: enees.filter(e => e.ativo).length, icon: Users,         color: "text-blue-600 dark:text-blue-400" },
+    { label: "Atendimentos no Mês", value: "—",                               icon: BookOpen,       color: "text-green-600 dark:text-green-400" },
+    { label: "Planos AEE Ativos",   value: "—",                               icon: ClipboardList,  color: "text-amber-600 dark:text-amber-400" },
+    { label: "Estudos de Caso",     value: "—",                               icon: Heart,          color: "text-rose-600 dark:text-rose-400" },
   ];
 
   return (
     <div className="flex flex-col h-full">
-      <div className="bg-white border-b px-6 py-4 flex items-center justify-between flex-shrink-0">
+      <div className="bg-card border-b px-6 py-4 flex items-center justify-between flex-shrink-0">
         <div>
           <h1 className="text-lg font-bold flex items-center gap-2">
             <GraduationCap className="h-5 w-5" /> AEE — Sala de Recursos
@@ -244,7 +244,7 @@ export default function SalaRecursosGestao() {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-4 p-4 flex-shrink-0">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 flex-shrink-0">
         {kpis.map(k => (
           <Card key={k.label}>
             <CardContent className="p-4">
@@ -266,11 +266,11 @@ export default function SalaRecursosGestao() {
               <div key={e.id}
                 onClick={() => setSelectedId(e.id)}
                 className={`border rounded-lg p-3 cursor-pointer transition-colors ${
-                  selected?.id === e.id ? "border-green-500 bg-green-50/50" : "border-border hover:border-primary"
+                  selected?.id === e.id ? "border-green-500 bg-green-50/50 dark:bg-green-500/10" : "border-border hover:border-primary"
                 }`}
               >
                 <p className="font-medium text-sm">{e.nome ?? e.usuarioId}</p>
-                <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full mt-1 ${LAUDO_COLOR[e.laudo] ?? "bg-gray-100 text-gray-800"}`}>
+                <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full mt-1 ${LAUDO_COLOR[e.laudo] ?? "bg-muted text-muted-foreground"}`}>
                   {LAUDO_LABEL[e.laudo] ?? e.laudo}
                 </span>
               </div>
@@ -282,7 +282,7 @@ export default function SalaRecursosGestao() {
         </div>
 
         {selected ? (
-          <div className="flex-1 min-w-0 border rounded-lg bg-white flex flex-col overflow-hidden">
+          <div className="flex-1 min-w-0 border rounded-lg bg-card flex flex-col overflow-hidden">
             <div className="px-5 pt-4 border-b flex-shrink-0">
               <div className="flex items-start justify-between mb-3">
                 <div>

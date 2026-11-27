@@ -148,7 +148,7 @@ function CriarAdminDialog({ escola, open, onClose }: { escola: Escola; open: boo
         </DialogHeader>
         {resultado ? (
           <div className="space-y-3">
-            <p className="text-sm text-green-700 font-medium">
+            <p className="text-sm text-green-800 dark:text-green-300 font-medium">
               {resultado.criado ? "Conta criada com sucesso!" : "Role administrador_escola atribuído ao usuário."}
             </p>
             {resultado.senhaGerada && (
@@ -226,8 +226,8 @@ function EscolaCard({ escola }: { escola: Escola }) {
         <CardContent className="space-y-3">
           <div className="flex items-center gap-2 text-xs">
             {escola.signingPublicKey
-              ? <><CheckCircle2 className="w-3.5 h-3.5 text-green-600" /><span className="text-green-700">Chaves JWT geradas</span></>
-              : <><AlertCircle className="w-3.5 h-3.5 text-amber-500" /><span className="text-amber-600">Sem chaves JWT — login impossível</span></>
+              ? <><CheckCircle2 className="w-3.5 h-3.5 text-green-800 dark:text-green-300" /><span className="text-green-800 dark:text-green-300">Chaves JWT geradas</span></>
+              : <><AlertCircle className="w-3.5 h-3.5 text-amber-800 dark:text-amber-300" /><span className="text-amber-800 dark:text-amber-300">Sem chaves JWT — login impossível</span></>
             }
           </div>
           {escola.email && <p className="text-xs text-muted-foreground">{escola.email}</p>}

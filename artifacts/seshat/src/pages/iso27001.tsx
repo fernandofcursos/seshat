@@ -38,7 +38,7 @@ export default function Iso27001Page() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-amber-500" />
+            <AlertTriangle className="w-5 h-5 text-amber-800 dark:text-amber-300" />
             <CardTitle className="text-lg">Gestão de Incidentes</CardTitle>
           </CardHeader>
           <CardContent>
@@ -47,7 +47,7 @@ export default function Iso27001Page() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center gap-2">
-            <CheckCircle className="w-5 h-5 text-emerald-500" />
+            <CheckCircle className="w-5 h-5 text-emerald-800 dark:text-emerald-300" />
             <CardTitle className="text-lg">Auditoria</CardTitle>
           </CardHeader>
           <CardContent>
@@ -69,9 +69,9 @@ function Badge({
   color: "green" | "blue" | "purple";
 }) {
   const colorMap = {
-    green: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
-    blue: "bg-blue-500/10 text-blue-600 border-blue-500/20",
-    purple: "bg-violet-500/10 text-violet-600 border-violet-500/20",
+    green: "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700",
+    blue: "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 border-blue-300 dark:border-blue-700",
+    purple: "bg-violet-100 dark:bg-violet-950 text-violet-800 dark:text-violet-200 border-violet-300 dark:border-violet-700",
   };
   return (
     <div className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${colorMap[color]}`}>

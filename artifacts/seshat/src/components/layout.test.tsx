@@ -5,7 +5,6 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Layout from "./layout";
-import { rotaMigrada } from "./vidro/folha-leitura";
 
 const logout = vi.fn(async () => {});
 const switchRole = vi.fn(async () => {});
@@ -45,27 +44,14 @@ function montar(path: string) {
   return history;
 }
 
-describe("rotas migradas", () => {
-  it("rotaMigrada", () => {
-    expect(rotaMigrada("/portal-professor")).toBe(true);
-    expect(rotaMigrada("/portal-professor/x")).toBe(true);
-    expect(rotaMigrada("/portal-professores")).toBe(false);
-    expect(rotaMigrada("/carometro")).toBe(false);
-  });
-});
-
 describe("Layout", () => {
-  it("tela não migrada fica na folha de leitura; dock presente; sidebar ausente", () => {
-    montar("/carometro");
-    expect(screen.getByText("conteudo").closest("[data-folha-leitura]")).not.toBeNull();
+  it("qualquer rota renderiza sem folha de leitura; dock presente; sidebar ausente", () => {
+    montar("/rota-inexistente");
+    expect(screen.getByText("conteudo")).toBeInTheDocument();
+    expect(document.querySelector("[data-folha-leitura]")).toBeNull();
     expect(screen.getByRole("navigation", { name: "Navegação principal" })).toBeInTheDocument();
     expect(document.querySelector("[data-sidebar]")).toBeNull();
     expect(screen.getByRole("main")).toHaveAttribute("id", "conteudo-principal");
-  });
-
-  it("rota migrada sem folha de leitura", () => {
-    montar("/portal-professor");
-    expect(screen.getByText("conteudo").closest("[data-folha-leitura]")).toBeNull();
   });
 
   it("menu do usuário permite sair", async () => {
@@ -96,6 +82,17 @@ describe("Layout", () => {
     auth.user = { ...professor, permissions: [...professor.permissions, "usuarios:manage"] };
     montar("/carometro");
     expect(screen.getByRole("link", { name: "Início" })).toHaveAttribute("href", "/");
+  });
+
+  it("marca da barra superior leva ao portal para quem só tem papel de portal", () => {
+    montar("/carometro");
+    expect(screen.getByRole("link", { name: "Seshat — início" })).toHaveAttribute("href", "/portal-professor");
+  });
+
+  it("marca da barra superior leva ao Dashboard / para admin", () => {
+    auth.user = { ...professor, permissions: [...professor.permissions, "usuarios:manage"] };
+    montar("/carometro");
+    expect(screen.getByRole("link", { name: "Seshat — início" })).toHaveAttribute("href", "/");
   });
 
   it("menu do usuário tem foco visível do vidro e link Meu perfil", async () => {

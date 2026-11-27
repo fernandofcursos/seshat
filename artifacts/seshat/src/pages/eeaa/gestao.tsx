@@ -73,7 +73,7 @@ function LaudoAcesso({ estudanteEeaaId }: { estudanteEeaaId: string }) {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-amber-600" />
+              <ShieldCheck className="h-5 w-5 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300" />
               Laudos — Acesso Restrito (Auditado)
             </DialogTitle>
           </DialogHeader>
@@ -92,9 +92,9 @@ function LaudoAcesso({ estudanteEeaaId }: { estudanteEeaaId: string }) {
             ))}
           </div>
           {laudoId && !confirmado && (
-            <div className="border border-amber-300 bg-amber-50 rounded p-3 mt-2">
-              <p className="text-sm font-medium text-amber-800">Confirmar acesso ao laudo</p>
-              <p className="text-xs text-amber-700 mt-1">
+            <div className="border border-amber-300 dark:border-amber-700 [.a11y-high-contrast_&]:border-amber-700 bg-amber-50 dark:bg-amber-950 [.a11y-high-contrast_&]:bg-amber-950 rounded p-3 mt-2">
+              <p className="text-sm font-medium text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300">Confirmar acesso ao laudo</p>
+              <p className="text-xs text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 mt-1">
                 Este acesso será registrado com sua identidade, data/hora e IP.
               </p>
               <Button size="sm" className="mt-2" onClick={confirmarAcesso}>
@@ -135,7 +135,7 @@ export default function EeaaGestaoPage() {
   return (
     <div className="p-6 space-y-6 max-w-6xl mx-auto">
       <div className="flex items-center gap-3">
-        <ShieldCheck className="h-6 w-6 text-blue-600" />
+        <ShieldCheck className="h-6 w-6 text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300" />
         <h1 className="text-2xl font-bold">Equipe Especializada de Apoio à Aprendizagem</h1>
       </div>
 
@@ -162,7 +162,7 @@ export default function EeaaGestaoPage() {
           {lista.map(est => (
             <Card
               key={est.id}
-              className={`cursor-pointer transition-colors ${estudanteSel?.id === est.id ? "border-blue-500 bg-blue-50/50" : ""}`}
+              className={`cursor-pointer transition-colors ${estudanteSel?.id === est.id ? "border-blue-600 dark:border-blue-500 [.a11y-high-contrast_&]:border-blue-500 bg-blue-50 dark:bg-blue-950 [.a11y-high-contrast_&]:bg-blue-950" : ""}`}
               onClick={() => setEstudanteSel(est)}
             >
               <CardContent className="p-3">
@@ -174,9 +174,9 @@ export default function EeaaGestaoPage() {
         </div>
 
         {estudanteSel && (
-          <div className="md:col-span-2">
+          <div className="md:col-span-2 min-w-0">
             <Tabs defaultValue="planos">
-              <TabsList>
+              <TabsList className="max-w-full overflow-x-auto justify-start">
                 <TabsTrigger value="planos">PAI</TabsTrigger>
                 <TabsTrigger value="sessoes">Sessões</TabsTrigger>
                 <TabsTrigger value="metas">Metas</TabsTrigger>

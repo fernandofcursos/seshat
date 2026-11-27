@@ -90,10 +90,10 @@ type Aviso = {
 // ── Dashboard Tab ──────────────────────────────────────────────────────────────
 
 function urgenciaBadge(dias: number) {
-  if (dias <= 0) return { label: "Vencido", className: "bg-red-600 text-white" };
-  if (dias === 1) return { label: "1 dia", className: "bg-red-500 text-white" };
-  if (dias <= 2) return { label: `${dias} dias`, className: "bg-amber-500 text-white" };
-  return { label: `${dias} dias`, className: "bg-green-600 text-white" };
+  if (dias <= 0) return { label: "Vencido", className: "bg-red-700 text-white" };
+  if (dias === 1) return { label: "1 dia", className: "bg-red-600 text-white" };
+  if (dias <= 2) return { label: `${dias} dias`, className: "bg-amber-700 text-white" };
+  return { label: `${dias} dias`, className: "bg-green-700 text-white" };
 }
 
 function DashboardTab({ dash, pendentes, requerimentos, onCiente }: {
@@ -114,21 +114,21 @@ function DashboardTab({ dash, pendentes, requerimentos, onCiente }: {
       <div className="grid grid-cols-3 gap-3">
         <Card>
           <CardContent className="pt-4 pb-3 text-center">
-            <Users className="h-5 w-5 mx-auto text-blue-600 mb-1" />
+            <Users className="h-5 w-5 mx-auto text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300 mb-1" />
             <p className="text-2xl font-bold">{dash.stats.totalEstudantes}</p>
             <p className="text-xs text-muted-foreground">Estudantes</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-4 pb-3 text-center">
-            <BookOpen className="h-5 w-5 mx-auto text-indigo-600 mb-1" />
+            <BookOpen className="h-5 w-5 mx-auto text-indigo-800 dark:text-indigo-300 [.a11y-high-contrast_&]:text-indigo-300 mb-1" />
             <p className="text-2xl font-bold">{dash.stats.totalTurmas}</p>
             <p className="text-xs text-muted-foreground">Turmas</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-4 pb-3 text-center">
-            <AlertTriangle className="h-5 w-5 mx-auto text-amber-500 mb-1" />
+            <AlertTriangle className="h-5 w-5 mx-auto text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 mb-1" />
             <p className="text-2xl font-bold">{dash.stats.ocorrenciasSemana}</p>
             <p className="text-xs text-muted-foreground">Ocorr. (7d)</p>
           </CardContent>
@@ -139,15 +139,15 @@ function DashboardTab({ dash, pendentes, requerimentos, onCiente }: {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base flex items-center gap-2">
-            <FileText className="h-4 w-4 text-cyan-600" /> Requerimentos
+            <FileText className="h-4 w-4 text-cyan-800 dark:text-cyan-300 [.a11y-high-contrast_&]:text-cyan-300" /> Requerimentos
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-4 gap-2">
             {[
-              { label: "Pendentes",   value: reqCounts.pendente,   cls: "text-amber-600"  },
-              { label: "Deferidos",   value: reqCounts.deferido,   cls: "text-green-700"  },
-              { label: "Indeferidos", value: reqCounts.indeferido, cls: "text-red-600"    },
+              { label: "Pendentes",   value: reqCounts.pendente,   cls: "text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300"  },
+              { label: "Deferidos",   value: reqCounts.deferido,   cls: "text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300"  },
+              { label: "Indeferidos", value: reqCounts.indeferido, cls: "text-red-800 dark:text-red-300 [.a11y-high-contrast_&]:text-red-300"    },
               { label: "Total",       value: reqCounts.total,      cls: "text-foreground" },
             ].map((k) => (
               <div key={k.label} className="text-center rounded-lg bg-muted/40 py-2 px-1">
@@ -161,12 +161,12 @@ function DashboardTab({ dash, pendentes, requerimentos, onCiente }: {
 
       {/* Requerimentos pendentes */}
       {pendentes.length > 0 && (
-        <Card className="border-amber-200">
+        <Card className="border-amber-200 dark:border-amber-700 [.a11y-high-contrast_&]:border-amber-700">
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <FileText className="h-4 w-4 text-amber-600" />
+              <FileText className="h-4 w-4 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300" />
               Requerimentos Pendentes
-              <Badge className="ml-auto bg-amber-100 text-amber-800 border-amber-300 text-xs">
+              <Badge className="ml-auto bg-amber-100 dark:bg-amber-950 [.a11y-high-contrast_&]:bg-amber-950 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 border-amber-300 dark:border-amber-700 [.a11y-high-contrast_&]:border-amber-700 text-xs">
                 {pendentes.length}
               </Badge>
             </CardTitle>
@@ -180,7 +180,7 @@ function DashboardTab({ dash, pendentes, requerimentos, onCiente }: {
                   href={`${BASE}/requerimentos/analise`}
                   className="flex gap-3 items-start rounded-lg border p-3 hover:bg-muted/50 transition-colors no-underline text-foreground"
                 >
-                  <Clock className="h-4 w-4 mt-0.5 text-amber-500 shrink-0" />
+                  <Clock className="h-4 w-4 mt-0.5 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap gap-1.5 items-center mb-0.5">
                       <span className="font-medium text-sm">{r.estudanteNome}</span>
@@ -201,21 +201,21 @@ function DashboardTab({ dash, pendentes, requerimentos, onCiente }: {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-500" /> Ocorrências Recentes
+              <AlertTriangle className="h-4 w-4 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300" /> Ocorrências Recentes
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {dash.ocorrenciasRecentes.map((o) => (
               <div key={o.id} className="flex gap-3 items-start rounded-lg border p-3">
-                <AlertTriangle className="h-4 w-4 mt-0.5 text-amber-500 shrink-0" />
+                <AlertTriangle className="h-4 w-4 mt-0.5 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 shrink-0" />
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap gap-1.5 items-center mb-0.5">
                     <span className="font-medium text-sm">{o.estudanteNome}</span>
                     <Badge variant="outline" className="text-xs">{o.tipoDescricao}</Badge>
                     <Badge variant="secondary" className="text-xs">{o.cursoNome}</Badge>
                     {o.cienteEm
-                      ? <Badge className="text-xs bg-green-600">Ciente</Badge>
-                      : <Badge variant="outline" className="text-xs text-amber-600 border-amber-300">Pendente</Badge>
+                      ? <Badge className="text-xs bg-green-700 text-white">Ciente</Badge>
+                      : <Badge variant="outline" className="text-xs text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 border-amber-300 dark:border-amber-700 [.a11y-high-contrast_&]:border-amber-700">Pendente</Badge>
                     }
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -239,13 +239,13 @@ function DashboardTab({ dash, pendentes, requerimentos, onCiente }: {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <Bell className="h-4 w-4 text-blue-500" /> Meus Avisos Recentes
+              <Bell className="h-4 w-4 text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300" /> Meus Avisos Recentes
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {dash.avisos.slice(0, 5).map((a) => (
               <div key={a.id} className="flex gap-3 items-start rounded-lg border p-3">
-                <Bell className={cn("h-4 w-4 mt-0.5 shrink-0", a.tipo === "aviso" ? "text-amber-500" : "text-blue-500")} />
+                <Bell className={cn("h-4 w-4 mt-0.5 shrink-0", a.tipo === "aviso" ? "text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300" : "text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300")} />
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">{a.titulo}</p>
                   <p className="text-xs text-muted-foreground">
@@ -339,7 +339,7 @@ function OcorrenciasTab() {
             <Card key={o.id} className="hover:shadow-sm transition-shadow">
               <CardContent className="py-3 px-4">
                 <div className="flex gap-3 items-start">
-                  <AlertTriangle className="h-4 w-4 mt-0.5 text-amber-500 shrink-0" />
+                  <AlertTriangle className="h-4 w-4 mt-0.5 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap gap-1.5 items-center mb-0.5">
                       <span className="font-medium text-sm">{o.estudanteNome}</span>
@@ -347,8 +347,8 @@ function OcorrenciasTab() {
                       <Badge variant="secondary" className="text-xs">{o.cursoNome}</Badge>
                       {o.turmaSigla && <Badge variant="secondary" className="text-xs font-mono">{o.turmaSigla}</Badge>}
                       {o.cienteEm
-                        ? <Badge className="text-xs bg-green-600">Ciente</Badge>
-                        : <Badge variant="outline" className="text-xs text-amber-600 border-amber-300">Pendente</Badge>
+                        ? <Badge className="text-xs bg-green-700 text-white">Ciente</Badge>
+                        : <Badge variant="outline" className="text-xs text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 border-amber-300 dark:border-amber-700 [.a11y-high-contrast_&]:border-amber-700">Pendente</Badge>
                       }
                     </div>
                     <p className="text-xs text-muted-foreground">
@@ -473,7 +473,7 @@ function AvisosTab() {
             <Card key={a.id} className="hover:shadow-sm transition-shadow">
               <CardContent className="py-3 px-4">
                 <div className="flex gap-3 items-start">
-                  <Bell className={cn("h-4 w-4 mt-0.5 shrink-0", a.tipo === "aviso" ? "text-amber-500" : "text-blue-500")} />
+                  <Bell className={cn("h-4 w-4 mt-0.5 shrink-0", a.tipo === "aviso" ? "text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300" : "text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300")} />
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap gap-1.5 items-center mb-0.5">
                       <span className="font-medium text-sm">{a.titulo}</span>
@@ -485,12 +485,12 @@ function AvisosTab() {
                       </Badge>
                       {a.turmaSigla && <Badge variant="secondary" className="text-xs font-mono">{a.turmaSigla}</Badge>}
                       {a.publicado
-                        ? <Badge className="text-xs bg-green-600">Publicado</Badge>
+                        ? <Badge className="text-xs bg-green-700 text-white">Publicado</Badge>
                         : <Badge variant="outline" className="text-xs text-muted-foreground">Rascunho</Badge>
                       }
                     </div>
                     <p className="text-xs text-muted-foreground line-clamp-2">{a.conteudo}</p>
-                    <p className="text-xs text-muted-foreground/60 mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       {new Date(a.criadoEm).toLocaleDateString("pt-BR")}
                     </p>
                   </div>
@@ -613,7 +613,7 @@ function PerfilTab({ me }: { me: CoorMe }) {
             <div className="space-y-2">
               {me.cursos.map((c) => (
                 <div key={c.cursoId} className="flex items-center gap-2 rounded-md bg-muted/30 px-3 py-2">
-                  <BookOpen className="h-4 w-4 text-blue-600 shrink-0" />
+                  <BookOpen className="h-4 w-4 text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300 shrink-0" />
                   <span className="text-sm font-medium">{c.cursoNome}</span>
                 </div>
               ))}
@@ -691,18 +691,18 @@ export default function PortalCoordenadorPage() {
       {/* Header */}
       <div className="rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-700 p-5 text-white">
         <div className="flex items-center gap-3">
-          <div className="h-12 w-12 rounded-full bg-white/20 flex items-center justify-center text-xl font-bold">
+          <div className="h-12 w-12 rounded-full bg-[rgb(255_255_255/0.2)] flex items-center justify-center text-xl font-bold">
             {me?.nome?.charAt(0).toUpperCase() ?? "C"}
           </div>
           <div>
             <p className="font-bold text-lg leading-tight">{me?.nome ?? "Coordenador"}</p>
-            <p className="text-blue-100 text-sm">Portal do Coordenador</p>
+            <p className="text-white text-sm">Portal do Coordenador</p>
           </div>
         </div>
         {me && me.cursos.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-3">
             {me.cursos.map((c) => (
-              <span key={c.cursoId} className="text-xs bg-white/20 rounded-full px-2.5 py-0.5">{c.cursoNome}</span>
+              <span key={c.cursoId} className="text-xs bg-[rgb(255_255_255/0.2)] rounded-full px-2.5 py-0.5">{c.cursoNome}</span>
             ))}
           </div>
         )}

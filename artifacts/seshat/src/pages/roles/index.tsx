@@ -129,7 +129,7 @@ function RoleRow({
             <Switch id={`ativo-${role.id}`} checked={ativo} onCheckedChange={setAtivo} />
             <Label htmlFor={`ativo-${role.id}`} className="text-sm">Ativo</Label>
           </div>
-          <Button size="icon" variant="ghost" className="h-8 w-8 text-green-600 hover:bg-green-50" onClick={save} disabled={update.isPending}><Check className="w-4 h-4" /></Button>
+          <Button size="icon" variant="ghost" className="h-8 w-8 text-green-800 dark:text-green-300 hover:bg-green-50 dark:hover:bg-green-950" onClick={save} disabled={update.isPending}><Check className="w-4 h-4" /></Button>
           <Button size="icon" variant="ghost" className="h-8 w-8" onClick={cancel}><X className="w-4 h-4" /></Button>
         </div>
       </div>

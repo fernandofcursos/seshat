@@ -125,7 +125,7 @@ function OcorrenciaItem({
         onClick={() => setExpandido((v) => !v)}
       >
         <div className="shrink-0 mt-0.5">
-          <AlertTriangle className="w-4 h-4 text-amber-600" />
+          <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-300" />
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium truncate">{ocorrencia.tipoDescricao ?? "Ocorrência"}</p>
@@ -137,11 +137,11 @@ function OcorrenciaItem({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {jaTemCiencia ? (
-            <Badge variant="outline" className="text-xs border-green-600 text-green-700 gap-1">
+            <Badge variant="outline" className="text-xs border-green-700 text-green-800 dark:border-green-400 dark:text-green-300 gap-1">
               <CheckCircle2 className="w-3 h-3" />Ciente
             </Badge>
           ) : isPaiResponsavel ? (
-            <Badge variant="outline" className="text-xs border-amber-500 text-amber-700">Pendente</Badge>
+            <Badge variant="outline" className="text-xs border-amber-700 text-amber-800 dark:border-amber-400 dark:text-amber-300">Pendente</Badge>
           ) : null}
           {expandido ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
         </div>
@@ -155,14 +155,14 @@ function OcorrenciaItem({
           <p className="text-xs text-muted-foreground">
             Registrada em {new Date(ocorrencia.criadoEm).toLocaleString("pt-BR")}
             {ocorrencia.notificacaoPaisEnviadaEm && (
-              <span className="ml-2 text-blue-600">· Responsáveis notificados</span>
+              <span className="ml-2 text-blue-700 dark:text-blue-300">· Responsáveis notificados</span>
             )}
             {ocorrencia.notificacaoEstudanteEnviadaEm && !ocorrencia.notificacaoPaisEnviadaEm && (
-              <span className="ml-2 text-blue-600">· Estudante notificado</span>
+              <span className="ml-2 text-blue-700 dark:text-blue-300">· Estudante notificado</span>
             )}
           </p>
           {jaTemCiencia && (
-            <p className="text-xs text-green-700">
+            <p className="text-xs text-green-800 dark:text-green-300">
               Ciência registrada em {new Date(ocorrencia.cienteEm!).toLocaleString("pt-BR")}
             </p>
           )}
@@ -171,14 +171,14 @@ function OcorrenciaItem({
             {podeMarcarCiente && !jaTemCiencia && (
               <Button
                 size="sm"
-                className="h-7 text-xs bg-green-600 hover:bg-green-700"
+                className="h-7 text-xs bg-green-700 hover:bg-green-800"
                 onClick={() => onCiente(ocorrencia.id)}
               >
                 <CheckCircle2 className="w-3 h-3 mr-1" />Marcar como Ciente
               </Button>
             )}
             {isEstudante && estudanteMenor && !jaTemCiencia && (
-              <p className="text-xs text-orange-600">A ciência deve ser registrada pelo responsável.</p>
+              <p className="text-xs text-orange-800 dark:text-orange-300">A ciência deve ser registrada pelo responsável.</p>
             )}
             {canCreate && (() => {
               const jaMenorNotif = !!ocorrencia.notificacaoPaisEnviadaEm;
@@ -392,9 +392,9 @@ function EstudanteModal({
               <div className="flex flex-wrap gap-2 mt-1.5">
                 <Badge variant="secondary" className="text-xs">{estudante.turmaSigla}</Badge>
                 <Badge variant="outline" className="text-xs">{estudante.turnoNome}</Badge>
-                <Badge variant="outline" className="text-xs text-violet-700 border-violet-300">{estudante.cursoNome}</Badge>
+                <Badge variant="outline" className="text-xs text-violet-800 border-violet-300 dark:text-violet-300 dark:border-violet-700">{estudante.cursoNome}</Badge>
                 {menor && (
-                  <Badge className="text-xs bg-orange-100 text-orange-700 border-orange-300">Menor de idade</Badge>
+                  <Badge className="text-xs bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-900 dark:text-orange-100 dark:border-orange-700">Menor de idade</Badge>
                 )}
               </div>
             </div>
@@ -498,7 +498,7 @@ function EstudanteModal({
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
                     <Label className="text-xs">Descrição da Ocorrência</Label>
-                    <span className={`text-xs ${observacao.length > 280 ? "text-amber-600" : "text-muted-foreground"}`}>
+                    <span className={`text-xs ${observacao.length > 280 ? "text-amber-800 dark:text-amber-300" : "text-muted-foreground"}`}>
                       {observacao.length}/300
                     </span>
                   </div>
@@ -513,7 +513,7 @@ function EstudanteModal({
                 </div>
 
                 {menor ? (
-                  <div className="flex items-start gap-3 rounded-lg border border-orange-200 px-4 py-3 bg-orange-50">
+                  <div className="flex items-start gap-3 rounded-lg border border-orange-200 px-4 py-3 bg-orange-50 dark:border-orange-700 dark:bg-orange-950">
                     <Checkbox
                       id="enviar-email"
                       checked={enviarEmail}
@@ -524,13 +524,13 @@ function EstudanteModal({
                       <Label htmlFor="enviar-email" className="font-medium cursor-pointer text-xs">
                         Notificar responsável por e-mail
                       </Label>
-                      <p className="text-xs text-orange-700 mt-0.5">
+                      <p className="text-xs text-orange-800 dark:text-orange-200 mt-0.5">
                         Estudante menor de idade. Envia a ocorrência para os e-mails de responsável cadastrados.
                       </p>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-start gap-3 rounded-lg border border-blue-200 px-4 py-3 bg-blue-50">
+                  <div className="flex items-start gap-3 rounded-lg border border-blue-200 px-4 py-3 bg-blue-50 dark:border-blue-700 dark:bg-blue-950">
                     <Checkbox
                       id="enviar-email"
                       checked={enviarEmail}
@@ -541,7 +541,7 @@ function EstudanteModal({
                       <Label htmlFor="enviar-email" className="font-medium cursor-pointer text-xs">
                         Notificar estudante por e-mail
                       </Label>
-                      <p className="text-xs text-blue-700 mt-0.5">
+                      <p className="text-xs text-blue-800 dark:text-blue-200 mt-0.5">
                         Envia a ocorrência para o e-mail próprio do estudante cadastrado.
                       </p>
                     </div>
@@ -549,7 +549,7 @@ function EstudanteModal({
                 )}
 
                 <Button
-                  className="w-full bg-amber-600 hover:bg-amber-700 text-white h-9 text-sm"
+                  className="w-full bg-amber-700 hover:bg-amber-800 text-white h-9 text-sm"
                   disabled={!formValido || criarMutation.isPending}
                   onClick={() => criarMutation.mutate()}
                 >
@@ -765,8 +765,8 @@ export default function Carometro() {
                 {cursoNomes.map((cursoNome) => {
                   const turmaGroups = byTurno[turnoNome][cursoNome];
                   return (
-                    <div key={cursoNome} className="space-y-4 pl-4 border-l-2 border-violet-200">
-                      <h3 className="text-lg font-semibold text-violet-800">{cursoNome}</h3>
+                    <div key={cursoNome} className="space-y-4 pl-4 border-l-2 border-violet-300 dark:border-violet-700">
+                      <h3 className="text-lg font-semibold text-violet-800 dark:text-violet-300">{cursoNome}</h3>
                       {turmaGroups.map((group) => (
                         <div key={group.turmaId} className="space-y-3">
                           <div className="flex items-center gap-2">
@@ -835,7 +835,7 @@ function EstudanteCardItem({
             </Avatar>
           )}
           {menor && (
-            <span className="absolute top-0.5 right-0.5 bg-orange-500/90 text-white text-[8px] px-1 py-0 rounded-full font-medium leading-4">
+            <span className="absolute top-0.5 right-0.5 bg-orange-700 text-white text-[8px] px-1 py-0 rounded-full font-medium leading-4">
               M
             </span>
           )}

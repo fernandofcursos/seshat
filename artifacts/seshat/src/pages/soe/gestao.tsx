@@ -59,7 +59,7 @@ function RegistroAcesso({ atendimentoId }: { atendimentoId: string }) {
         <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <HeartHandshake className="h-5 w-5 text-amber-600" />
+              <HeartHandshake className="h-5 w-5 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300" />
               Registro Sigiloso — Acesso Auditado
             </DialogTitle>
           </DialogHeader>
@@ -67,9 +67,9 @@ function RegistroAcesso({ atendimentoId }: { atendimentoId: string }) {
             Todo acesso a registros sigilosos é registrado no log de auditoria conforme LGPD, ISO 27001 e normativos da SEDF.
           </p>
           {!confirmado && (
-            <div className="border border-amber-300 bg-amber-50 rounded p-3 mt-2">
-              <p className="text-sm font-medium text-amber-800">Confirmar acesso ao registro</p>
-              <p className="text-xs text-amber-700 mt-1">
+            <div className="border border-amber-300 dark:border-amber-700 [.a11y-high-contrast_&]:border-amber-700 bg-amber-50 dark:bg-amber-950 [.a11y-high-contrast_&]:bg-amber-950 rounded p-3 mt-2">
+              <p className="text-sm font-medium text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300">Confirmar acesso ao registro</p>
+              <p className="text-xs text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 mt-1">
                 Este acesso será registrado com sua identidade, data/hora e IP.
               </p>
               <Button size="sm" className="mt-2" onClick={confirmarAcesso}>
@@ -136,7 +136,7 @@ export default function SoeGestaoPage() {
   return (
     <div className="p-6 space-y-6 max-w-6xl mx-auto">
       <div className="flex items-center gap-3">
-        <HeartHandshake className="h-6 w-6 text-green-700" />
+        <HeartHandshake className="h-6 w-6 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300" />
         <h1 className="text-2xl font-bold">Serviço de Orientação Educacional</h1>
       </div>
 
@@ -163,7 +163,7 @@ export default function SoeGestaoPage() {
           {lista.map(est => (
             <Card
               key={est.id}
-              className={`cursor-pointer transition-colors ${estudanteSel?.id === est.id ? "border-green-600 bg-green-50/50" : ""}`}
+              className={`cursor-pointer transition-colors ${estudanteSel?.id === est.id ? "border-green-600 bg-green-50 dark:bg-green-950 [.a11y-high-contrast_&]:bg-green-950" : ""}`}
               onClick={() => setEstudanteSel(est)}
             >
               <CardContent className="p-3">
@@ -174,9 +174,9 @@ export default function SoeGestaoPage() {
         </div>
 
         {estudanteSel && (
-          <div className="md:col-span-2">
+          <div className="md:col-span-2 min-w-0">
             <Tabs defaultValue="atendimentos">
-              <TabsList>
+              <TabsList className="max-w-full overflow-x-auto justify-start">
                 <TabsTrigger value="atendimentos">Atendimentos</TabsTrigger>
                 <TabsTrigger value="encaminhamentos">Encaminhamentos</TabsTrigger>
                 <TabsTrigger value="acoes">Ações</TabsTrigger>
@@ -208,7 +208,7 @@ export default function SoeGestaoPage() {
                       <div>
                         <p className="text-sm">{e.motivo}</p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          Prioridade: <span className={e.prioridade === "urgente" ? "text-red-600 font-semibold" : ""}>{e.prioridade}</span>
+                          Prioridade: <span className={e.prioridade === "urgente" ? "text-red-800 dark:text-red-300 [.a11y-high-contrast_&]:text-red-300 font-semibold" : ""}>{e.prioridade}</span>
                         </p>
                       </div>
                       <StatusBadge status={e.status} />

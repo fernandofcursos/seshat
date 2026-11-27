@@ -41,10 +41,10 @@ function useAuditoriaLogs(limite = 50) {
 // Fase 3: ícones eram fixos por posição na lista hardcoded
 function iconeOperacao(operacao: AuditoriaLogItem["operacao"]) {
   switch (operacao) {
-    case "INSERT":           return <FileText className="w-4 h-4 text-green-600" />;
-    case "UPDATE":           return <User      className="w-4 h-4 text-blue-600"  />;
-    case "DELETE":           return <AlertCircle className="w-4 h-4 text-red-600" />;
-    case "SELECT_SENSITIVE": return <Calendar  className="w-4 h-4 text-orange-600" />;
+    case "INSERT":           return <FileText className="w-4 h-4 text-green-800 dark:text-green-300" />;
+    case "UPDATE":           return <User      className="w-4 h-4 text-blue-800 dark:text-blue-300"  />;
+    case "DELETE":           return <AlertCircle className="w-4 h-4 text-red-800 dark:text-red-300" />;
+    case "SELECT_SENSITIVE": return <Calendar  className="w-4 h-4 text-orange-800 dark:text-orange-300" />;
     default:                 return <ClipboardList className="w-4 h-4 text-muted-foreground" />;
   }
 }
@@ -174,7 +174,7 @@ function AuditRow({
         <p className="text-muted-foreground truncate">{action}</p>
         {/* Fase 9: exibir IP quando disponível (LGPD Art. 37 — rastreabilidade) */}
         {ip && (
-          <p className="text-xs text-muted-foreground/70 mt-0.5">IP: {ip}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">IP: {ip}</p>
         )}
       </div>
       <div className="flex flex-col items-end gap-1 shrink-0">
@@ -182,9 +182,9 @@ function AuditRow({
         {/* Fase 9: badge de status HTTP */}
         {status != null && (
           <span className={`text-xs px-1.5 py-0.5 rounded font-mono ${
-            status < 300 ? "bg-green-100 text-green-700"
-            : status < 400 ? "bg-blue-100 text-blue-700"
-            : "bg-red-100 text-red-700"
+            status < 300 ? "bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-300"
+            : status < 400 ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300"
+            : "bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300"
           }`}>
             {status}
           </span>

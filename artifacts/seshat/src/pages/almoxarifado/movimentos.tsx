@@ -245,7 +245,7 @@ export default function MovimentosPage() {
                       <Badge variant="destructive">Abaixo do mínimo</Badge>
                     )}
                     {saldo.alertaReposicao && !saldo.alertaMinimo && (
-                      <Badge variant="outline" className="border-amber-500 text-amber-600">Repor</Badge>
+                      <Badge variant="outline" className="border-amber-600 dark:border-amber-500 [.a11y-high-contrast_&]:border-amber-500 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300">Repor</Badge>
                     )}
                   </TableCell>
                   <TableCell className="text-right space-x-2">

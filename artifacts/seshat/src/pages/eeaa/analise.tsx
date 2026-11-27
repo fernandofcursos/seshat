@@ -27,7 +27,7 @@ export default function EeaaAnalisePage() {
   return (
     <div className="p-6 space-y-6 max-w-4xl mx-auto">
       <div className="flex items-center gap-3">
-        <Eye className="h-6 w-6 text-purple-600" />
+        <Eye className="h-6 w-6 text-purple-800 dark:text-purple-300 [.a11y-high-contrast_&]:text-purple-300" />
         <h1 className="text-2xl font-bold">Acompanhamento EEAA</h1>
       </div>
       <p className="text-sm text-muted-foreground">

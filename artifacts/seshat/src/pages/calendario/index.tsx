@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { CalendarRange, ChevronLeft, ChevronRight, Download, Loader2, Plus, Trash2, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { GlassCard, GlassPanel } from "@/components/vidro/glass";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -96,6 +97,16 @@ function fmt(data: string) {
 const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 function isFimSemana(ds: number) { return ds === 0 || ds === 6; }
+
+// ── Cores sobre o vidro ────────────────────────────────────────────────────────
+
+const suave = { color: "var(--vd-texto-suave)" } as const;
+const grade = "grid grid-cols-1 gap-3.5 min-[860px]:grid-cols-12";
+
+/** Texto de atenção (âmbar) legível no claro, no escuro e no alto contraste. */
+const ATENCAO = "text-amber-700 dark:text-amber-200 [.a11y-high-contrast_&]:text-amber-200";
+/** Rótulos dos semestres (ciano), legíveis no claro, no escuro e no alto contraste. */
+const SEMESTRE = "text-cyan-800 dark:text-cyan-200 [.a11y-high-contrast_&]:text-cyan-200";
 
 // ── EventoModal ────────────────────────────────────────────────────────────────
 
@@ -309,7 +320,7 @@ function ImportarModal({ open, onClose, ano }: { open: boolean; onClose: () => v
           <AlertDialogDescription asChild>
             <div className="space-y-3 text-sm">
               {ano !== 2026 ? (
-                <p className="text-amber-600 font-medium">Apenas o ano 2026 está disponível para importação SEEDF.</p>
+                <p className={cn("font-medium", ATENCAO)}>Apenas o ano 2026 está disponível para importação SEEDF.</p>
               ) : (
                 <>
                   <p>Serão importados (ou atualizados):</p>
@@ -321,7 +332,7 @@ function ImportarModal({ open, onClose, ano }: { open: boolean; onClose: () => v
                       </li>
                     ))}
                   </ul>
-                  <p className="text-amber-600 flex items-center gap-1">
+                  <p className={cn("flex items-center gap-1", ATENCAO)}>
                     ⚠ Eventos existentes serão atualizados (operação idempotente).
                   </p>
                 </>
@@ -361,23 +372,36 @@ function CelulaDia({ dia, selecionado, semestres, onClick, onEventoClick, hoje }
   // Verificar se está dentro de algum semestre
   const emSemestre = semestres.some((s) => dia.data >= s.inicio && dia.data <= s.fim);
 
+  // Fim de semana e fora do semestre: texto suave e peso normal em vez de opacidade
+  // (a opacidade deixava o número abaixo de 4.5:1 sobre o vidro).
+  const discreto = fds || !emSemestre;
+
   return (
     <div
+      data-data={dia.data}
       className={cn(
         "relative rounded p-0.5 border cursor-pointer select-none transition-colors min-h-[56px]",
-        fds ? "bg-slate-50 border-slate-200" : emSemestre ? "bg-white border-gray-200 hover:border-cyan-400" : "bg-gray-50 border-gray-100 opacity-60",
-        selecionado && "border-indigo-500 bg-indigo-50 ring-1 ring-indigo-300",
-        isHoje && !selecionado && "border-indigo-400 ring-2 ring-indigo-300",
+        selecionado
+          ? "border-indigo-500 bg-indigo-500/15 ring-1 ring-indigo-400 dark:border-indigo-300 dark:ring-indigo-300 [.a11y-high-contrast_&]:border-indigo-300 [.a11y-high-contrast_&]:bg-indigo-950 [.a11y-high-contrast_&]:ring-indigo-300"
+          : fds
+            ? "border-[color:var(--vd-divisor)] bg-transparent"
+            : emSemestre
+              ? "border-[color:var(--vd-vidro-borda)] bg-[color:var(--vd-pilula)] hover:border-cyan-500"
+              : "border-dashed border-[color:var(--vd-divisor)] bg-transparent",
+        isHoje && !selecionado && "border-indigo-400 ring-2 ring-indigo-400 dark:border-indigo-300 dark:ring-indigo-300 [.a11y-high-contrast_&]:border-indigo-300 [.a11y-high-contrast_&]:ring-indigo-300",
       )}
       onClick={(e) => onClick(dia.data, e.shiftKey, e.ctrlKey || e.metaKey)}
     >
-      <div className={cn(
-        "text-[11px] font-semibold leading-none mb-0.5 flex items-center justify-between",
-        fds ? "text-slate-400" : !emSemestre ? "text-slate-400" : "text-slate-700",
-        isHoje && "text-indigo-600",
-      )}>
+      <div
+        className={cn(
+          "text-[11px] leading-none mb-0.5 flex items-center justify-between",
+          discreto && !isHoje ? "font-normal" : "font-semibold",
+          isHoje && "text-indigo-700 dark:text-indigo-200 [.a11y-high-contrast_&]:text-indigo-200",
+        )}
+        style={discreto && !isHoje ? suave : undefined}
+      >
         <span>{dataObj.getDate()}</span>
-        {isHoje && <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 inline-block" />}
+        {isHoje && <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-300 [.a11y-high-contrast_&]:bg-indigo-300 inline-block" />}
       </div>
 
       {/* Eventos (max 3 ícones) */}
@@ -386,7 +410,7 @@ function CelulaDia({ dia, selecionado, semestres, onClick, onEventoClick, hoje }
           <Tooltip key={ev.id}>
             <TooltipTrigger asChild>
               <button
-                className="text-[10px] leading-none rounded px-0.5 hover:scale-125 transition-transform"
+                className="vd-foco text-[10px] leading-none rounded px-0.5 hover:scale-125 transition-transform"
                 style={{ background: ev.cor + "33" }}
                 onClick={(e) => { e.stopPropagation(); onEventoClick(e, dia.data, ev); }}
               >
@@ -424,7 +448,7 @@ function MesGrid({
 
   return (
     <div className="space-y-1">
-      <h3 className="text-sm font-bold text-gray-700 text-center">{mes.mesNome}</h3>
+      <h3 className="text-sm font-bold text-center">{mes.mesNome}</h3>
       {/* Cabeçalho dias da semana */}
       <div className="grid grid-cols-7 gap-px">
         {DIAS_SEMANA.map((d) => (
@@ -470,7 +494,7 @@ function Legenda() {
 
 // ── SemestreBar ────────────────────────────────────────────────────────────────
 
-function SemestreBar({ semestres, ano }: { semestres: Semestre[]; ano: number }) {
+function SemestreBar({ semestres, ano, className }: { semestres: Semestre[]; ano: number; className?: string }) {
   const [edit, setEdit] = useState(false);
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -497,27 +521,27 @@ function SemestreBar({ semestres, ano }: { semestres: Semestre[]; ano: number })
     const s1 = semestres.find((s) => s.semestre === 1);
     const s2 = semestres.find((s) => s.semestre === 2);
     return (
-      <div className="flex flex-wrap items-center gap-4 text-sm bg-cyan-50 border border-cyan-200 rounded-lg px-4 py-2">
+      <GlassCard className={cn("flex flex-wrap items-center gap-4 text-sm px-4 py-2", className)}>
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-cyan-700">1º Semestre:</span>
+          <span className={cn("font-semibold", SEMESTRE)}>1º Semestre:</span>
           {s1 ? <span>{fmt(s1.inicio)} — {fmt(s1.fim)}</span> : <span className="text-muted-foreground italic">não configurado</span>}
         </div>
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-cyan-700">2º Semestre:</span>
+          <span className={cn("font-semibold", SEMESTRE)}>2º Semestre:</span>
           {s2 ? <span>{fmt(s2.inicio)} — {fmt(s2.fim)}</span> : <span className="text-muted-foreground italic">não configurado</span>}
         </div>
-        <Button size="sm" variant="ghost" className="ml-auto text-cyan-700 h-7" onClick={() => setEdit(true)}>
+        <Button size="sm" variant="ghost" className={cn("vd-foco ml-auto h-7", SEMESTRE)} onClick={() => setEdit(true)}>
           Configurar
         </Button>
-      </div>
+      </GlassCard>
     );
   }
 
   return (
-    <div className="bg-cyan-50 border border-cyan-200 rounded-lg px-4 py-3 space-y-3">
+    <GlassCard className={cn("px-4 py-3 space-y-3", className)}>
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1">
-          <Label className="text-xs font-semibold text-cyan-700">1º Semestre</Label>
+          <Label className={cn("text-xs font-semibold", SEMESTRE)}>1º Semestre</Label>
           <div className="flex items-center gap-2">
             <Input type="date" value={s1inicio} onChange={(e) => setS1inicio(e.target.value)} className="h-8 text-sm" />
             <span className="text-muted-foreground">—</span>
@@ -525,7 +549,7 @@ function SemestreBar({ semestres, ano }: { semestres: Semestre[]; ano: number })
           </div>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs font-semibold text-cyan-700">2º Semestre</Label>
+          <Label className={cn("text-xs font-semibold", SEMESTRE)}>2º Semestre</Label>
           <div className="flex items-center gap-2">
             <Input type="date" value={s2inicio} onChange={(e) => setS2inicio(e.target.value)} className="h-8 text-sm" />
             <span className="text-muted-foreground">—</span>
@@ -534,13 +558,13 @@ function SemestreBar({ semestres, ano }: { semestres: Semestre[]; ano: number })
         </div>
       </div>
       <div className="flex gap-2 justify-end">
-        <Button size="sm" variant="outline" onClick={() => setEdit(false)}>Cancelar</Button>
-        <Button size="sm" onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
+        <Button size="sm" variant="outline" className="vd-foco" onClick={() => setEdit(false)}>Cancelar</Button>
+        <Button size="sm" className="vd-foco" onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
           {saveMut.isPending && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
           Salvar semestres
         </Button>
       </div>
-    </div>
+    </GlassCard>
   );
 }
 
@@ -628,48 +652,48 @@ export default function CalendarioPage() {
   const datasArr = Array.from(selecionados).sort();
 
   return (
-    <div className="p-4 lg:p-6 max-w-[1400px] mx-auto space-y-4">
+    <div className="space-y-3.5" style={{ color: "var(--vd-texto)" }}>
       {/* Cabeçalho */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <GlassPanel className="flex items-center justify-between flex-wrap gap-3 p-[18px]">
         <div className="flex items-center gap-3">
-          <CalendarRange className="w-7 h-7 text-cyan-600" />
+          <CalendarRange className="w-7 h-7" style={{ color: "var(--vd-destaque)" }} aria-hidden="true" />
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Calendário Escolar</h1>
-            <p className="text-sm text-muted-foreground">Gestão do calendário pedagógico anual</p>
+            <h1 className="text-2xl font-bold leading-tight">Calendário Escolar</h1>
+            <p className="text-sm" style={suave}>Gestão do calendário pedagógico anual</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={() => setAno((y) => y - 1)}>
+          <Button variant="outline" size="icon" className="vd-foco" onClick={() => setAno((y) => y - 1)}>
             <ChevronLeft className="w-4 h-4" />
           </Button>
-          <span className="w-16 text-center font-bold text-lg">{ano}</span>
-          <Button variant="outline" size="icon" onClick={() => setAno((y) => y + 1)}>
+          <span className="vd-mono w-16 text-center font-bold text-lg">{ano}</span>
+          <Button variant="outline" size="icon" className="vd-foco" onClick={() => setAno((y) => y + 1)}>
             <ChevronRight className="w-4 h-4" />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setImportarOpen(true)} className="ml-2 gap-1.5">
+          <Button variant="outline" size="sm" onClick={() => setImportarOpen(true)} className="vd-foco ml-2 gap-1.5">
             <Download className="w-4 h-4" /> Importar SEEDF
           </Button>
         </div>
-      </div>
+      </GlassPanel>
 
-      {/* Semestres */}
-      <SemestreBar semestres={semestres} ano={ano} />
+      <div className={grade}>
+        {/* Semestres */}
+        <SemestreBar semestres={semestres} ano={ano} className="min-[860px]:col-span-12" />
 
-      {/* Legenda */}
-      <div className="bg-white border rounded-lg px-4 py-2">
-        <Legenda />
-      </div>
+        {/* Legenda */}
+        <GlassCard className="px-4 py-2 min-[860px]:col-span-12">
+          <Legenda />
+        </GlassCard>
 
-      {/* Grade anual */}
-      {isLoading ? (
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {meses.map((mes) => (
-            <div key={mes.mes} className="bg-white border rounded-xl p-3 shadow-sm">
+        {/* Grade anual: 2 meses por linha a partir de 860px, 3 em lg, 4 em xl */}
+        {isLoading ? (
+          <GlassPanel className="flex items-center justify-center py-24 min-[860px]:col-span-12">
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+          </GlassPanel>
+        ) : (
+          meses.map((mes) => (
+            <GlassCard key={mes.mes} className="p-3 min-[860px]:col-span-6 lg:col-span-4 xl:col-span-3">
               <MesGrid
                 mes={mes}
                 semestres={semestres}
@@ -678,14 +702,17 @@ export default function CalendarioPage() {
                 onEventoClick={handleEventoClick}
                 hoje={hoje}
               />
-            </div>
-          ))}
-        </div>
-      )}
+            </GlassCard>
+          ))
+        )}
+      </div>
 
-      {/* Barra de seleção múltipla */}
+      {/* Barra de seleção múltipla — acima do dock */}
       {selecionados.size >= 1 && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-gray-900 text-white px-4 py-2.5 rounded-full shadow-xl">
+        <div
+          className="vd-glass fixed left-1/2 -translate-x-1/2 z-50 flex w-max max-w-[calc(100vw-16px)] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-4 py-2.5 shadow-xl"
+          style={{ bottom: "calc(var(--vd-dock-altura) + 8px + env(safe-area-inset-bottom))" }}
+        >
           <span className="text-sm font-medium">
             {selecionados.size === 1
               ? `${fmt(Array.from(selecionados)[0])} selecionado`
@@ -694,14 +721,14 @@ export default function CalendarioPage() {
           <Button
             size="sm"
             variant="ghost"
-            className="text-white hover:text-white hover:bg-white/20 h-7 gap-1"
+            className="vd-foco h-7 gap-1"
             onClick={() => setSelecionados(new Set())}
           >
             <X className="w-3 h-3" /> Limpar
           </Button>
           <Button
             size="sm"
-            className="bg-cyan-500 hover:bg-cyan-400 text-white h-7 gap-1"
+            className="vd-foco bg-cyan-700 hover:bg-cyan-800 text-white h-7 gap-1"
             onClick={() => { setEventoEdit(null); setModalOpen(true); }}
           >
             <Plus className="w-3 h-3" /> Adicionar evento

@@ -314,7 +314,7 @@ export default function InformesPage() {
     <div className="p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Info className="w-6 h-6 text-blue-500" /> Informes
+          <Info className="w-6 h-6 text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300" /> Informes
         </h1>
         <Button onClick={() => { setEditTarget(undefined); setDialogOpen(true); }}>
           <Plus className="h-4 w-4 mr-1" /> Novo Informe
@@ -356,9 +356,9 @@ export default function InformesPage() {
                         <Badge key={p} variant="secondary" className="text-xs">{p}</Badge>
                       ))}
                       {a.publicado ? (
-                        <Badge className="text-xs bg-green-100 text-green-800 border-green-200">Publicado</Badge>
+                        <Badge className="text-xs bg-green-100 dark:bg-green-950 [.a11y-high-contrast_&]:bg-green-950 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300 border-green-200 dark:border-green-700 [.a11y-high-contrast_&]:border-green-700">Publicado</Badge>
                       ) : (
-                        <Badge variant="outline" className="text-xs text-gray-500">Rascunho</Badge>
+                        <Badge variant="outline" className="text-xs text-muted-foreground">Rascunho</Badge>
                       )}
                     </div>
                     {(a.dataInicio || a.dataFim) && (

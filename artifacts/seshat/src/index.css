@@ -3,8 +3,9 @@
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
 @import "./styles/vidro.css";
+@import "./styles/area-vidro.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, html[data-vd-area][data-vd-tema="escuro"] *, html.a11y-high-contrast *));
 
 @theme inline {
   --color-background: hsl(var(--background));

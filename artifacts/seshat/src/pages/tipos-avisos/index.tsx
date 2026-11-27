@@ -159,7 +159,7 @@ export default function TiposAvisosPage() {
     <div className="p-4 sm:p-6 space-y-6 max-w-4xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Tag className="w-6 h-6 text-purple-500" /> Tipos de Aviso/Informe
+          <Tag className="w-6 h-6 text-purple-800 dark:text-purple-300 [.a11y-high-contrast_&]:text-purple-300" /> Tipos de Aviso/Informe
         </h1>
         <Button onClick={() => { setEditTarget(undefined); setDialogOpen(true); }}>
           <Plus className="h-4 w-4 mr-1" /> Novo Tipo
@@ -183,14 +183,14 @@ export default function TiposAvisosPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap gap-1.5 items-center">
                     <span className="font-medium text-sm">{t.nome}</span>
-                    <Badge variant="outline" className={t.categoria === "aviso" ? "border-amber-300 text-amber-700 text-xs" : "border-blue-300 text-blue-700 text-xs"}>
+                    <Badge variant="outline" className={t.categoria === "aviso" ? "border-amber-300 dark:border-amber-700 [.a11y-high-contrast_&]:border-amber-700 text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 text-xs" : "border-blue-300 dark:border-blue-700 [.a11y-high-contrast_&]:border-blue-700 text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300 text-xs"}>
                       {t.categoria === "aviso" ? "Aviso" : "Informe"}
                     </Badge>
-                    {t.ehCardapio && <Badge className="text-xs bg-orange-100 text-orange-800 border-orange-200">Cardápio</Badge>}
+                    {t.ehCardapio && <Badge className="text-xs bg-orange-100 dark:bg-orange-950 [.a11y-high-contrast_&]:bg-orange-950 text-orange-800 dark:text-orange-300 [.a11y-high-contrast_&]:text-orange-300 border-orange-200 dark:border-orange-700 [.a11y-high-contrast_&]:border-orange-700">Cardápio</Badge>}
                     {t.ativo ? (
-                      <Badge className="text-xs bg-green-100 text-green-800 border-green-200">Ativo</Badge>
+                      <Badge className="text-xs bg-green-100 dark:bg-green-950 [.a11y-high-contrast_&]:bg-green-950 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300 border-green-200 dark:border-green-700 [.a11y-high-contrast_&]:border-green-700">Ativo</Badge>
                     ) : (
-                      <Badge variant="outline" className="text-xs text-gray-500">Inativo</Badge>
+                      <Badge variant="outline" className="text-xs text-muted-foreground">Inativo</Badge>
                     )}
                   </div>
                   {t.descricao && <p className="text-xs text-muted-foreground mt-0.5">{t.descricao}</p>}

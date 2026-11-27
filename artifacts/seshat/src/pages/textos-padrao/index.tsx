@@ -230,7 +230,7 @@ function TextoForm({
                 e.dataTransfer.effectAllowed = "copy";
               }}
               onClick={() => inserirPlaceholder(ph.placeholder)}
-              className="text-xs px-2 py-1 rounded bg-muted hover:bg-amber-100 border border-border font-mono transition-colors cursor-grab active:cursor-grabbing flex items-center gap-1"
+              className="text-xs px-2 py-1 rounded bg-muted hover:bg-amber-100 dark:hover:bg-amber-950 border border-border font-mono transition-colors cursor-grab active:cursor-grabbing flex items-center gap-1"
               title={`${ph.descricao} — clique para inserir ou arraste`}
             >
               <GripVertical className="w-3 h-3 text-muted-foreground" />
@@ -341,7 +341,7 @@ export default function TextosPadraoPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold flex items-center gap-2">
-            <FileText className="w-6 h-6 text-amber-500" />
+            <FileText className="w-6 h-6 text-amber-800 dark:text-amber-300" />
             Textos Padrão de Ocorrências
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -375,13 +375,13 @@ export default function TextosPadraoPage() {
           {textosFiltrados.map((texto) => (
             <div
               key={texto.id}
-              className={`rounded-lg border bg-card p-4 shadow-sm transition-opacity ${!texto.ativo ? "opacity-60" : ""}`}
+              className={`rounded-lg border bg-card p-4 shadow-sm ${!texto.ativo ? "border-dashed" : ""}`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-medium text-base truncate">{texto.titulo}</span>
-                    <Badge variant="outline" className="text-xs shrink-0 bg-amber-50 border-amber-200 text-amber-800">
+                    <Badge variant="outline" className="text-xs shrink-0 bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-700 text-amber-800 dark:text-amber-200">
                       {texto.tipoDescricao ?? "—"}
                     </Badge>
                     <Badge variant={texto.ativo ? "default" : "secondary"} className="text-xs shrink-0">

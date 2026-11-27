@@ -79,13 +79,13 @@ export default function MailerDiagnosticoPage() {
     ? "bg-amber-100 text-amber-800 border-amber-300"
     : status?.modo === "local"
     ? "bg-blue-100 text-blue-800 border-blue-300"
-    : "bg-gray-100 text-gray-600 border-gray-300";
+    : "bg-muted text-muted-foreground border-border";
 
   return (
     <div className="container mx-auto py-6 max-w-2xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold flex items-center gap-2">
-          <Mail className="w-6 h-6 text-blue-500" />
+          <Mail className="w-6 h-6 text-blue-600 dark:text-blue-400 [.a11y-high-contrast_&]:text-foreground" />
           Diagnóstico de E-mail
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
@@ -145,7 +145,7 @@ export default function MailerDiagnosticoPage() {
                 {status.etherealUser && (
                   <p className="text-xs mt-1">Login: <code>{status.etherealUser}</code></p>
                 )}
-                <p className="text-xs text-amber-600 mt-1">
+                <p className="text-xs text-amber-700 mt-1">
                   Configure SMTP_HOST, SMTP_USER e SMTP_PASS para envio real.
                 </p>
               </div>
@@ -214,29 +214,29 @@ export default function MailerDiagnosticoPage() {
 
       {/* Prévia do e-mail capturado */}
       {captura && (
-        <div className={`rounded-lg border p-5 space-y-3 ${resendAviso ? "border-amber-200 bg-amber-50" : "border-blue-200 bg-blue-50"}`}>
+        <div className={`rounded-lg border p-5 space-y-3 ${resendAviso ? "border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40" : "border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/40"}`}>
           <div className="flex items-center justify-between">
-            <h2 className={`font-medium ${resendAviso ? "text-amber-800" : "text-blue-800"}`}>
+            <h2 className={`font-medium ${resendAviso ? "text-amber-800 dark:text-amber-200" : "text-blue-800 dark:text-blue-200"}`}>
               {resendAviso ? "Resend — Sem Domínio Verificado" : "E-mail Capturado Localmente"}
             </h2>
-            <span className={`text-xs ${resendAviso ? "text-amber-600" : "text-blue-600"}`}>
+            <span className={`text-xs ${resendAviso ? "text-amber-700 dark:text-amber-300" : "text-blue-700 dark:text-blue-300"}`}>
               {resendAviso ? "envio bloqueado pelo Resend" : "SMTP indisponível"}
             </span>
           </div>
           {resendAviso && (
-            <p className="text-xs text-amber-700 bg-white border border-amber-200 rounded p-2">
+            <p className="text-xs text-amber-700 bg-card border border-amber-200 rounded p-2 dark:text-amber-300 dark:border-amber-800 [.a11y-high-contrast_&]:text-amber-300">
               O Resend não entregou pois o destinatário não é o e-mail da sua conta. Para testar entrega real: envie para o e-mail da sua conta Resend, ou verifique um domínio em <a href="https://resend.com/domains" target="_blank" rel="noopener noreferrer" className="underline font-medium">resend.com/domains</a>.
             </p>
           )}
           <div className="space-y-1 text-sm">
-            <div className="flex gap-2"><span className="font-medium w-16 shrink-0">Para:</span><code className="text-xs bg-white px-2 py-0.5 rounded border">{captura.para}</code></div>
-            <div className="flex gap-2"><span className="font-medium w-16 shrink-0">Assunto:</span><code className="text-xs bg-white px-2 py-0.5 rounded border">{captura.assunto}</code></div>
+            <div className="flex gap-2"><span className="font-medium w-16 shrink-0">Para:</span><code className="text-xs bg-card px-2 py-0.5 rounded border">{captura.para}</code></div>
+            <div className="flex gap-2"><span className="font-medium w-16 shrink-0">Assunto:</span><code className="text-xs bg-card px-2 py-0.5 rounded border">{captura.assunto}</code></div>
           </div>
-          <div className="bg-white rounded border p-3 whitespace-pre-wrap font-mono text-gray-700 text-xs">
+          <div className="bg-card rounded border p-3 whitespace-pre-wrap font-mono text-foreground text-xs">
             {captura.texto}
           </div>
           {!resendAviso && (
-            <p className="text-xs text-blue-600">
+            <p className="text-xs text-blue-700 dark:text-blue-300">
               O sistema de e-mail está funcionando. Para entrega real, configure RESEND_API_KEY ou SMTP no .env.
             </p>
           )}

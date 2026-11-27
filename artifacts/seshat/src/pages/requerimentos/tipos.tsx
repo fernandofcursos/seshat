@@ -138,7 +138,7 @@ function AssuntoRow({
             </select>
           </label>
           <div className="flex-1" />
-          <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600 hover:bg-green-50" onClick={save}>
+          <Button size="icon" variant="ghost" className="h-7 w-7 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300 hover:bg-green-50 dark:hover:bg-green-900 [.a11y-high-contrast_&]:hover:bg-green-900" onClick={save}>
             <Check className="w-3.5 h-3.5" />
           </Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={cancel}>
@@ -161,14 +161,14 @@ function AssuntoRow({
         <Badge variant="outline" className="text-xs shrink-0">Requer motivos</Badge>
       )}
       {assunto.slug === "saida-semestral" && (
-        <Badge className="text-xs shrink-0 bg-green-100 text-green-800 hover:bg-green-100">Cartão Semestral</Badge>
+        <Badge className="text-xs shrink-0 bg-green-100 dark:bg-green-950 [.a11y-high-contrast_&]:bg-green-950 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300 hover:bg-green-100 dark:hover:bg-green-900 [.a11y-high-contrast_&]:hover:bg-green-900">Cartão Semestral</Badge>
       )}
       {assunto.slug === "saida-eventual" && (
-        <Badge className="text-xs shrink-0 bg-blue-100 text-blue-800 hover:bg-blue-100">Cartão Diário</Badge>
+        <Badge className="text-xs shrink-0 bg-blue-100 dark:bg-blue-950 [.a11y-high-contrast_&]:bg-blue-950 text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900 [.a11y-high-contrast_&]:hover:bg-blue-900">Cartão Diário</Badge>
       )}
       <Badge
         variant={assunto.ativo ? "default" : "secondary"}
-        className={`shrink-0 text-xs ${assunto.ativo ? "bg-green-100 text-green-800 hover:bg-green-100" : ""}`}
+        className={`shrink-0 text-xs ${assunto.ativo ? "bg-green-100 dark:bg-green-950 [.a11y-high-contrast_&]:bg-green-950 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300 hover:bg-green-100 dark:hover:bg-green-900 [.a11y-high-contrast_&]:hover:bg-green-900" : ""}`}
       >
         {assunto.ativo ? "Ativo" : "Inativo"}
       </Badge>
@@ -179,7 +179,7 @@ function AssuntoRow({
         onClick={() => onUpdate(assunto.id, { ativo: !assunto.ativo })}
         title={assunto.ativo ? "Desativar" : "Ativar"}
       >
-        {assunto.ativo ? <X className="w-3.5 h-3.5 text-muted-foreground" /> : <Check className="w-3.5 h-3.5 text-green-600" />}
+        {assunto.ativo ? <X className="w-3.5 h-3.5 text-muted-foreground" /> : <Check className="w-3.5 h-3.5 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300" />}
       </Button>
       <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => setEditing(true)}>
         <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
@@ -254,7 +254,7 @@ function TipoCard({
     <Card className="overflow-hidden">
       <CardHeader className="p-4 pb-3">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-cyan-100 text-cyan-700 rounded-md shrink-0">
+          <div className="p-2 bg-cyan-100 dark:bg-cyan-950 [.a11y-high-contrast_&]:bg-cyan-950 text-cyan-800 dark:text-cyan-300 [.a11y-high-contrast_&]:text-cyan-300 rounded-md shrink-0">
             <Tag className="w-4 h-4" />
           </div>
           {editingNome ? (
@@ -266,20 +266,20 @@ function TipoCard({
                 autoFocus
                 onKeyDown={(e) => { if (e.key === "Enter") saveNome(); if (e.key === "Escape") setEditingNome(false); }}
               />
-              <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={saveNome}><Check className="w-3.5 h-3.5" /></Button>
+              <Button size="icon" variant="ghost" className="h-7 w-7 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300" onClick={saveNome}><Check className="w-3.5 h-3.5" /></Button>
               <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setNome(tipo.nome); setEditingNome(false); }}><X className="w-3.5 h-3.5" /></Button>
             </div>
           ) : (
             <CardTitle className="text-base flex-1 flex items-center gap-2">
               {tipo.nome}
-              <Button variant="ghost" size="icon" className="h-6 w-6 opacity-60 hover:opacity-100" onClick={() => setEditingNome(true)}>
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setEditingNome(true)}>
                 <Edit2 className="w-3 h-3" />
               </Button>
             </CardTitle>
           )}
           <Badge
             variant={tipo.ativo ? "default" : "secondary"}
-            className={`shrink-0 cursor-pointer text-xs ${tipo.ativo ? "bg-green-100 text-green-800 hover:bg-green-200" : "hover:bg-muted"}`}
+            className={`shrink-0 cursor-pointer text-xs ${tipo.ativo ? "bg-green-100 dark:bg-green-950 [.a11y-high-contrast_&]:bg-green-950 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300 hover:bg-green-200 dark:hover:bg-green-900 [.a11y-high-contrast_&]:hover:bg-green-900" : "hover:bg-muted"}`}
             onClick={() => onUpdateTipo(tipo.id, { ativo: !tipo.ativo })}
           >
             {tipo.ativo ? "Ativo" : "Inativo"}
@@ -348,13 +348,13 @@ function TipoCard({
                   <span className="text-xs text-muted-foreground">Nenhum perfil configurado</span>
                 )}
                 {(tipo.analisadores ?? []).map((r: string) => (
-                  <span key={r} className="text-xs bg-cyan-50 text-cyan-700 border border-cyan-200 px-2 py-0.5 rounded-full">
+                  <span key={r} className="text-xs bg-cyan-50 dark:bg-cyan-950 [.a11y-high-contrast_&]:bg-cyan-950 text-cyan-800 dark:text-cyan-300 [.a11y-high-contrast_&]:text-cyan-300 border border-cyan-200 dark:border-cyan-700 [.a11y-high-contrast_&]:border-cyan-700 px-2 py-0.5 rounded-full">
                     {ROLES_ANALISADORAS.find(x => x.nome === r)?.label ?? r}
                   </span>
                 ))}
               </div>
               <Button
-                variant="ghost" size="icon" className="h-6 w-6 opacity-60 hover:opacity-100 shrink-0"
+                variant="ghost" size="icon" className="h-6 w-6 shrink-0"
                 onClick={() => { setRolesAnalisadoras(tipo.analisadores ?? []); setEditingAnalisadores(true); }}
                 title="Editar perfis analisadores"
               >
@@ -390,7 +390,7 @@ function TipoCard({
                   autoFocus
                   onKeyDown={(e) => { if (e.key === "Enter") handleAddAssunto(); if (e.key === "Escape") setAddingAssunto(false); }}
                 />
-                <Button size="icon" variant="ghost" className="h-8 w-8 text-green-600" onClick={handleAddAssunto}><Check className="w-4 h-4" /></Button>
+                <Button size="icon" variant="ghost" className="h-8 w-8 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300" onClick={handleAddAssunto}><Check className="w-4 h-4" /></Button>
                 <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setAddingAssunto(false)}><X className="w-4 h-4" /></Button>
               </div>
               <label className="flex items-center gap-2 text-xs text-muted-foreground pl-0.5">

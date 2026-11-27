@@ -80,10 +80,10 @@ function ScannerPanel({ onRead }: { onRead: (token: string) => void }) {
 
   return (
     <div className="space-y-4">
-      <div className="relative aspect-video bg-black rounded-md overflow-hidden">
+      <div className="relative aspect-video bg-[#000] rounded-md overflow-hidden">
         <video ref={videoRef} className="w-full h-full object-cover" />
         {!ativo && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gray-900/80">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[rgb(17_24_39/0.8)]">
             <Camera className="w-10 h-10 text-white" />
             <Button onClick={iniciar} variant="secondary" size="sm">Iniciar câmera</Button>
           </div>
@@ -130,11 +130,11 @@ function ResultadoCarteiraView({ estado }: { estado: Estado<ResultadoCarteira> }
     );
   }
   return (
-    <Card className="border-green-500">
+    <Card className="border-green-700 dark:border-green-400">
       <CardContent className="pt-4 space-y-2">
         <div className="flex items-center gap-2">
-          <CheckCircle className="w-5 h-5 text-green-600" />
-          <Badge variant="outline" className="border-green-600 text-green-700">Carteira válida</Badge>
+          <CheckCircle className="w-5 h-5 text-green-700 dark:text-green-400" />
+          <Badge variant="outline" className="border-green-700 text-green-800 dark:border-green-400 dark:text-green-300">Carteira válida</Badge>
         </div>
         <div className="text-sm space-y-1 mt-2">
           <div><span className="text-muted-foreground">Estudante: </span><strong>{dados.estudanteNome}</strong></div>
@@ -169,11 +169,11 @@ function ResultadoCartaoView({ estado }: { estado: Estado<ResultadoCartao> }) {
     );
   }
   return (
-    <Card className="border-green-500">
+    <Card className="border-green-700 dark:border-green-400">
       <CardContent className="pt-4 space-y-2">
         <div className="flex items-center gap-2">
-          <CheckCircle className="w-5 h-5 text-green-600" />
-          <Badge variant="outline" className="border-green-600 text-green-700">✅ Saída autorizada — Ocorrência registrada</Badge>
+          <CheckCircle className="w-5 h-5 text-green-700 dark:text-green-400" />
+          <Badge variant="outline" className="border-green-700 text-green-800 dark:border-green-400 dark:text-green-300">✅ Saída autorizada — Ocorrência registrada</Badge>
         </div>
         <div className="text-sm text-muted-foreground mt-1">
           {dados.emailEnviado ? "E-mail enviado ao responsável." : "E-mail não enviado."}

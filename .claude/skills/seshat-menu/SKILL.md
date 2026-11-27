@@ -8,7 +8,9 @@
 
 ## Como o menu aparece (visual Vidro + Dock)
 
-Não há mais sidebar nem menu inferior. Os grupos de `useNavGroups()` são exibidos em três lugares:
+Não há mais sidebar nem menu inferior, e todas as telas renderizam direto sobre a aurora (área de vidro, `data-vd-area="vidro"` em `<html>`, via `useAreaVidro` em `src/lib/area-vidro.ts`; alto contraste desliga o vidro). Uma rota nova de `src/App.tsx` precisa ser registrada em `MIGRACAO` (`src/components/vidro/migracao.ts`) para entrar na verificação de cores fixas.
+
+Os grupos de `useNavGroups()` são exibidos em três lugares:
 
 - **Dock** (rodapé fixo): Início + até 5 atalhos na ordem de `ORDEM_ATALHOS[<perfil ativo>]` (cai em `padrao`), só com rotas que o usuário acessa; o perfil ativo é o `nome` de `user.allRoles` com `id === user.activeRoleId` (senão `roles[0]`)
 - **"Todos os módulos"** (último botão do dock): diálogo com todos os grupos e subgrupos, com filtro por nome

@@ -96,9 +96,9 @@ export function InstalarApp() {
       role="dialog"
       aria-modal="false"
       aria-label="Instalar Seshat"
-      className="fixed bottom-0 left-0 right-0 z-50 animate-in slide-in-from-bottom duration-300"
+      className="vd-instalar-app fixed left-0 right-0 z-50 animate-in slide-in-from-bottom duration-300"
     >
-      <div className="mx-3 mb-3 rounded-2xl bg-background border border-border shadow-2xl overflow-hidden">
+      <div className="mx-3 rounded-2xl bg-background border border-border shadow-2xl overflow-hidden">
         <div className="flex items-start gap-3 p-4">
           <div className="shrink-0 w-12 h-12 rounded-xl bg-[#FF3C00] flex items-center justify-center shadow-sm">
             <span className="text-white font-bold text-lg select-none">C</span>

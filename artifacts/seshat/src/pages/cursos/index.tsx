@@ -63,14 +63,14 @@ function CursoRow({ curso, onDelete }: { curso: { id: string; sigla: string; nom
             />
           </div>
           <div className="flex gap-1 shrink-0">
-            <Button size="icon" variant="ghost" className="h-8 w-8 text-green-600 hover:bg-green-50" onClick={save} disabled={updateCurso.isPending || !sigla.trim() || !nome.trim()}><Check className="w-4 h-4" /></Button>
+            <Button size="icon" variant="ghost" className="h-8 w-8 text-green-800 dark:text-green-300 hover:bg-green-50 dark:hover:bg-green-950" onClick={save} disabled={updateCurso.isPending || !sigla.trim() || !nome.trim()}><Check className="w-4 h-4" /></Button>
             <Button size="icon" variant="ghost" className="h-8 w-8" onClick={cancel}><X className="w-4 h-4" /></Button>
           </div>
         </>
       ) : (
         <>
           <div className="flex items-center gap-3 flex-1 min-w-0">
-            <div className="p-2 bg-violet-100 text-violet-700 rounded-md shrink-0"><BookOpen className="w-5 h-5" /></div>
+            <div className="p-2 bg-violet-100 dark:bg-violet-950 text-violet-800 dark:text-violet-300 rounded-md shrink-0"><BookOpen className="w-5 h-5" /></div>
             <span className="font-mono font-bold text-sm text-muted-foreground w-12 shrink-0">{curso.sigla}</span>
             <span className="font-semibold text-base truncate">{curso.nome}</span>
           </div>

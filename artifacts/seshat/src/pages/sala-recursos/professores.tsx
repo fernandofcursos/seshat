@@ -36,7 +36,7 @@ export default function SalaRecursosProfessores() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="bg-white border-b px-6 py-4 flex-shrink-0">
+      <div className="bg-card border-b px-6 py-4 flex-shrink-0">
         <h1 className="text-lg font-bold flex items-center gap-2">
           <BookOpen className="h-5 w-5" /> Adequações Curriculares — ENEEs
         </h1>
@@ -52,7 +52,7 @@ export default function SalaRecursosProfessores() {
           <p className="text-sm text-muted-foreground text-center py-12">Nenhum ENEE com plano ativo nas suas turmas.</p>
         )}
         {itens.map(item => (
-          <div key={item.id} className="border rounded-lg bg-white p-4 space-y-3">
+          <div key={item.id} className="border rounded-lg bg-card p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-semibold">{item.enee?.nome ?? item.estudanteId}</p>

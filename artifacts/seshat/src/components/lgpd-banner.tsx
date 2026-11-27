@@ -55,7 +55,7 @@ export function LgpdBanner() {
                 nº 13.709/2018.
               </p>
               <div className="flex flex-wrap gap-2 mt-3">
-                <Button size="sm" className="h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white" asChild>
+                <Button size="sm" className="h-8 text-xs bg-amber-700 hover:bg-amber-800 text-white" asChild>
                   <a href="/lgpd">Gerenciar consentimentos</a>
                 </Button>
                 <Button size="sm" variant="ghost" className="h-8 text-xs text-muted-foreground" onClick={dismiss}>

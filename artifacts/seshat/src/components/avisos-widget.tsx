@@ -103,7 +103,7 @@ export function AvisosWidget({ perfil, limite = 5 }: AvisosWidgetProps) {
     <Card className="shadow-sm border-border/50">
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
-          <Bell className="w-4 h-4 text-amber-500" />
+          <Bell className="w-4 h-4 text-amber-600 dark:text-amber-400 [.a11y-high-contrast_&]:text-amber-300" />
           Avisos &amp; Informes
         </CardTitle>
       </CardHeader>
@@ -130,9 +130,9 @@ export function AvisosWidget({ perfil, limite = 5 }: AvisosWidgetProps) {
             {items.map((item) => (
               <div key={item.id} className="flex gap-3 items-start rounded-lg border p-3">
                 {item.tipo === "aviso" ? (
-                  <Bell className="h-4 w-4 mt-0.5 shrink-0 text-amber-500" />
+                  <Bell className="h-4 w-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400 [.a11y-high-contrast_&]:text-amber-300" />
                 ) : (
-                  <Info className="h-4 w-4 mt-0.5 shrink-0 text-blue-500" />
+                  <Info className="h-4 w-4 mt-0.5 shrink-0 text-blue-600 dark:text-blue-400 [.a11y-high-contrast_&]:text-blue-300" />
                 )}
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">{item.titulo}</p>
@@ -141,7 +141,7 @@ export function AvisosWidget({ perfil, limite = 5 }: AvisosWidgetProps) {
                     dangerouslySetInnerHTML={{ __html: item.conteudo }}
                   />
                   <div className="flex flex-wrap gap-1 mt-1">
-                    <Badge variant="outline" className={cn("text-xs", item.tipo === "aviso" ? "border-amber-300 text-amber-700" : "border-blue-300 text-blue-700")}>
+                    <Badge variant="outline" className={cn("text-xs", item.tipo === "aviso" ? "border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300" : "border-blue-300 text-blue-700 dark:border-blue-700 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300")}>
                       {item.tipoNome ?? (item.tipo === "aviso" ? "Aviso" : "Informe")}
                     </Badge>
                     {item.dataInicio && (

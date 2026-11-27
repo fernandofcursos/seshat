@@ -50,7 +50,7 @@ function TipoRow({ tipo, onDelete }: { tipo: Tipo; onDelete: (id: string) => voi
             <SelectItem value="inativo">Inativo</SelectItem>
           </SelectContent>
         </Select>
-        <Button size="icon" variant="ghost" className="h-8 w-8 text-green-600 hover:bg-green-50" onClick={save} disabled={update.isPending}><Check className="w-4 h-4" /></Button>
+        <Button size="icon" variant="ghost" className="h-8 w-8 text-green-800 dark:text-green-300 hover:bg-green-50 dark:hover:bg-green-950" onClick={save} disabled={update.isPending}><Check className="w-4 h-4" /></Button>
         <Button size="icon" variant="ghost" className="h-8 w-8" onClick={cancel}><X className="w-4 h-4" /></Button>
       </div>
     );
@@ -58,9 +58,9 @@ function TipoRow({ tipo, onDelete }: { tipo: Tipo; onDelete: (id: string) => voi
 
   return (
     <div className="flex items-center gap-3 p-4 rounded-lg border bg-card hover:border-primary/30 transition-colors shadow-sm">
-      <div className="p-2 bg-amber-100 text-amber-700 rounded-md shrink-0"><Tag className="w-4 h-4" /></div>
+      <div className="p-2 bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 rounded-md shrink-0"><Tag className="w-4 h-4" /></div>
       <span className="font-medium flex-1">{tipo.descricao}</span>
-      <Badge variant={tipo.status === "ativo" ? "default" : "secondary"} className={tipo.status === "ativo" ? "bg-green-100 text-green-800 hover:bg-green-100" : ""}>
+      <Badge variant={tipo.status === "ativo" ? "default" : "secondary"} className={tipo.status === "ativo" ? "bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-950" : ""}>
         {tipo.status === "ativo" ? "Ativo" : "Inativo"}
       </Badge>
       <div className="flex gap-1 shrink-0">

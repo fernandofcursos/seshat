@@ -49,14 +49,14 @@ export default function SalaRecursosAnalise() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="bg-white border-b px-6 py-4 flex-shrink-0">
+      <div className="bg-card border-b px-6 py-4 flex-shrink-0">
         <h1 className="text-lg font-bold flex items-center gap-2">
           <BarChart2 className="h-5 w-5" /> Análise — Sala de Recursos
         </h1>
         <p className="text-sm text-muted-foreground">Visão gerencial de ENEEs, planos e encaminhamentos</p>
       </div>
 
-      <div className="grid grid-cols-4 gap-4 p-4 flex-shrink-0">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 flex-shrink-0">
         {kpis.map(k => (
           <Card key={k.label}>
             <CardContent className="p-4">
@@ -79,7 +79,8 @@ export default function SalaRecursosAnalise() {
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 pb-4">
-        <div className="border rounded-lg bg-white overflow-hidden">
+        <div className="border rounded-lg bg-card overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-xs text-muted-foreground uppercase">
               <tr>
@@ -110,6 +111,7 @@ export default function SalaRecursosAnalise() {
               })}
             </tbody>
           </table>
+          </div>
         </div>
       </div>
     </div>

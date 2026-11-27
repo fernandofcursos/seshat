@@ -91,7 +91,7 @@ function NovoUsuarioDialog({ nome, senhaGerada, onClose }: { nome: string | null
         <div className="my-2 flex items-center gap-2 rounded-md border bg-muted px-4 py-3">
           <code className="flex-1 text-sm font-mono tracking-widest">{senhaGerada}</code>
           <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={copiar}>
-            {copiado ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+            {copiado ? <Check className="w-4 h-4 text-green-700 dark:text-green-400" /> : <Copy className="w-4 h-4" />}
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">Um e-mail de boas-vindas com instruções de acesso também foi enviado.</p>
@@ -134,7 +134,7 @@ function DisciplinasSeletor({
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-muted-foreground">{label}</span>
           <span className={cn("text-xs font-semibold px-2 py-0.5 rounded-full",
-            atingiuLimite ? "bg-amber-100 text-amber-800" : "bg-muted text-muted-foreground"
+            atingiuLimite ? "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100" : "bg-muted text-muted-foreground"
           )}>{selCount}/3</span>
         </div>
         <div className="space-y-1.5 pl-1">
@@ -154,7 +154,7 @@ function DisciplinasSeletor({
             );
           })}
         </div>
-        {atingiuLimite && <p className="text-xs text-amber-700">Limite de 3 disciplinas atingido para este módulo inferior.</p>}
+        {atingiuLimite && <p className="text-xs text-amber-800 dark:text-amber-300">Limite de 3 disciplinas atingido para este módulo inferior.</p>}
       </div>
     );
   }
@@ -193,7 +193,7 @@ function DisciplinasSeletor({
         </div>
       )}
       {modo === "nenhuma" && selCount === 0 && (
-        <p className="text-xs text-amber-700">Selecione "Todas" ou escolha uma disciplina.</p>
+        <p className="text-xs text-amber-800 dark:text-amber-300">Selecione "Todas" ou escolha uma disciplina.</p>
       )}
     </div>
   );
@@ -478,7 +478,7 @@ function EnturmarForm({
               </SelectContent>
             </Select>
             {moduloInferiorSecundario && (
-              <p className="text-xs text-amber-700">Turnos já ocupados na turma principal foram removidos.</p>
+              <p className="text-xs text-amber-800 dark:text-amber-300">Turnos já ocupados na turma principal foram removidos.</p>
             )}
           </div>
         )}
@@ -491,7 +491,7 @@ function EnturmarForm({
           </div>
         )}
         {turmaId && turnosDisponiveis.length === 0 && moduloInferiorSecundario && (
-          <div className="col-span-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <div className="col-span-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
             Nenhum turno disponível — todos os turnos desta turma já estão ocupados pela enturmação principal.
             Selecione uma turma com turno diferente.
           </div>
@@ -634,7 +634,7 @@ function EstudanteCard({
         {/* Header — clicável para expandir */}
         <button type="button" className="w-full flex items-center gap-3 p-4 hover:bg-muted/30 transition-colors text-left"
           onClick={() => setExpanded((v) => !v)}>
-          <div className={cn("p-2 rounded-md shrink-0", ativas.length > 0 ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground")}>
+          <div className={cn("p-2 rounded-md shrink-0", ativas.length > 0 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100" : "bg-muted text-muted-foreground")}>
             <UserCheck className="w-4 h-4" />
           </div>
           <div className="flex-1 min-w-0">
@@ -676,7 +676,7 @@ function EstudanteCard({
                   <p className="text-xs text-muted-foreground">Nenhuma enturmação ativa.</p>
                 </div>
               ) : (
-                <div className="rounded-md border overflow-hidden">
+                <div className="rounded-md border overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead className="bg-muted/40">
                       <tr>

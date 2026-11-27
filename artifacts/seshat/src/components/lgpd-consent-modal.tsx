@@ -69,7 +69,7 @@ export function LgpdConsentModal({
           </p>
 
           {hasPendingConsents && (
-            <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-600">
+            <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-800 dark:text-amber-400">
               ⚠️ Você tem {pendingConsents.length} consentimento(s) pendente(s)
             </div>
           )}
@@ -94,7 +94,7 @@ export function LgpdConsentModal({
                       </span>
                     )}
                     {purpose.sensitive && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-medium">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-800 dark:text-amber-400 font-medium">
                         Dado sensível
                       </span>
                     )}
@@ -109,16 +109,16 @@ export function LgpdConsentModal({
                     "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed",
                     (localConsents[purpose.id] ?? consents[purpose.id] ?? false)
                       ? "bg-primary"
-                      : "bg-muted",
+                      : "bg-muted border-border",
                     purpose.required && "opacity-50"
                   )}
                 >
                   <span
                     className={cn(
-                      "inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform",
+                      "inline-block h-5 w-5 transform rounded-full shadow-sm transition-transform",
                       (localConsents[purpose.id] ?? consents[purpose.id] ?? false)
-                        ? "translate-x-5"
-                        : "translate-x-0"
+                        ? "translate-x-5 bg-primary-foreground"
+                        : "translate-x-0 bg-foreground"
                     )}
                   />
                 </button>

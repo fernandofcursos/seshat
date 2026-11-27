@@ -80,7 +80,7 @@ describe("PainelVidro", () => {
 
   it("professor sem dados não quebra", () => {
     renderPainel(dashVazio, { id: "p", nome: null, fotoUrl: null, disciplinas: [] }, []);
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/^(Bom dia|Boa tarde|Boa noite)$/);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^(Bom dia|Boa tarde|Boa noite)$/);
     expect(screen.getByText("Horários ainda não disponíveis.")).toBeInTheDocument();
     expect(screen.getByText("Nenhuma ocorrência aguardando ciência.")).toBeInTheDocument();
     expect(screen.getByText("Nenhuma turma vinculada às suas disciplinas.")).toBeInTheDocument();
@@ -117,7 +117,7 @@ describe("PainelVidro", () => {
   it("lista de ocorrências do professor não tem botão Dar ciência", () => {
     renderPainel(dashCheio, meCheio, [pendente]);
     expect(screen.getByText("Lucas Martins")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/, Ana$/);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/, Ana$/);
     expect(screen.queryByRole("button", { name: /Dar ciência/ })).toBeNull();
   });
 

@@ -26,9 +26,9 @@ export function StatusPill() {
       onClick={handleClick}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium tracking-wide transition-colors hover:opacity-80",
-        status === "online" && "border-emerald-500/30 bg-emerald-500/10 text-emerald-600",
+        status === "online" && "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
         status === "offline" && "border-destructive/30 bg-destructive/10 text-destructive",
-        status === "syncing" && "border-amber-500/30 bg-amber-500/10 text-amber-600"
+        status === "syncing" && "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-400"
       )}
     >
       <span className="relative flex h-2 w-2">

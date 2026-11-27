@@ -63,7 +63,7 @@ export default function SoeEncaminharPage() {
   return (
     <div className="p-6 space-y-6 max-w-3xl mx-auto">
       <div className="flex items-center gap-3">
-        <HeartHandshake className="h-6 w-6 text-blue-600" />
+        <HeartHandshake className="h-6 w-6 text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300" />
         <h1 className="text-2xl font-bold">Encaminhamento ao SOE</h1>
       </div>
 

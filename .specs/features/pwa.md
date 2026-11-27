@@ -19,6 +19,7 @@ Permitir que o Seshat seja instalado como aplicativo em qualquer dispositivo (de
 ### Layout Responsivo
 - Breakpoints Tailwind: `sm` (640px), `md` (768px), `lg` (1024px)
 - Navegação no celular pelo dock inferior de vidro (o mesmo do computador, sem ampliação, ícones de 36px, rolagem horizontal se não couber; respeita `safe-area-inset-bottom`). O menu lateral (sidebar) e o antigo `bottom-nav` saíram da moldura; telas fora do dock ficam em "Todos os módulos" e na busca (Ctrl K)
+- Todas as telas ficam sobre a aurora de vidro (área de vidro, `data-vd-area`), sem folha sólida de leitura; no alto contraste o vidro dá lugar a fundo sólido
 - Grid de fotos (carômetro): colunas ajustadas por breakpoint (2 col mobile, 4 col tablet, 6+ desktop)
 - Formulários com campos em coluna única em mobile, duas colunas em tablet+
 - Botões de ação com tamanho mínimo de toque 44×44px (WCAG 2.5.5)

@@ -44,7 +44,7 @@ export function DadosBancoGeralCards({ dados }: { dados: DadosBancoGeralEstudant
       <Card className="border-border/50 shadow-sm bg-card">
         <CardContent className="pt-6 space-y-4">
           <p className="text-sm font-semibold flex items-center gap-1.5">
-            <Database className="w-4 h-4 text-sky-600" />Dados do Banco Geral
+            <Database className="w-4 h-4 text-sky-700 dark:text-sky-400" />Dados do Banco Geral
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Campo rotulo="Filiação 1 (mãe)" valor={dados.nomeMae} />
@@ -61,7 +61,7 @@ export function DadosBancoGeralCards({ dados }: { dados: DadosBancoGeralEstudant
               <p className="text-xs font-medium text-muted-foreground mb-1">Turmas</p>
               <div className="flex flex-wrap gap-1">
                 {turmas.map((t) => (
-                  <span key={t.id} className="text-xs bg-violet-100 text-violet-700 px-2 rounded-full">{t.sigla}</span>
+                  <span key={t.id} className="text-xs bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-100 px-2 rounded-full">{t.sigla}</span>
                 ))}
               </div>
             </div>
@@ -72,7 +72,7 @@ export function DadosBancoGeralCards({ dados }: { dados: DadosBancoGeralEstudant
       <Card className="border-border/50 shadow-sm bg-card">
         <CardContent className="pt-6 space-y-3">
           <p className="text-sm font-semibold flex items-center gap-1.5">
-            <Users className="w-4 h-4 text-orange-500" />Contatos / Responsáveis
+            <Users className="w-4 h-4 text-orange-700 dark:text-orange-400" />Contatos / Responsáveis
           </p>
           {contatos.length === 0 ? (
             <p className="text-sm text-muted-foreground">Sem contatos cadastrados.</p>
@@ -82,8 +82,8 @@ export function DadosBancoGeralCards({ dados }: { dados: DadosBancoGeralEstudant
                 <li key={c.id} className="text-sm">
                   <span className="font-medium">{c.nome ?? "Nome a completar"}</span>
                   {c.parentesco && <span className="text-muted-foreground"> · {c.parentesco}</span>}
-                  {c.legal && <span className="ml-2 text-xs bg-emerald-100 text-emerald-700 px-2 rounded-full">legal</span>}
-                  {c.temUsuario && <span className="ml-2 text-xs bg-sky-100 text-sky-700 px-2 rounded-full">usuário</span>}
+                  {c.legal && <span className="ml-2 text-xs bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100 px-2 rounded-full">legal</span>}
+                  {c.temUsuario && <span className="ml-2 text-xs bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-100 px-2 rounded-full">usuário</span>}
                   {c.telefones.length > 0 && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1">
                       <Phone className="w-3 h-3" />{c.telefones.join(" · ")}

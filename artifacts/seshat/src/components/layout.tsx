@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLayoutEffect, useState } from "react";
 import { useAuth } from "@/contexts/auth";
 import { Acessibilidade } from "@/components/acessibilidade";
 import { StatusPill } from "@/components/status-pill";
@@ -12,16 +11,24 @@ import { CommandSearch } from "@/components/vidro/command-search";
 import { Dock } from "@/components/vidro/dock";
 import { montarAtalhos } from "@/components/vidro/dock-config";
 import { ModulosDialog } from "@/components/vidro/modulos-dialog";
+import { Marca } from "@/components/vidro/marca";
 import { MenuUsuario } from "@/components/vidro/menu-usuario";
-import { FolhaLeitura, rotaMigrada } from "@/components/vidro/folha-leitura";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const [location] = useLocation();
   const { user } = useAuth();
   const { groups, portalHomeUrl, isActive, isPortalOnlyUser } = useNavGroups();
   const { hasPendingConsents } = useLGPD(user?.id ?? null);
   const [lgpdModalOpen, setLgpdModalOpen] = useState(false);
   const [modulosOpen, setModulosOpen] = useState(false);
+
+  // Sinaliza que há dock na tela (o banner de instalação, montado fora do Layout, sobe acima dele).
+  useLayoutEffect(() => {
+    const raiz = document.documentElement;
+    raiz.dataset.vdDock = "";
+    return () => {
+      delete raiz.dataset.vdDock;
+    };
+  }, []);
 
   // Início: portal para quem só tem papel de portal; Dashboard "/" para admin (mesma regra da antiga sidebar).
   const perfilAtivo =
@@ -42,6 +49,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         style={{ paddingTop: "calc(0.5rem + env(safe-area-inset-top))" }}
       >
         <GlassPanel className="mx-auto flex max-w-7xl items-center gap-2 p-2">
+          <Marca href={isPortalOnlyUser ? portalHomeUrl : "/"} />
           <div className="min-w-0 flex-1 sm:max-w-sm">
             <CommandSearch groups={groups} />
           </div>
@@ -72,7 +80,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         className="mx-auto w-full max-w-7xl px-2 pt-4 animate-in fade-in duration-300 md:px-4"
         style={{ paddingBottom: "calc(var(--vd-dock-altura) + 24px + env(safe-area-inset-bottom))" }}
       >
-        {rotaMigrada(location) ? children : <FolhaLeitura>{children}</FolhaLeitura>}
+        {children}
       </main>
 
       <Dock atalhos={atalhos} isActive={isActive} onTodosModulos={() => setModulosOpen(true)} />

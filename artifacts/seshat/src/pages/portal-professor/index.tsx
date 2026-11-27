@@ -22,7 +22,6 @@ import {
   AlertTriangle, Bell, User, Plus, Pencil, Trash2, CalendarDays,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { FolhaLeitura } from "@/components/vidro/folha-leitura";
 import { GlassPanel } from "@/components/vidro/glass";
 import { PainelVidro, profOcorrenciasQuery } from "./painel-vidro";
 import type { Dashboard, Ocorrencia, ProfMe } from "./painel-helpers";
@@ -546,17 +545,17 @@ export default function PortalProfessorPage() {
       </TabsContent>
 
       <TabsContent value="ocorrencias" className="mt-0">
-        <FolhaLeitura><OcorrenciasTab /></FolhaLeitura>
+        <GlassPanel className="p-4 md:p-6"><OcorrenciasTab /></GlassPanel>
       </TabsContent>
 
       <TabsContent value="avisos" className="mt-0">
-        <FolhaLeitura><AvisosTab /></FolhaLeitura>
+        <GlassPanel className="p-4 md:p-6"><AvisosTab /></GlassPanel>
       </TabsContent>
 
       <TabsContent value="perfil" className="mt-0">
-        <FolhaLeitura>
+        <GlassPanel className="p-4 md:p-6">
           {me ? <PerfilTab me={me} /> : <p className="text-sm text-muted-foreground">Carregando...</p>}
-        </FolhaLeitura>
+        </GlassPanel>
       </TabsContent>
     </Tabs>
   );

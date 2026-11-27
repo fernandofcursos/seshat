@@ -37,10 +37,10 @@ interface Requerimento {
 }
 
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  pendente:    { label: "Pendente",    color: "text-amber-600 bg-amber-50 border-amber-200" },
-  em_analise:  { label: "Em Análise",  color: "text-blue-600 bg-blue-50 border-blue-200"   },
-  deferido:    { label: "Deferido",    color: "text-green-700 bg-green-50 border-green-200" },
-  indeferido:  { label: "Indeferido",  color: "text-red-600 bg-red-50 border-red-200"       },
+  pendente:    { label: "Pendente",    color: "text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 bg-amber-50 dark:bg-amber-950 [.a11y-high-contrast_&]:bg-amber-950 border-amber-200 dark:border-amber-700 [.a11y-high-contrast_&]:border-amber-700" },
+  em_analise:  { label: "Em Análise",  color: "text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300 bg-blue-50 dark:bg-blue-950 [.a11y-high-contrast_&]:bg-blue-950 border-blue-200 dark:border-blue-700 [.a11y-high-contrast_&]:border-blue-700"   },
+  deferido:    { label: "Deferido",    color: "text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300 bg-green-50 dark:bg-green-950 [.a11y-high-contrast_&]:bg-green-950 border-green-200 dark:border-green-700 [.a11y-high-contrast_&]:border-green-700" },
+  indeferido:  { label: "Indeferido",  color: "text-red-800 dark:text-red-300 [.a11y-high-contrast_&]:text-red-300 bg-red-50 dark:bg-red-950 [.a11y-high-contrast_&]:bg-red-950 border-red-200 dark:border-red-700 [.a11y-high-contrast_&]:border-red-700"       },
 };
 
 function contarPalavras(t: string) { return t.trim().split(/\s+/).filter(Boolean).length; }
@@ -237,7 +237,7 @@ function AnalisarModal({
 
             {/* Data/hora solicitada — saida-semestral tem apenas horaSolicitacao (sem dataSolicitacao) */}
             {(req.dataSolicitacao || req.horaSolicitacao) && (
-              <div className="grid grid-cols-2 gap-3 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded">
+              <div className="grid grid-cols-2 gap-3 p-2 bg-amber-50 dark:bg-amber-950 [.a11y-high-contrast_&]:bg-amber-950 border border-amber-200 dark:border-amber-800 [.a11y-high-contrast_&]:border-amber-800 rounded">
                 {req.dataSolicitacao ? (
                   <div>
                     <p className="text-xs text-muted-foreground">Data solicitada</p>
@@ -271,7 +271,7 @@ function AnalisarModal({
             <div className="border-t pt-3">
               <p className="text-xs text-muted-foreground mb-2">Assinatura do Requerente</p>
               {req.assinaturas.find((a) => a.papel === "requerente") ? (
-                <div className="flex items-center gap-2 text-green-700">
+                <div className="flex items-center gap-2 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300">
                   <CheckCircle2 className="h-4 w-4" />
                   <span className="text-xs">
                     Assinado em {new Date(
@@ -280,7 +280,7 @@ function AnalisarModal({
                   </span>
                 </div>
               ) : (
-                <p className="text-xs text-amber-600 flex items-center gap-1">
+                <p className="text-xs text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 flex items-center gap-1">
                   <Clock className="h-3 w-3" /> Aguardando assinatura do requerente
                 </p>
               )}
@@ -297,9 +297,9 @@ function AnalisarModal({
               <Label>Decisão</Label>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { value: "em_analise", label: "Em Análise", icon: Clock,        cls: "text-blue-600 border-blue-300 bg-blue-50" },
-                  { value: "deferido",   label: "Deferido",   icon: CheckCircle2, cls: "text-green-700 border-green-300 bg-green-50" },
-                  { value: "indeferido", label: "Indeferido", icon: XCircle,      cls: "text-red-600 border-red-300 bg-red-50" },
+                  { value: "em_analise", label: "Em Análise", icon: Clock,        cls: "text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300 border-blue-300 dark:border-blue-700 [.a11y-high-contrast_&]:border-blue-700 bg-blue-50 dark:bg-blue-950 [.a11y-high-contrast_&]:bg-blue-950" },
+                  { value: "deferido",   label: "Deferido",   icon: CheckCircle2, cls: "text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300 border-green-300 dark:border-green-700 [.a11y-high-contrast_&]:border-green-700 bg-green-50 dark:bg-green-950 [.a11y-high-contrast_&]:bg-green-950" },
+                  { value: "indeferido", label: "Indeferido", icon: XCircle,      cls: "text-red-800 dark:text-red-300 [.a11y-high-contrast_&]:text-red-300 border-red-300 dark:border-red-700 [.a11y-high-contrast_&]:border-red-700 bg-red-50 dark:bg-red-950 [.a11y-high-contrast_&]:bg-red-950" },
                 ].map(({ value, label, icon: Icon, cls }) => (
                   <button
                     key={value}
@@ -342,14 +342,14 @@ function AnalisarModal({
 
             {/* Assinaturas lado a lado — Supervisor | Secretaria */}
             <div className="grid grid-cols-2 gap-4 pt-2">
-              <div className={`border rounded p-3 text-center ${assinSupervisor ? "border-green-300 bg-green-50 dark:bg-green-950/20" : ""}`}>
+              <div className={`border rounded p-3 text-center ${assinSupervisor ? "border-green-300 dark:border-green-700 [.a11y-high-contrast_&]:border-green-700 bg-green-50 dark:bg-green-950 [.a11y-high-contrast_&]:bg-green-950" : ""}`}>
                 {assinSupervisor ? (
                   <>
                     <div className="flex justify-center mb-1">
-                      <CheckCircle2 className="h-5 w-5 text-green-600" />
+                      <CheckCircle2 className="h-5 w-5 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300" />
                     </div>
-                    <p className="text-xs font-medium text-green-700">{assinSupervisor.nome ?? "Supervisor"}</p>
-                    <p className="text-xs text-green-600">
+                    <p className="text-xs font-medium text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300">{assinSupervisor.nome ?? "Supervisor"}</p>
+                    <p className="text-xs text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300">
                       {new Date(assinSupervisor.assinadoEm).toLocaleDateString("pt-BR")}
                     </p>
                   </>
@@ -358,14 +358,14 @@ function AnalisarModal({
                 )}
                 <p className="text-xs text-muted-foreground mt-1">Supervisor Pedagógico</p>
               </div>
-              <div className={`border rounded p-3 text-center ${assinSecretaria ? "border-green-300 bg-green-50 dark:bg-green-950/20" : ""}`}>
+              <div className={`border rounded p-3 text-center ${assinSecretaria ? "border-green-300 dark:border-green-700 [.a11y-high-contrast_&]:border-green-700 bg-green-50 dark:bg-green-950 [.a11y-high-contrast_&]:bg-green-950" : ""}`}>
                 {assinSecretaria ? (
                   <>
                     <div className="flex justify-center mb-1">
-                      <CheckCircle2 className="h-5 w-5 text-green-600" />
+                      <CheckCircle2 className="h-5 w-5 text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300" />
                     </div>
-                    <p className="text-xs font-medium text-green-700">{assinSecretaria.nome ?? "Secretaria"}</p>
-                    <p className="text-xs text-green-600">
+                    <p className="text-xs font-medium text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300">{assinSecretaria.nome ?? "Secretaria"}</p>
+                    <p className="text-xs text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300">
                       {new Date(assinSecretaria.assinadoEm).toLocaleDateString("pt-BR")}
                     </p>
                   </>
@@ -444,11 +444,11 @@ function RequerimentoCard({
                 {s.label}
               </span>
               {req.assinaturas.find((a) => a.papel === "requerente") ? (
-                <span className="text-xs text-green-600 flex items-center gap-0.5">
+                <span className="text-xs text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300 flex items-center gap-0.5">
                   <CheckCircle2 className="h-3 w-3" /> Assinado
                 </span>
               ) : (
-                <span className="text-xs text-amber-500 flex items-center gap-0.5">
+                <span className="text-xs text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 flex items-center gap-0.5">
                   <Clock className="h-3 w-3" /> Sem assinatura
                 </span>
               )}
@@ -457,7 +457,7 @@ function RequerimentoCard({
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); onAssinar(req.id, req.numero); }}
-                  className="text-xs text-blue-600 border border-blue-300 bg-blue-50 px-2 py-0.5 rounded flex items-center gap-0.5 hover:bg-blue-100 transition-colors"
+                  className="text-xs text-blue-800 dark:text-blue-300 [.a11y-high-contrast_&]:text-blue-300 border border-blue-300 dark:border-blue-700 [.a11y-high-contrast_&]:border-blue-700 bg-blue-50 dark:bg-blue-950 [.a11y-high-contrast_&]:bg-blue-950 px-2 py-0.5 rounded flex items-center gap-0.5 hover:bg-blue-100 dark:hover:bg-blue-900 [.a11y-high-contrast_&]:hover:bg-blue-900 transition-colors"
                 >
                   <Pen className="h-3 w-3" /> Assinar
                 </button>
@@ -529,9 +529,9 @@ export default function RequerimentoAnalisePage() {
       {/* KPIs */}
       <div className="grid grid-cols-4 gap-3">
         {[
-          { label: "Pendentes",   value: counts.pendente,   cls: "text-amber-600"  },
-          { label: "Deferidos",   value: counts.deferido,   cls: "text-green-700"  },
-          { label: "Indeferidos", value: counts.indeferido, cls: "text-red-600"    },
+          { label: "Pendentes",   value: counts.pendente,   cls: "text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300"  },
+          { label: "Deferidos",   value: counts.deferido,   cls: "text-green-800 dark:text-green-300 [.a11y-high-contrast_&]:text-green-300"  },
+          { label: "Indeferidos", value: counts.indeferido, cls: "text-red-800 dark:text-red-300 [.a11y-high-contrast_&]:text-red-300"    },
           { label: "Total",       value: counts.todos,      cls: "text-foreground" },
         ].map((k) => (
           <Card key={k.label}>
@@ -556,7 +556,7 @@ export default function RequerimentoAnalisePage() {
 
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="w-full">
+        <TabsList className="w-full overflow-x-auto justify-start sm:justify-center">
           <TabsTrigger value="pendente" className="flex-1">
             Pendentes{" "}
             <span className="ml-1.5 text-xs bg-muted px-1.5 rounded">{counts.pendente}</span>

@@ -70,7 +70,7 @@ export default function AlmoxarifadoDashboardPage() {
                 <CardTitle className="text-sm">Itens abaixo do mínimo</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className={`text-3xl font-bold ${abaixoMinimo.length > 0 ? "text-amber-500" : ""}`}>
+                <p className={`text-3xl font-bold ${abaixoMinimo.length > 0 ? "text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300" : ""}`}>
                   {abaixoMinimo.length}
                 </p>
               </CardContent>
@@ -136,7 +136,7 @@ export default function AlmoxarifadoDashboardPage() {
                           Disponível: {s.quantidadeDisponivel}
                         </p>
                       </div>
-                      <Badge variant="outline" className="text-amber-500 border-amber-500">
+                      <Badge variant="outline" className="text-amber-800 dark:text-amber-300 [.a11y-high-contrast_&]:text-amber-300 border-amber-600 dark:border-amber-500 [.a11y-high-contrast_&]:border-amber-500">
                         Estoque baixo
                       </Badge>
                     </CardContent>
