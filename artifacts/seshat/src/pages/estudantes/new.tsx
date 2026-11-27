@@ -123,13 +123,13 @@ export default function EstudantesNew() {
                         <SelectContent>
                           <SelectItem value="proprio">
                             <span className="flex items-center gap-1.5">
-                              <span className="inline-block w-2 h-2 rounded-full bg-blue-500" />
+                              <span className="inline-block w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400" />
                               Próprio do estudante
                             </span>
                           </SelectItem>
                           <SelectItem value="responsavel">
                             <span className="flex items-center gap-1.5">
-                              <span className="inline-block w-2 h-2 rounded-full bg-orange-400" />
+                              <span className="inline-block w-2 h-2 rounded-full bg-orange-600 dark:bg-orange-400" />
                               Do responsável
                             </span>
                           </SelectItem>
@@ -143,7 +143,7 @@ export default function EstudantesNew() {
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                E-mail <span className="text-blue-600 font-medium">próprio</span> é único por estudante. E-mail de <span className="text-orange-500 font-medium">responsável</span> pode ser compartilhado.
+                E-mail <span className="text-blue-700 dark:text-blue-300 font-medium">próprio</span> é único por estudante. E-mail de <span className="text-orange-800 dark:text-orange-300 font-medium">responsável</span> pode ser compartilhado.
               </p>
             </div>
 

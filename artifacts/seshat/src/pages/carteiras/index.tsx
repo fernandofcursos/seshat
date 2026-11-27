@@ -47,15 +47,15 @@ function formatarData(iso: string | null) {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  if (status === "ativa")     return <Badge className="bg-green-100 text-green-800 border-green-200">Ativa</Badge>;
+  if (status === "ativa")     return <Badge className="bg-green-100 text-green-800 border-green-200 dark:bg-green-900 dark:text-green-100 dark:border-green-700">Ativa</Badge>;
   if (status === "cancelada") return <Badge variant="destructive">Cancelada</Badge>;
-  if (status === "revogada")  return <Badge className="bg-gray-200 text-gray-700">Revogada</Badge>;
+  if (status === "revogada")  return <Badge className="bg-muted text-muted-foreground">Revogada</Badge>;
   return <Badge variant="outline">{status}</Badge>;
 }
 
 function TipoBadge({ tipo }: { tipo: string }) {
-  if (tipo === "carteira")        return <Badge variant="outline" className="text-blue-700">Carteira</Badge>;
-  if (tipo === "cartao-semestral") return <Badge variant="outline" className="text-purple-700">Cartão Semestral</Badge>;
+  if (tipo === "carteira")        return <Badge variant="outline" className="text-blue-800 dark:text-blue-300">Carteira</Badge>;
+  if (tipo === "cartao-semestral") return <Badge variant="outline" className="text-purple-800 dark:text-purple-300">Cartão Semestral</Badge>;
   return <Badge variant="outline">{tipo}</Badge>;
 }
 
@@ -185,7 +185,7 @@ export default function CarteirasPage() {
       ) : (
         <div className="flex flex-col gap-2">
           {carteirasExibidas.map((c) => (
-            <Card key={c.id} className={c.status !== "ativa" ? "opacity-70" : ""}>
+            <Card key={c.id}>
               <CardContent className="p-4 flex items-center gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -205,7 +205,7 @@ export default function CarteirasPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="gap-1 text-amber-700 border-amber-300 hover:bg-amber-50"
+                      className="gap-1 text-amber-800 border-amber-300 hover:bg-amber-50 dark:text-amber-300 dark:border-amber-700 dark:hover:bg-amber-900"
                       onClick={() => setAlvo({ id: c.id, acao: "cancelar", nome: c.nomeEstudante, tipo: c.tipo })}
                     >
                       <X className="w-3.5 h-3.5" /> Cancelar
@@ -213,7 +213,7 @@ export default function CarteirasPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="gap-1 text-red-700 border-red-300 hover:bg-red-50"
+                      className="gap-1 text-red-800 border-red-300 hover:bg-red-50 dark:text-red-300 dark:border-red-700 dark:hover:bg-red-900"
                       onClick={() => setAlvo({ id: c.id, acao: "revogar", nome: c.nomeEstudante, tipo: c.tipo })}
                     >
                       <ShieldOff className="w-3.5 h-3.5" /> Revogar

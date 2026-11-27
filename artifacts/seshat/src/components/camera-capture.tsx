@@ -262,7 +262,7 @@ export function CameraCapture({ onCapture, onCancel, initialImage, aspectRatio =
             <button
               type="button"
               onClick={switchCamera}
-              className="absolute top-2 right-2 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors"
+              className="absolute top-2 right-2 bg-[rgb(0_0_0/0.5)] hover:bg-[rgb(0_0_0/0.7)] text-white rounded-full p-2 transition-colors"
               title={facingMode === "environment" ? "Câmera frontal" : "Câmera traseira"}
             >
               <FlipHorizontal className="w-4 h-4" />

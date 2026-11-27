@@ -20,6 +20,26 @@ export const MIGRACAO: readonly Migracao[] = [
   { rota: "/sala-recursos/gestao", arquivos: ["src/pages/sala-recursos/gestao.tsx"] },
   { rota: "/sala-recursos/professores", arquivos: ["src/pages/sala-recursos/professores.tsx"] },
   { rota: "/sala-recursos/analise", arquivos: ["src/pages/sala-recursos/analise.tsx"] },
+  { rota: "/carometro", arquivos: ["src/pages/seshat.tsx"] },
+  { rota: "/seshat-usuarios", arquivos: ["src/pages/seshat-usuarios.tsx"] },
+  { rota: "/carometro/equipe-gestora", arquivos: ["src/pages/seshat-grupo.tsx"] },
+  { rota: "/carometro/administracao", arquivos: ["src/pages/seshat-grupo.tsx"] },
+  { rota: "/carometro/equipe-pedagogica", arquivos: ["src/pages/seshat-grupo.tsx"] },
+  { rota: "/carometro/corpo-docente", arquivos: ["src/pages/seshat-grupo.tsx"] },
+  { rota: "/carometro/apoio-operacional", arquivos: ["src/pages/seshat-grupo.tsx"] },
+  { rota: "/carometro/usuarios", arquivos: ["src/pages/seshat-grupo.tsx"] },
+  {
+    rota: "/estudantes",
+    arquivos: [
+      "src/pages/estudantes/index.tsx",
+      "src/pages/estudantes/new.tsx",
+      "src/pages/estudantes/detail.tsx",
+      "src/pages/estudantes/dados-banco-geral.tsx",
+    ],
+  },
+  { rota: "/carteiras", arquivos: ["src/pages/carteiras/index.tsx"] },
+  { rota: "/leitura-qr", arquivos: ["src/pages/leitura-qr/index.tsx"] },
+  { rota: "/enturmacao", arquivos: ["src/pages/enturmacao/index.tsx"] },
 ];
 
 /** Rotas públicas (fora do Layout) que também usam a área de vidro. */
@@ -52,4 +72,5 @@ export const COMPONENTES_COMPARTILHADOS: readonly string[] = [
   "src/pages/not-found.tsx",
   "src/components/encaminhamentos-tab.tsx",
   "src/components/avisos-widget.tsx",
+  "src/components/camera-capture.tsx",
 ];

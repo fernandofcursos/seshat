@@ -8,7 +8,7 @@ describe("useAreaVidro", () => {
       initialProps: { l: "/portal-professor" },
     });
     expect(document.documentElement.dataset.vdArea).toBe("vidro");
-    rerender({ l: "/carometro" });
+    rerender({ l: "/rota-nao-migrada" });
     expect(document.documentElement.dataset.vdArea).toBeUndefined();
     rerender({ l: "/portal-professor" });
     expect(document.documentElement.dataset.vdArea).toBe("vidro");

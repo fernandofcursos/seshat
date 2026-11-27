@@ -50,13 +50,13 @@ describe("rotas migradas", () => {
     expect(rotaMigrada("/portal-professor")).toBe(true);
     expect(rotaMigrada("/portal-professor/x")).toBe(true);
     expect(rotaMigrada("/portal-professores")).toBe(false);
-    expect(rotaMigrada("/carometro")).toBe(false);
+    expect(rotaMigrada("/rota-nao-migrada")).toBe(false);
   });
 });
 
 describe("Layout", () => {
   it("tela não migrada fica na folha de leitura; dock presente; sidebar ausente", () => {
-    montar("/carometro");
+    montar("/rota-nao-migrada");
     expect(screen.getByText("conteudo").closest("[data-folha-leitura]")).not.toBeNull();
     expect(screen.getByRole("navigation", { name: "Navegação principal" })).toBeInTheDocument();
     expect(document.querySelector("[data-sidebar]")).toBeNull();

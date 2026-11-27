@@ -98,7 +98,7 @@ function ResponsaveisSelector({
       {selecionados.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {selecionados.map((r) => (
-            <span key={r.id} className="inline-flex items-center gap-1 text-xs bg-orange-100 text-orange-800 border border-orange-200 rounded-full px-2.5 py-1">
+            <span key={r.id} className="inline-flex items-center gap-1 text-xs bg-orange-100 text-orange-800 border border-orange-200 dark:bg-orange-900 dark:text-orange-100 dark:border-orange-700 rounded-full px-2.5 py-1">
               {r.nome ?? r.codigoAcesso}
               <button type="button" onClick={() => onChange(selecionados.filter((s) => s.id !== r.id))} className="hover:text-destructive">
                 <X className="w-3 h-3" />
@@ -267,7 +267,7 @@ export default function EstudantesDetail() {
           <TabsTrigger value="dados">Dados Cadastrais</TabsTrigger>
           <TabsTrigger value="ocorrencias">
             Ocorrências {ocorrencias && ocorrencias.length > 0 && (
-              <span className="ml-1.5 inline-flex items-center justify-center rounded-full bg-amber-100 text-amber-800 text-xs font-semibold px-1.5 min-w-[20px]">{ocorrencias.length}</span>
+              <span className="ml-1.5 inline-flex items-center justify-center rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100 text-xs font-semibold px-1.5 min-w-[20px]">{ocorrencias.length}</span>
             )}
           </TabsTrigger>
         </TabsList>
@@ -305,7 +305,7 @@ export default function EstudantesDetail() {
               </Card>
             </div>
 
-            <div className="md:col-span-2">
+            <div className="md:col-span-2 space-y-6">
               <Card className="border-border/50 shadow-sm bg-card">
                 <CardContent className="p-6 md:p-8">
                   <div className="flex justify-between items-center mb-6">
@@ -368,13 +368,13 @@ export default function EstudantesDetail() {
                                   <SelectContent>
                                     <SelectItem value="proprio">
                                       <span className="flex items-center gap-1.5">
-                                        <span className="inline-block w-2 h-2 rounded-full bg-blue-500" />
+                                        <span className="inline-block w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400" />
                                         Próprio do estudante
                                       </span>
                                     </SelectItem>
                                     <SelectItem value="responsavel">
                                       <span className="flex items-center gap-1.5">
-                                        <span className="inline-block w-2 h-2 rounded-full bg-orange-400" />
+                                        <span className="inline-block w-2 h-2 rounded-full bg-orange-600 dark:bg-orange-400" />
                                         Do responsável
                                       </span>
                                     </SelectItem>
@@ -388,7 +388,7 @@ export default function EstudantesDetail() {
                           ))}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          E-mail <span className="text-blue-600 font-medium">próprio</span> é único por estudante. E-mail de <span className="text-orange-500 font-medium">responsável</span> pode ser compartilhado.
+                          E-mail <span className="text-blue-700 dark:text-blue-300 font-medium">próprio</span> é único por estudante. E-mail de <span className="text-orange-800 dark:text-orange-300 font-medium">responsável</span> pode ser compartilhado.
                         </p>
                       </div>
 
@@ -415,7 +415,7 @@ export default function EstudantesDetail() {
                       </div>
                       <div className="space-y-2">
                         <Label className="flex items-center gap-2">
-                          <Users className="w-4 h-4 text-orange-500" />
+                          <Users className="w-4 h-4 text-orange-700 dark:text-orange-400" />
                           Pai / Responsável (opcional)
                         </Label>
                         <ResponsaveisSelector
@@ -462,12 +462,12 @@ export default function EstudantesDetail() {
                               <div key={em.id} className="flex items-center gap-2">
                                 <span className="text-sm">{em.email}</span>
                                 {em.tipo === "proprio" ? (
-                                  <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded px-1.5 py-0.5">
-                                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-500" />Próprio
+                                  <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-800 bg-blue-50 border border-blue-200 dark:text-blue-100 dark:bg-blue-900 dark:border-blue-700 rounded px-1.5 py-0.5">
+                                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />Próprio
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 text-xs font-medium text-orange-700 bg-orange-50 border border-orange-200 rounded px-1.5 py-0.5">
-                                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-orange-400" />Responsável
+                                  <span className="inline-flex items-center gap-1 text-xs font-medium text-orange-800 bg-orange-50 border border-orange-200 dark:text-orange-100 dark:bg-orange-900 dark:border-orange-700 rounded px-1.5 py-0.5">
+                                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-orange-600 dark:bg-orange-400" />Responsável
                                   </span>
                                 )}
                               </div>
@@ -488,7 +488,7 @@ export default function EstudantesDetail() {
                       </div>
                       <div>
                         <p className="text-sm font-medium text-muted-foreground mb-1">Curso</p>
-                        <div className="inline-flex px-3 py-1 rounded-md bg-violet-100 text-violet-700 font-medium text-sm">{estudante.cursoNome}</div>
+                        <div className="inline-flex px-3 py-1 rounded-md bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-100 font-medium text-sm">{estudante.cursoNome}</div>
                       </div>
                       {estudante.observacao && (
                         <div>
@@ -505,7 +505,7 @@ export default function EstudantesDetail() {
                         return responsaveis.length > 0 ? (
                           <div>
                             <p className="text-sm font-medium text-muted-foreground mb-2 flex items-center gap-1.5">
-                              <Users className="w-4 h-4 text-orange-500" />Pai / Responsável
+                              <Users className="w-4 h-4 text-orange-700 dark:text-orange-400" />Pai / Responsável
                             </p>
                             <div className="space-y-1.5">
                               {responsaveis.map((r) => (
@@ -530,7 +530,7 @@ export default function EstudantesDetail() {
 
         <TabsContent value="ocorrencias">
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-semibold">Ocorrências de {estudante.nome}</h2>
               <div className="flex gap-2">
                 {(ocorrencias?.length ?? 0) > 0 && (
@@ -590,7 +590,7 @@ export default function EstudantesDetail() {
               <div className="rounded-xl border bg-card shadow-sm divide-y overflow-hidden">
                 {ocorrencias?.map((o) => (
                   <div key={o.id} className="p-4 flex items-start gap-4 hover:bg-muted/30 transition-colors">
-                    <div className="p-2 bg-amber-100 text-amber-700 rounded-lg shrink-0 mt-0.5">
+                    <div className="p-2 bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100 rounded-lg shrink-0 mt-0.5">
                       <AlertTriangle className="w-4 h-4" />
                     </div>
                     <div className="flex-1 min-w-0">

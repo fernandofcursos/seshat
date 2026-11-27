@@ -8,13 +8,15 @@ describe("manifesto de migração", () => {
     expect(rotaMigrada("/portal-professor")).toBe(true);
     expect(rotaMigrada("/portal-professor/x")).toBe(true);
     expect(rotaMigrada("/portal-professores")).toBe(false);
-    expect(rotaMigrada("/carometro")).toBe(false);
+    expect(rotaMigrada("/rota-nao-migrada")).toBe(false);
     expect(rotaMigrada("/portal")).toBe(true);
     expect(rotaMigrada("/portal-responsavel")).toBe(true);
     expect(rotaMigrada("/portal-responsaveis")).toBe(false);
     // "/" casa só com a rota exata (o painel geral), não com todas as rotas.
     expect(rotaMigrada("/")).toBe(true);
-    expect(rotaMigrada("/carometro/x")).toBe(false);
+    expect(rotaMigrada("/rota-nao-migrada/x")).toBe(false);
+    // Lote carômetro/estudantes: rotas com subcaminho casam pelo prefixo.
+    for (const r of ["/carometro", "/carometro/corpo-docente", "/estudantes/novo", "/estudantes/abc", "/carteiras", "/leitura-qr", "/enturmacao", "/seshat-usuarios"]) expect(rotaMigrada(r), r).toBe(true);
     expect(rotaMigrada("/calendario")).toBe(true);
     expect(rotaMigrada("/calendarios")).toBe(false);
   });
@@ -25,7 +27,7 @@ describe("manifesto de migração", () => {
     expect(usaAreaVidro("/verificar/abc")).toBe(true);
     expect(usaAreaVidro("/loginx")).toBe(false);
     expect(usaAreaVidro("/portal-professor")).toBe(true);
-    expect(usaAreaVidro("/carometro")).toBe(false);
+    expect(usaAreaVidro("/rota-nao-migrada")).toBe(false);
   });
 
   it("começa com o portal do professor", () => {
