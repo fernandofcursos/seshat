@@ -10,5 +10,12 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],
     globals: true,
+    coverage: {
+      provider: "v8",
+      // projectRoot: caminhos no lcov a partir da raiz do repo (o Sonar resolve por lá)
+      reporter: ["text-summary", ["lcov", { projectRoot: "../.." }]],
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**"],
+    },
   },
 });
