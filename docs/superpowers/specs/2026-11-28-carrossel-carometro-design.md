@@ -63,7 +63,7 @@ type ItemCarrossel = { id: string; nome: string; fotoUrl: string | null; linhas:
 │                 MARIA EDUARDA SOUZA                        │  ← nome grande
 │          linhas[0]  (ex.: turma · turno · curso)           │
 │          linhas[1]  (ex.: Registro BG-12345)               │
-│   Atraso 3 · Indisciplina 1 · Elogio 2   [Ver ocorrências] │  ← só estudantes, só com ocorrencias:view
+│ Ocorrências em 2026.2: Atraso 3 · Indisciplina 1 [Ver ocorr.] │  ← só estudantes, só com ocorrencias:view
 └────────────────────────────────────────────────────────────┘
 ```
 
@@ -92,7 +92,13 @@ type ItemCarrossel = { id: string; nome: string; fotoUrl: string | null; linhas:
   (mesma rota e mesma `queryKey` `["ocorrencias","estudante",id]` do modal, via TanStack Query — cache compartilhado) e
   pré-carrega o próximo. Agrupa por `tipoDescricao` (nulo → "Ocorrência"), ordem por quantidade decrescente; mostra
   "Tipo N · Tipo N"; sem nenhuma → "Nenhuma ocorrência"; carregando → indicador discreto; erro → linha omitida.
-  Período: **todas** as ocorrências do aluno (o mesmo histórico do modal).
+  Período: **somente o semestre letivo atual** (decisão do usuário), filtrando por `dataOcorrencia` dentro de
+  [início, fim] do semestre. O semestre vem do calendário pedagógico (`GET /api/calendario/semestres?ano=<ano>`,
+  tabela `calendario_semestres`): o que contém hoje; se hoje estiver entre semestres (recesso), o último que já
+  terminou; se o calendário não tiver o ano cadastrado, a regra já usada nos portais (jan–jun = 1, jul–dez = 2,
+  com o semestre indo do primeiro ao último dia desses meses). A linha indica o período: "Ocorrências em 2026.2:
+  Atraso 3 · Indisciplina 1" / "Nenhuma ocorrência em 2026.2". O modal aberto por "Ver ocorrências" continua mostrando
+  o histórico completo, como hoje.
 - **"Ver ocorrências"** abre o `EstudanteModal` existente por cima do carrossel; ao fechar, volta ao mesmo slide e as
   contagens se atualizam (invalidação já feita pelo modal). O automático pausa enquanto o modal está aberto e não
   retoma sozinho. Teclas do carrossel (setas, Espaço, Esc) não agem com o modal aberto (Esc fecha só o modal).
@@ -116,7 +122,8 @@ type ItemCarrossel = { id: string; nome: string; fotoUrl: string | null; linhas:
   Espaço liga/desliga o automático; automático avança após N s (fake timers) e reinicia ao navegar; Esc/✕ chama
   `onFechar`; sem foto mostra iniciais; campo de tempo aceita valor livre e rejeita < 1.
 - Montagem das listas (funções puras): estudantes respeitam a ordem/filtros; equipe remove repetidos e monta as linhas.
-- Ocorrências: agrupamento por tipo (contagem, ordem, tipo nulo); linha oculta sem `ocorrencias:view`; "Ver ocorrências"
+- Ocorrências: semestre atual (dentro do calendário, recesso → último encerrado, sem calendário → jan–jun/jul–dez) e
+  filtro por `dataOcorrencia` nos limites inclusivos; agrupamento por tipo (contagem, ordem, tipo nulo); linha oculta sem `ocorrencias:view`; "Ver ocorrências"
   abre o modal dentro do contêiner do carrossel e pausa o automático; teclas do carrossel inativas com o modal aberto.
 - Verificação no navegador (Playwright): abrir o carrossel em Estudantes e em Corpo Docente, navegar e sair; em tela
   cheia, abrir "Ver ocorrências" e confirmar que o modal aparece.
