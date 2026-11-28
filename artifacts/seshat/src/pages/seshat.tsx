@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import {
   useGetCarometro, useListTurnos, useListTurmas, useListCursos,
@@ -22,6 +22,9 @@ import { Camera, Filter, AlertTriangle, Save, CheckCircle2, Clock, Send, Chevron
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth, useHasPermission, useHasRole } from "@/contexts/auth";
+import { BotaoCarrossel, CarrosselCarometro } from "@/components/carrossel-carometro";
+import { itensEstudantes, type GrupoEstudantes } from "@/lib/carrossel-carometro";
+import { OcorrenciasSlide } from "@/pages/carometro/ocorrencias-slide";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const hoje = new Date().toISOString().slice(0, 10);
@@ -221,7 +224,7 @@ function OcorrenciaItem({
 
 // ── Modal do estudante (ocorrências + formulário) ─────────────────────────────
 
-function EstudanteModal({
+export function EstudanteModal({
   estudante,
   onClose,
 }: {
@@ -649,6 +652,7 @@ export default function Carometro() {
   const [turmaFiltro, setTurmaFiltro]   = useState<string>("all");
   const [busca, setBusca]               = useState("");
   const [selectedEstudante, setSelectedEstudante] = useState<EstudanteCard | null>(null);
+  const [carrosselAberto, setCarrosselAberto] = useState(false);
 
   const canCreate  = useHasPermission("ocorrencias:create");
   const isPaiResp  = useHasRole("pai_responsavel");
@@ -690,6 +694,38 @@ export default function Carometro() {
   }
   const turnoNomes = Object.keys(byTurno).sort();
 
+  const podeVerOcorrencias = useHasPermission("ocorrencias:view");
+
+  // Estudantes na mesma ordem da grade (turno → curso → turma).
+  const { itensCarrossel, cardsPorId } = useMemo(() => {
+    const grupos: GrupoEstudantes[] = [];
+    const cards = new Map<string, EstudanteCard>();
+    for (const turnoNome of Object.keys(byTurno).sort()) {
+      for (const cursoNome of Object.keys(byTurno[turnoNome]).sort()) {
+        for (const g of byTurno[turnoNome][cursoNome]) {
+          grupos.push({
+            turmaSigla: g.turmaSigla,
+            turnoNome,
+            cursoNome,
+            estudantes: g.estudantes.map((e) => ({ id: e.id, nome: e.nome, fotoUrl: e.fotoUrl, registro: e.registro })),
+          });
+          for (const e of g.estudantes) {
+            cards.set(e.id, {
+              ...e, turmaSigla: g.turmaSigla, turmaDescricao: g.turmaDescricao, turmaId: g.turmaId,
+              cursoId: g.cursoId, cursoNome: g.cursoNome, turnoId: g.turnoId, turnoNome,
+            });
+          }
+        }
+      }
+    }
+    return { itensCarrossel: itensEstudantes(grupos), cardsPorId: cards };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rawGroups]);
+
+  const tituloCarrossel = turmaFiltro !== "all"
+    ? (turmas?.find((t) => t.id === turmaFiltro)?.sigla ?? "Carômetro — Estudantes")
+    : "Carômetro — Estudantes";
+
   return (
     <div className="space-y-8">
       {/* Cabeçalho + filtros */}
@@ -727,6 +763,7 @@ export default function Carometro() {
             placeholder="Buscar estudante..."
             className="w-[180px] h-8 text-xs bg-background"
           />
+          <BotaoCarrossel onClick={() => setCarrosselAberto(true)} desabilitado={itensCarrossel.length === 0} />
         </div>
       </div>
 
@@ -797,6 +834,27 @@ export default function Carometro() {
           })}
         </div>
       )}
+
+      <CarrosselCarometro
+        itens={itensCarrossel}
+        titulo={tituloCarrossel}
+        aberto={carrosselAberto}
+        onFechar={() => setCarrosselAberto(false)}
+        bloqueado={!!selectedEstudante}
+        extra={podeVerOcorrencias ? (item) => {
+          const i = itensCarrossel.findIndex((x) => x.id === item.id);
+          return (
+            <OcorrenciasSlide
+              estudanteId={item.id}
+              proximoId={itensCarrossel[i + 1]?.id}
+              onVer={() => {
+                const card = cardsPorId.get(item.id);
+                if (card) setSelectedEstudante(card);
+              }}
+            />
+          );
+        } : undefined}
+      />
 
       {selectedEstudante && (
         <EstudanteModal
