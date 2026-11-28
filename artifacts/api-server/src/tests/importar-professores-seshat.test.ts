@@ -144,6 +144,18 @@ describe("servidores e usuários", () => {
     expect(servidor(BIA)!.usuarioId).toBeTruthy();
   });
 
+  it("erro de banco ao criar disciplina mostra o código, sem SQL nem valores", async () => {
+    repo.criarDisciplina = async () => {
+      throw Object.assign(new Error("Failed query: insert into disciplinas params: Lógica"), {
+        cause: { code: "22001", detail: "valor longo" },
+      });
+    };
+    const r = await importarProfessoresSeshat(repo, contrato(jsonBase()));
+    const erro = r.erros.find((e) => e.startsWith("Disciplina "));
+    expect(erro).toMatch(/: erro ao gravar \(22001: texto longo demais\)$/);
+    expect(r.erros.join()).not.toMatch(/Failed query|params/);
+  });
+
   it("perfil sem role cadastrada vira erro e não cria usuário", async () => {
     repo.dados.roles = repo.dados.roles.filter((r) => r.nome !== "coordenador");
     const r = await importarProfessoresSeshat(repo, contrato(jsonBase()));

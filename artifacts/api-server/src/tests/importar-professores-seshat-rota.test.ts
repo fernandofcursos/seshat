@@ -135,4 +135,11 @@ describe("POST /api/import/professores-seshat", () => {
     expect(res.status).toBe(500);
     expect(res.body.error).toBe("Erro ao importar professores e grade");
   });
+  it("500 mostra o código do Postgres, sem a SQL", async () => {
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    importarProfessoresSeshat.mockRejectedValueOnce(Object.assign(new Error("Failed query: select ... params: x@y"), { cause: { code: "42P01", message: 'relation "servidores" does not exist' } }));
+    const res = await request(app).post(URL).set("Cookie", await cookie("escola-1")).send(corpo());
+    expect(res.status).toBe(500);
+    expect(res.body.error).toBe('Erro ao importar professores e grade (42P01: tabela inexistente — relation "servidores" does not exist)');
+  });
 });

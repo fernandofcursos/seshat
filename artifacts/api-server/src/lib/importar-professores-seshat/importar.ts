@@ -2,6 +2,7 @@
 // Regras: servidores e disciplinas por upsert, nunca apaga, null não sobrescreve, listas aditivas;
 // a grade (vínculos, aulas, jornada) do semestre é substituída só para grade_completa = true
 // e só quando tudo dela foi resolvido. Mensagens identificam o servidor pelo nome — nunca e-mail ou chave.
+import { descreverErroBanco } from "../erro-banco.js";
 import { criptografarEmail } from "../crypto.js";
 import type { AulaJson, ContratoProfessoresV1, JornadaJson, ServidorJson, VinculoJson } from "./contrato.js";
 import {
@@ -25,9 +26,10 @@ export const CODIGO_MODULACAO_PENDENTE = "A DEFINIR";
 const MAX_TENTATIVAS_SIGLA = 20;
 const ROLE_DO_PERFIL: Record<string, string> = { professor: "professor", coordenador: "coordenador" };
 
-// Só mensagens nossas (ErroImportacao) chegam ao usuário; erros do banco trazem parâmetros.
+// Só mensagens nossas (ErroImportacao) chegam ao usuário; erros do banco trazem parâmetros,
+// então viram "erro ao gravar" + só o código do Postgres e nomes de regra/coluna.
 function mensagem(err: unknown, generica = "erro ao gravar"): string {
-  return err instanceof ErroImportacao ? err.message : generica;
+  return err instanceof ErroImportacao ? err.message : descreverErroBanco(err, generica);
 }
 
 type Gravado = { id: string; usuarioId: string | null; nome: string };

@@ -12,6 +12,7 @@ import { requireTenant } from "../middleware/tenant.js";
 import { contratoV1Schema } from "../lib/importar-base-alunos/contrato.js";
 import { importarBaseAlunos } from "../lib/importar-base-alunos/importar.js";
 import { criarRepositorioDrizzle } from "../lib/importar-base-alunos/repositorio-drizzle.js";
+import { descreverErroBanco } from "../lib/erro-banco.js";
 import { coberturaAlunos, coberturaProfessores } from "../lib/cobertura-importacao.js";
 import { contratoProfessoresV1Schema } from "../lib/importar-professores-seshat/contrato.js";
 import { importarProfessoresSeshat } from "../lib/importar-professores-seshat/importar.js";
@@ -437,9 +438,10 @@ router.post("/alunos-seshat", requirePermissao("import:execute"), requireTenant,
 
     res.json({ ...resultado, cobertura: coberturaAlunos(resultado, parsed.data) });
   } catch (err) {
-    // Nunca devolver err.message: erros do banco trazem os parâmetros (dados pessoais)
+    // Nunca devolver err.message: erros do banco trazem os parâmetros (dados pessoais).
+    // descreverErroBanco devolve só o código do Postgres e nomes de regra/coluna.
     console.error("[import/alunos-seshat] falha:", (err as { cause?: { code?: string } })?.cause?.code ?? "erro");
-    res.status(500).json({ error: "Erro ao importar a base de alunos" });
+    res.status(500).json({ error: descreverErroBanco(err, "Erro ao importar a base de alunos") });
   }
 });
 
@@ -467,9 +469,10 @@ router.post("/professores-seshat", requirePermissao("import:execute"), requireTe
 
     res.json({ ...resultado, cobertura: coberturaProfessores(resultado, parsed.data) });
   } catch (err) {
-    // Nunca devolver err.message: erros do banco trazem os parâmetros (dados pessoais)
+    // Nunca devolver err.message: erros do banco trazem os parâmetros (dados pessoais).
+    // descreverErroBanco devolve só o código do Postgres e nomes de regra/coluna.
     console.error("[import/professores-seshat] falha:", (err as { cause?: { code?: string } })?.cause?.code ?? "erro");
-    res.status(500).json({ error: "Erro ao importar professores e grade" });
+    res.status(500).json({ error: descreverErroBanco(err, "Erro ao importar professores e grade") });
   }
 });
 
