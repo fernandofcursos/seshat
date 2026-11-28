@@ -47,6 +47,8 @@ function renderPagina() {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 28));
   estado.perms = [];
   estado.grupos = doisGrupos;
   fetchMock.mockImplementation(async (url: string) => {
@@ -56,6 +58,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   fetchMock.mockReset();
 });

@@ -683,15 +683,18 @@ export default function Carometro() {
   const handleCursoChange = (val: string) => { setCursoFiltro(val); setTurmaFiltro("all"); };
 
   // Agrupar por turno → curso
-  const groups = (rawGroups ?? []) as CarometroGroup[];
-  const byTurno: Record<string, Record<string, CarometroGroup[]>> = {};
-  for (const g of groups) {
-    const t = g.turnoNome || "Sem turno";
-    const c = g.cursoNome || "Sem curso";
-    if (!byTurno[t]) byTurno[t] = {};
-    if (!byTurno[t][c]) byTurno[t][c] = [];
-    byTurno[t][c].push(g);
-  }
+  const byTurno = useMemo(() => {
+    const groups = (rawGroups ?? []) as CarometroGroup[];
+    const acc: Record<string, Record<string, CarometroGroup[]>> = {};
+    for (const g of groups) {
+      const t = g.turnoNome || "Sem turno";
+      const c = g.cursoNome || "Sem curso";
+      if (!acc[t]) acc[t] = {};
+      if (!acc[t][c]) acc[t][c] = [];
+      acc[t][c].push(g);
+    }
+    return acc;
+  }, [rawGroups]);
   const turnoNomes = Object.keys(byTurno).sort();
 
   const podeVerOcorrencias = useHasPermission("ocorrencias:view");
@@ -700,7 +703,7 @@ export default function Carometro() {
   const { itensCarrossel, cardsPorId } = useMemo(() => {
     const grupos: GrupoEstudantes[] = [];
     const cards = new Map<string, EstudanteCard>();
-    for (const turnoNome of Object.keys(byTurno).sort()) {
+    for (const turnoNome of turnoNomes) {
       for (const cursoNome of Object.keys(byTurno[turnoNome]).sort()) {
         for (const g of byTurno[turnoNome][cursoNome]) {
           grupos.push({
@@ -719,8 +722,7 @@ export default function Carometro() {
       }
     }
     return { itensCarrossel: itensEstudantes(grupos), cardsPorId: cards };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rawGroups]);
+  }, [byTurno]);
 
   const tituloCarrossel = turmaFiltro !== "all"
     ? (turmas?.find((t) => t.id === turmaFiltro)?.sigla ?? "Carômetro — Estudantes")
