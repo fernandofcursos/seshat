@@ -18,7 +18,7 @@ legível do fundo da sala.
 - **Avanço manual por padrão** + botão **▶ automático** que passa sozinho até pausar.
 - **Tempo do automático livre e ajustável** (o usuário digita os segundos; padrão 5 s; mínimo 1 s).
 - Tela cheia (Fullscreen API) com fundo escuro; foto 3x4 grande (~60% da altura da tela); identificação abaixo.
-- **Quem vê o botão (decisão do construtor, aprovada no handoff):** quem já vê aquele carômetro — sem nova permissão.
+- **Quem vê o botão (decisão minha — confirme ao revisar):** quem já vê aquele carômetro — sem nova permissão.
   O carrossel mostra os mesmos dados da grade (menos ainda: sem selo de menor), então não expõe nada novo.
 
 ## Não-objetivos
