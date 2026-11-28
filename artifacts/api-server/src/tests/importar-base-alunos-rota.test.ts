@@ -127,4 +127,11 @@ describe("POST /api/import/alunos-seshat", () => {
     expect(res.body.cobertura.indicadores).toEqual([{ rotulo: "Alunos", gravados: 3, total: 1, percentual: 300, atingiu: true }]);
     expect(res.body.cobertura.motivos).toEqual([]);
   });
+  it("500 mostra o código do Postgres, sem a SQL", async () => {
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    importarBaseAlunos.mockRejectedValueOnce(Object.assign(new Error("Failed query: select ... params: x@y"), { cause: { code: "42P01", message: 'relation "servidores" does not exist' } }));
+    const res = await request(app).post("/api/import/alunos-seshat").set("Cookie", await cookie("escola-1")).send(corpo());
+    expect(res.status).toBe(500);
+    expect(res.body.error).toBe('Erro ao importar a base de alunos (42P01: tabela inexistente — relation "servidores" does not exist)');
+  });
 });

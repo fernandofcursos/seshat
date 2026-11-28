@@ -303,6 +303,20 @@ describe("correções da revisão final", () => {
     expect(r.erros.join()).not.toMatch(/params|exemplo|90000/);
   });
 
+  it("erro de banco com código mostra o código e a regra, sem dados pessoais", async () => {
+    const repo = criarRepositorioMemoria();
+    repo.adicionarEmailProprio = async () => {
+      throw Object.assign(new Error("Failed query: insert into estudante_emails\nparams: ana@exemplo.test"), {
+        cause: { code: "23514", constraint: "ck_email_formato", detail: "Failing row contains (ana@exemplo.test)." },
+      });
+    };
+    const b = contratoBruto();
+    b.estudantes[0].email = "ana@exemplo.test";
+    const r = await importarBaseAlunos(repo, parse(b));
+    expect(r.erros).toEqual([`Aluno "Ana Souza": erro ao gravar (23514: viola a regra ck_email_formato)`]);
+    expect(r.erros.join()).not.toMatch(/params|exemplo/);
+  });
+
   it("e-mail de usuário já ligado a outro contato não bloqueia o aluno", async () => {
     const repo = criarRepositorioMemoria();
     repo.dados.usuarios.push({ id: "user-familia", emailHash: sha256("familia@exemplo.test") });

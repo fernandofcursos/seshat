@@ -1,6 +1,7 @@
 // Orquestra a importação do JSON v1: turmas → alunos → responsáveis.
 // Regras: upsert pela chave; nunca apaga; null não sobrescreve; listas aditivas.
 // Mensagens de erro identificam o aluno pelo nome — nunca CPF, telefone ou chave.
+import { descreverErroBanco } from "../erro-banco.js";
 import { criptografarEmail, descriptografarEmail } from "../crypto.js";
 import type { ContratoV1, EstudanteJson, ResponsavelJson, TurmaJson } from "./contrato.js";
 import { ErroImportacao, ErroRegistroDuplicado, type EstudanteRegistro, type NovoEstudante, type RepositorioImportacao } from "./repositorio.js";
@@ -21,9 +22,10 @@ const MAX_TENTATIVAS_REGISTRO = 20;
 type Resolucao = { id: string } | { erro: string };
 
 // Só mensagens nossas (ErroImportacao) chegam ao usuário. Erros do banco trazem a SQL
-// e os parâmetros (dados pessoais) na mensagem — viram texto genérico.
+// e os parâmetros (dados pessoais) na mensagem — viram "erro ao gravar" + só o código
+// do Postgres e nomes de regra/coluna (descreverErroBanco).
 function mensagem(err: unknown, generica = "erro ao gravar"): string {
-  return err instanceof ErroImportacao ? err.message : generica;
+  return err instanceof ErroImportacao ? err.message : descreverErroBanco(err, generica);
 }
 
 // Contagens de uma transação; somadas ao resultado só depois do commit.
