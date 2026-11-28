@@ -18,8 +18,10 @@ legível do fundo da sala.
 - **Avanço manual por padrão** + botão **▶ automático** que passa sozinho até pausar.
 - **Tempo do automático livre e ajustável** (o usuário digita os segundos; padrão 5 s; mínimo 1 s).
 - Tela cheia (Fullscreen API) com fundo escuro; foto 3x4 grande (~60% da altura da tela); identificação abaixo.
-- **Quem vê o botão (decisão minha — confirme ao revisar):** quem já vê aquele carômetro — sem nova permissão.
-  O carrossel mostra os mesmos dados da grade (menos ainda: sem selo de menor), então não expõe nada novo.
+- **Situação disciplinar do aluno (pedido do usuário):** no slide do estudante, a **quantidade de ocorrências por tipo**
+  e um link **"Ver ocorrências"** que abre o modal de ocorrências existente (pop-up) por cima do carrossel.
+- **Quem vê:** o botão Carrossel aparece para quem já vê aquele carômetro (sem nova permissão). A linha de ocorrências e
+  o link só aparecem para quem tem `ocorrencias:view` (a equipe); estudante/responsável vê só foto e identificação.
 
 ## Não-objetivos
 
@@ -29,7 +31,8 @@ legível do fundo da sala.
 
 ## Anti-objetivos
 
-- Projetar dados sensíveis: o carrossel **não** mostra selo de menor, ocorrências, e-mail ou código de acesso.
+- Projetar dados sensíveis além do pedido: o carrossel **não** mostra selo de menor, e-mail ou código de acesso; ocorrências
+  só para quem tem `ocorrencias:view`.
 - Tirar o usuário do fluxo atual: o carrossel nunca abre sozinho; Esc ou ✕ volta para a grade no mesmo ponto.
 
 ## Abordagens
@@ -60,6 +63,7 @@ type ItemCarrossel = { id: string; nome: string; fotoUrl: string | null; linhas:
 │                 MARIA EDUARDA SOUZA                        │  ← nome grande
 │          linhas[0]  (ex.: turma · turno · curso)           │
 │          linhas[1]  (ex.: Registro BG-12345)               │
+│   Atraso 3 · Indisciplina 1 · Elogio 2   [Ver ocorrências] │  ← só estudantes, só com ocorrencias:view
 └────────────────────────────────────────────────────────────┘
 ```
 
@@ -84,6 +88,18 @@ type ItemCarrossel = { id: string; nome: string; fotoUrl: string | null; linhas:
 - Itens = estudantes **dos filtros atuais**, na ordem da grade (turno → curso → turma → como já ordenado).
 - Identificação: `linhas = ["<turmaSigla> · <turnoNome> · <cursoNome>", "Registro <registro>"]`.
 - Título: a turma filtrada, se houver; senão "Carômetro — Estudantes".
+- **Ocorrências por tipo** (só com `ocorrencias:view`): ao exibir um slide, busca `GET /api/ocorrencias?estudanteId=<id>`
+  (mesma rota e mesma `queryKey` `["ocorrencias","estudante",id]` do modal, via TanStack Query — cache compartilhado) e
+  pré-carrega o próximo. Agrupa por `tipoDescricao` (nulo → "Ocorrência"), ordem por quantidade decrescente; mostra
+  "Tipo N · Tipo N"; sem nenhuma → "Nenhuma ocorrência"; carregando → indicador discreto; erro → linha omitida.
+  Período: **todas** as ocorrências do aluno (o mesmo histórico do modal).
+- **"Ver ocorrências"** abre o `EstudanteModal` existente por cima do carrossel; ao fechar, volta ao mesmo slide e as
+  contagens se atualizam (invalidação já feita pelo modal). O automático pausa enquanto o modal está aberto e não
+  retoma sozinho. Teclas do carrossel (setas, Espaço, Esc) não agem com o modal aberto (Esc fecha só o modal).
+- **Tela cheia + modal:** em tela cheia só o elemento em tela cheia é exibido; o modal (Radix Dialog, que usa portal no
+  `body`) deve ser renderizado **dentro** do contêiner do carrossel (prop `container` do Portal) — senão fica invisível
+  na projeção. O componente expõe um slot/render-prop para conteúdo extra do slide (`extra?: (item) => ReactNode`) e
+  o contêiner para portais; o carômetro de estudantes usa isso para a linha de ocorrências e o modal.
 
 ### Equipe (`pages/seshat-grupo.tsx`, `CarometroGrupoPage`)
 
@@ -100,7 +116,10 @@ type ItemCarrossel = { id: string; nome: string; fotoUrl: string | null; linhas:
   Espaço liga/desliga o automático; automático avança após N s (fake timers) e reinicia ao navegar; Esc/✕ chama
   `onFechar`; sem foto mostra iniciais; campo de tempo aceita valor livre e rejeita < 1.
 - Montagem das listas (funções puras): estudantes respeitam a ordem/filtros; equipe remove repetidos e monta as linhas.
-- Verificação no navegador (Playwright): abrir o carrossel em Estudantes e em Corpo Docente, navegar e sair.
+- Ocorrências: agrupamento por tipo (contagem, ordem, tipo nulo); linha oculta sem `ocorrencias:view`; "Ver ocorrências"
+  abre o modal dentro do contêiner do carrossel e pausa o automático; teclas do carrossel inativas com o modal aberto.
+- Verificação no navegador (Playwright): abrir o carrossel em Estudantes e em Corpo Docente, navegar e sair; em tela
+  cheia, abrir "Ver ocorrências" e confirmar que o modal aparece.
 
 ## Para o construtor
 
