@@ -99,4 +99,36 @@ describe("CarrosselCarometro", () => {
     render(<CarrosselCarometro itens={itens} titulo="T" aberto={false} onFechar={vi.fn()} />);
     expect(screen.queryByText("1 / 3")).toBeNull();
   });
+  it("Tab e Shift+Tab circulam dentro do diálogo", () => {
+    abrir();
+    const primeiro = screen.getByRole("button", { name: "Iniciar automático" });
+    const ultimo = screen.getByRole("button", { name: "Próximo" });
+    ultimo.focus();
+    expect(fireEvent.keyDown(document, { key: "Tab" })).toBe(false);
+    expect(primeiro).toHaveFocus();
+    expect(fireEvent.keyDown(document, { key: "Tab", shiftKey: true })).toBe(false);
+    expect(ultimo).toHaveFocus();
+  });
+  it("bloqueado: Tab não é interceptado", () => {
+    abrir({ bloqueado: true });
+    screen.getByRole("button", { name: "Próximo" }).focus();
+    expect(fireEvent.keyDown(document, { key: "Tab" })).toBe(true);
+  });
+  it("reabrir volta ao início, com o automático desligado", () => {
+    const { rerender } = abrir();
+    tecla("ArrowRight"); tecla("ArrowRight"); tecla(" ");
+    expect(screen.getByText("3 / 3")).toBeInTheDocument();
+    rerender(<CarrosselCarometro itens={itens} titulo="TDS_A" aberto={false} onFechar={vi.fn()} />);
+    rerender(<CarrosselCarometro itens={itens} titulo="TDS_A" aberto onFechar={vi.fn()} />);
+    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(10000));
+    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+  });
+  it("setas não navegam com o foco no campo de segundos", () => {
+    abrir();
+    const campo = screen.getByLabelText("Segundos por pessoa");
+    campo.focus();
+    fireEvent.keyDown(campo, { key: "ArrowRight" });
+    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+  });
 });

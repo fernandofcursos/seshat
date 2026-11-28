@@ -63,6 +63,17 @@ export function CarrosselCarometro({
   const onFecharRef = useRef(onFechar);
   onFecharRef.current = onFechar;
   const inicioDeslizeRef = useRef<number | null>(null);
+  const dialogoRef = useRef<HTMLDivElement>(null);
+  const indiceInicialRef = useRef(indiceInicial);
+  indiceInicialRef.current = indiceInicial;
+
+  // Ao abrir: recomeça do início, sem automático e sem erros de foto antigos.
+  useEffect(() => {
+    if (!aberto) return;
+    setIndice(indiceInicialRef.current ?? 0);
+    setAutomatico(false);
+    setFotosComErro(new Set());
+  }, [aberto]);
 
   const proximo = useCallback(() => setIndice(total === 0 ? 0 : (atual + 1) % total), [atual, total]);
   const anterior = useCallback(() => setIndice(total === 0 ? 0 : (atual - 1 + total) % total), [atual, total]);
@@ -72,7 +83,26 @@ export function CarrosselCarometro({
     if (!aberto || bloqueado) return;
     const aoTeclar = (e: KeyboardEvent) => {
       const alvo = e.target as HTMLElement | null;
+      if (alvo instanceof HTMLInputElement && e.key !== "Tab" && e.key !== "Escape") return;
       switch (e.key) {
+        case "Tab": {
+          const focaveis = Array.from(
+            dialogoRef.current?.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled])") ?? [],
+          );
+          if (focaveis.length === 0) break;
+          const primeiro = focaveis[0];
+          const ultimo = focaveis[focaveis.length - 1];
+          const ativo = document.activeElement;
+          const dentro = !!ativo && !!dialogoRef.current?.contains(ativo);
+          if (e.shiftKey && (!dentro || ativo === primeiro)) {
+            e.preventDefault();
+            ultimo.focus();
+          } else if (!e.shiftKey && (!dentro || ativo === ultimo)) {
+            e.preventDefault();
+            primeiro.focus();
+          }
+          break;
+        }
         case "ArrowRight":
         case "PageDown":
           proximo();
@@ -82,7 +112,6 @@ export function CarrosselCarometro({
           anterior();
           break;
         case " ":
-          if (alvo instanceof HTMLInputElement) return;
           e.preventDefault();
           setAutomatico((a) => !a);
           break;
@@ -150,6 +179,7 @@ export function CarrosselCarometro({
 
   return (
     <div
+      ref={dialogoRef}
       role="dialog"
       aria-modal="true"
       aria-label={titulo}
