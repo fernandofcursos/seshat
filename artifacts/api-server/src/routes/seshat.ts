@@ -24,6 +24,7 @@ import {
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
+import { emailParaResposta } from "../lib/email-ficticio.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -34,6 +35,8 @@ type UsuarioCardAPI = {
   id: string;
   nome: string | null;
   email: string;
+  /** Usuário sem e-mail real (fictício): `email` vem vazio. */
+  emailPendente: boolean;
   fotoUrl: string | null;
   codigoAcesso: string;
   roles: { id: string; nome: string }[];
@@ -89,7 +92,7 @@ async function getUsuariosPorRoles(nomes: string[], escolaId?: string | null): P
 
   // Consolidar por usuário
   const usuarioMap = new Map<string, {
-    id: string; nome: string | null; email: string; codigoAcesso: string;
+    id: string; nome: string | null; email: string; emailPendente: boolean; codigoAcesso: string;
     fotoId: string | null; fotoStorageKey: string | null;
     roles: Map<string, string>; // id → nome
   }>();
@@ -98,7 +101,7 @@ async function getUsuariosPorRoles(nomes: string[], escolaId?: string | null): P
     if (!usuarioMap.has(row.id)) {
       usuarioMap.set(row.id, {
         id: row.id, nome: row.nome,
-        email: decryptEmail(row.emailEncrypted, secret),
+        ...emailParaResposta(decryptEmail(row.emailEncrypted, secret)),
         codigoAcesso: row.codigoAcesso,
         fotoId: row.fotoId ?? null,
         fotoStorageKey: row.fotoStorageKey ?? null,
@@ -163,6 +166,7 @@ async function getUsuariosPorRoles(nomes: string[], escolaId?: string | null): P
     id: u.id,
     nome: u.nome,
     email: u.email,
+    emailPendente: u.emailPendente,
     codigoAcesso: u.codigoAcesso,
     fotoUrl: u.fotoId
       ? `/api/fotos/${u.fotoId}`

@@ -14,6 +14,7 @@ import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { mascararCpf } from "../lib/importar-base-alunos/regras.js";
+import { emailParaResposta } from "../lib/email-ficticio.js";
 
 
 const router = Router();
@@ -189,7 +190,7 @@ router.get("/:id", requirePermissao("estudantes:view"), async (req: Request, res
 
     const responsaveis = responsaveisRows.map((r) => ({
       id: r.id, nome: r.nome, codigoAcesso: r.codigoAcesso,
-      email: descriptografarEmailLib(r.emailEncrypted),
+      ...emailParaResposta(descriptografarEmailLib(r.emailEncrypted)),
     }));
 
     // Turmas (estudante_turmas) e contatos (responsáveis-contato) — dados do Banco Geral
@@ -483,7 +484,7 @@ router.put("/:id", requirePermissao("estudantes:manage"), async (req: Request, r
       emails: emailsSalvos,
       responsaveis: responsaveisSalvos.map((r) => ({
         id: r.id, nome: r.nome, codigoAcesso: r.codigoAcesso,
-        email: descriptografarEmailLib(r.emailEncrypted),
+        ...emailParaResposta(descriptografarEmailLib(r.emailEncrypted)),
       })),
     });
   } catch (err) {

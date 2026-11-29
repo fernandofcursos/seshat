@@ -30,6 +30,8 @@ function comWhere(result: unknown[], registro: unknown[]) {
   return q;
 }
 const andMock = vi.fn((...args: unknown[]) => ({ and: args }));
+const eqMock = vi.fn((...args: unknown[]) => ({ eq: args }));
+const sqlMock = vi.fn((_strings: TemplateStringsArray, ...valores: unknown[]) => ({ sql: valores }));
 
 vi.mock("@workspace/db", () => ({
   db: mockDb,
@@ -41,11 +43,11 @@ vi.mock("@workspace/db", () => ({
   estudantesTable: tabela("estudantes", ["id", "usuarioId", "fotoId", "deletadoEm"]),
   estudanteEmailsTable: tabela("estudante_emails"),
   responsaveisEstudantesTable: tabela("responsaveis_estudantes"),
-  eq: vi.fn(() => "eq"), isNull: vi.fn(() => "isNull"), isNotNull: vi.fn(() => "isNotNull"),
+  eq: (...args: unknown[]) => eqMock(...args), isNull: vi.fn(() => "isNull"), isNotNull: vi.fn(() => "isNotNull"),
   and: (...args: unknown[]) => andMock(...args), ne: vi.fn(() => "ne"),
   inArray: (...args: unknown[]) => inArrayMock(...args),
   ilike: vi.fn(() => "ilike"), or: vi.fn(() => "or"),
-  sql: vi.fn(() => "sql"),
+  sql: (s: TemplateStringsArray, ...v: unknown[]) => sqlMock(s, ...v),
   count: vi.fn(() => "count"), asc: vi.fn((c) => c),
 }));
 vi.mock("@workspace/db/schema", () => ({
@@ -169,6 +171,43 @@ describe("GET /api/usuarios — emailPendente", () => {
     const res = await request(app).get("/api/usuarios?emailPendente=sim").set("Cookie", await cookie());
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("O parâmetro 'emailPendente' deve ser 'true' ou 'false'.");
+  });
+});
+
+describe("GET /api/usuarios?emailPendente=true — escopo, busca e paginação", () => {
+  it("a varredura do escopo usa o mesmo escopo (escola + busca) e a página respeita pagina>1", async () => {
+    const wheres: unknown[] = [];
+    const reg: Record<string, unknown[]> = {};
+    const pagina = comWhere([usuario("u7", "Ana Sete", FICTICIO)], wheres) as Record<string, unknown>;
+    pagina.limit = (...a: unknown[]) => { reg.limit = a; return pagina; };
+    pagina.offset = (...a: unknown[]) => { reg.offset = a; return pagina; };
+    mockDb.select
+      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(comWhere(
+        Array.from({ length: 7 }, (_, i) => ({ id: `u${i + 1}`, emailEncrypted: `enc:${i % 2 === 0 ? FICTICIO : "x@real.com"}` })),
+        wheres,
+      ))
+      .mockReturnValueOnce(comWhere([{ total: 4 }], wheres))
+      .mockReturnValueOnce(pagina);
+
+    const res = await request(app).get("/api/usuarios?emailPendente=true&busca=ana&pagina=2&porPagina=3")
+      .set("Cookie", await cookie());
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ total: 4, pagina: 2, porPagina: 3 });
+    expect(res.body.itens).toEqual([expect.objectContaining({ id: "u7", email: "", emailPendente: true })]);
+    expect(reg.limit).toEqual([3]);
+    expect(reg.offset).toEqual([3]);
+
+    const [escopo, contagem, paginaWhere] = wheres.map((w) => JSON.stringify(w));
+    // escopo: escola do chamador + busca, sem filtro de ids
+    expect(escopo).toContain(JSON.stringify({ eq: ["usuarios.escolaId", "escola-1"] }));
+    expect(escopo).toContain(JSON.stringify({ sql: ["usuarios.nome", "%ana%"] }));
+    expect(escopo).not.toContain("inArray");
+    // count e página: o mesmo escopo + ids pendentes (u1, u3, u5, u7)
+    for (const w of [contagem, paginaWhere]) {
+      expect(w).toContain(escopo);
+      expect(w).toContain(JSON.stringify({ inArray: ["usuarios.id", ["u1", "u3", "u5", "u7"]] }));
+    }
   });
 });
 
