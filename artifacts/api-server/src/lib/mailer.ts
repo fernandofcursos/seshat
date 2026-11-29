@@ -202,6 +202,9 @@ async function enviar(original: nodemailer.SendMailOptions): Promise<EnvioInfo> 
   }
 }
 
+/** Exposto apenas para testes. */
+export const _enviarParaTeste = enviar;
+
 // ---------------------------------------------------------------------------
 // Diagnóstico
 // ---------------------------------------------------------------------------
