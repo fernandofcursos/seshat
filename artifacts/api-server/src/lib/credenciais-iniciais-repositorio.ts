@@ -83,7 +83,7 @@ export function criarRepositorioCredenciais(): RepositorioCredenciais {
     listar: (escolaId, f: FiltrosListagem) =>
       withTenant(escolaId, async (tx) => {
         const todos = await carregarPendentes(tx, escolaId);
-        const perfis = [...new Set(todos.flatMap((p) => p.perfis))].sort();
+        const perfis = [...new Set(todos.flatMap((p) => p.perfis))].sort((a, b) => a.localeCompare(b, "pt-BR"));
         const filtrados = filtrar(todos, f);
         const inicio = (f.pagina - 1) * f.porPagina;
         const itens: ItemPendente[] = filtrados
