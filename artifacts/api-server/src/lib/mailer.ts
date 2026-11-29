@@ -364,7 +364,7 @@ export async function enviarEmailBoasVindas(
   codigoAcesso: string,
   senhaGerada: string,
   nome?: string | null,
-): Promise<void> {
+): Promise<{ capturado: boolean }> {
   const saudacao = nome ? `Prezado(a) ${nome},` : "Prezado(a),";
 
   const textoPlano = `${saudacao}
@@ -399,7 +399,7 @@ Atenciosamente,
 Equipe de Tecnologia da Informação
 Escola Técnica de Santa Maria`;
 
-  await enviar({
+  const info = await enviar({
     to: para,
     subject: "Seu acesso ao Seshat — ETSM",
     text: textoPlano,
@@ -448,6 +448,8 @@ Escola Técnica de Santa Maria`;
       </div>
     `,
   });
+  // Só o indicador: o EnvioInfo capturado carrega o texto do e-mail, que contém a senha provisória.
+  return { capturado: info.capturado };
 }
 
 export async function enviarEmailOcorrencia({

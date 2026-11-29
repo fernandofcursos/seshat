@@ -43,7 +43,10 @@ export type ResultadoEnvio = {
 export interface RepositorioCredenciais {
   listar(escolaId: string, f: FiltrosListagem): Promise<{ itens: ItemPendente[]; total: number; perfis: string[] }>;
   buscarAlvos(escolaId: string, s: Selecao, limite: number): Promise<{ alvos: AlvoEnvio[]; total: number }>;
-  trocarSenhaSePendente(escolaId: string, usuarioId: string, senhaHash: string): Promise<boolean>;
+  /** Troca o hash só de quem ainda está no primeiro acesso. Devolve o hash anterior, ou null se não for pendente. */
+  trocarSenhaSePendente(escolaId: string, usuarioId: string, senhaHash: string): Promise<string | null>;
+  /** Desfaz a troca (só se o hash atual ainda for `hashAtual`, para não pisar numa senha escolhida nesse meio-tempo). */
+  restaurarSenha(escolaId: string, usuarioId: string, hashAtual: string, hashAnterior: string): Promise<void>;
   registrarEnvio(
     escolaId: string, usuarioId: string, adminId: string,
     status: "enviado" | "falhou", erroCodigo?: string,
@@ -61,7 +64,7 @@ export function gerarSenhaProvisoria(): string {
 }
 
 type Deps = {
-  enviarEmail?: typeof enviarEmailBoasVindas;
+  enviarEmail?: (para: string, codigoAcesso: string, senha: string, nome?: string | null) => Promise<{ capturado?: boolean } | void>;
   esperar?: (ms: number) => Promise<void>;
   gerarSenha?: () => string;
 };
@@ -92,17 +95,22 @@ export async function enviarCredenciais(
     const senha = gerarSenha();
     const hash = await bcrypt.hash(senha, 12);
     // Só troca se ainda for primeiro acesso: nunca sobrescreve a senha que a pessoa escolheu.
-    const trocou = await repo.trocarSenhaSePendente(p.escolaId, a.usuarioId, hash);
-    if (!trocou) {
+    const hashAnterior = await repo.trocarSenhaSePendente(p.escolaId, a.usuarioId, hash);
+    if (hashAnterior === null) {
       resultado.ignorados++;
       continue;
     }
 
     try {
-      await enviarEmail(a.email, a.codigoAcesso, senha, a.nome);
+      const info = await enviarEmail(a.email, a.codigoAcesso, senha, a.nome);
+      // Capturado localmente = não saiu de verdade: tratar como falha, nunca como "enviado".
+      if (info && info.capturado) throw new Error("capturado");
       resultado.enviados++;
       await repo.registrarEnvio(p.escolaId, a.usuarioId, p.adminId, "enviado", undefined);
     } catch {
+      // Ninguém recebeu a senha nova: devolve a anterior (que pode ter sido entregue por outro caminho).
+      // Restauro é best-effort: se falhar, a pessoa segue pendente e pode receber novo envio.
+      await repo.restaurarSenha(p.escolaId, a.usuarioId, hash, hashAnterior).catch(() => {});
       // Código fixo: a mensagem do provedor pode conter o e-mail do destinatário.
       resultado.falhas.push({ usuarioId: a.usuarioId, motivo: "envio_falhou" });
       await repo.registrarEnvio(p.escolaId, a.usuarioId, p.adminId, "falhou", "envio_falhou");

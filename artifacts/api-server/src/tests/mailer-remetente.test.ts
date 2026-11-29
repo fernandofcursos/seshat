@@ -72,4 +72,17 @@ describe("remetente fixo do mailer", () => {
     const saida = [...log.mock.calls, ...err.mock.calls].flat().join(" ");
     expect(saida).not.toContain(SENHA);
   });
+
+  it("enviarEmailBoasVindas devolve o EnvioInfo (permite saber se foi só capturado)", async () => {
+    process.env.RESEND_API_KEY = "re_x";
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: false, status: 403,
+      json: async () => ({ message: "You can only send testing emails to your own email address. verify a domain" }),
+    })));
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const info = await enviarEmailBoasVindas("a@x.com", "COD12345", SENHA, "Fulana");
+    expect(info.capturado).toBe(true);
+    expect(JSON.stringify(info)).not.toContain(SENHA);
+  });
 });

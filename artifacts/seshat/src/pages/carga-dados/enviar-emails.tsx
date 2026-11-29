@@ -70,6 +70,8 @@ export default function EnviarEmailsIniciaisPage() {
   };
 
   const total = data?.total ?? 0;
+  // "Todos" vale para o perfil inteiro (pendentes ainda não enviados): o servidor ignora busca e status.
+  const podeTodos = !!perfil && !busca.trim() && !status && total > 0;
   const quantidade = todosDoFiltro ? total : marcados.size;
 
   async function enviar() {
@@ -139,16 +141,18 @@ export default function EnviarEmailsIniciaisPage() {
 
           <div className="flex flex-wrap gap-3 items-center">
             <Button
-              type="button" variant="outline" disabled={!perfil || total === 0}
+              type="button" variant="outline" disabled={!podeTodos && !todosDoFiltro}
               onClick={() => { setMarcados(new Set()); setTodosDoFiltro((v) => !v); }}
-              title={perfil ? undefined : "Escolha um perfil para selecionar todos do filtro"}
             >
-              {todosDoFiltro ? "Limpar seleção" : `Selecionar todos do filtro${perfil ? ` (${total})` : ""}`}
+              {todosDoFiltro ? "Limpar seleção" : "Selecionar todos do filtro"}
             </Button>
             <Button type="button" disabled={quantidade === 0 || enviando} onClick={() => setConfirmando(true)}>
-              <Mail className="w-4 h-4 mr-1.5" />Enviar e-mails ({quantidade})
+              <Mail className="w-4 h-4 mr-1.5" />Enviar e-mails ({todosDoFiltro ? "todos" : quantidade})
             </Button>
             {!perfil && <span className="text-xs text-muted-foreground">Escolha um perfil para selecionar todos do filtro.</span>}
+            {!!perfil && (!!busca.trim() || !!status) && (
+              <span className="text-xs text-muted-foreground">Limpe a busca e o status para selecionar todos do perfil.</span>
+            )}
           </div>
 
           {resultado && (
@@ -214,8 +218,10 @@ export default function EnviarEmailsIniciaisPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Enviar e-mails iniciais?</AlertDialogTitle>
             <AlertDialogDescription>
-              Serão geradas senhas novas para {plural(quantidade, "usuário", "usuários")}; e-mails anteriores deixam de valer.
-              Quem já definiu a própria senha não é alterado.
+              {todosDoFiltro
+                ? `Serão geradas senhas novas para todos os pendentes do perfil ${perfil} que ainda não receberam o e-mail`
+                : `Serão geradas senhas novas para ${plural(quantidade, "usuário", "usuários")}`}
+              ; e-mails anteriores deixam de valer. Quem já definiu a própria senha não é alterado.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

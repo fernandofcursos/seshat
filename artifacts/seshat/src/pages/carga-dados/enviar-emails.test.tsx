@@ -112,4 +112,30 @@ describe("EnviarEmailsIniciaisPage", () => {
     montar();
     expect(await screen.findByText(/Nenhum usuário pendente/)).toBeInTheDocument();
   });
+
+  it("'Selecionar todos' só vale para o perfil inteiro: com busca ou status ativos fica desabilitado", async () => {
+    montar();
+    await screen.findByText("Ana Souza");
+    fireEvent.change(screen.getByLabelText("Perfil"), { target: { value: "professor" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: /Selecionar todos/ })).toBeEnabled());
+
+    fireEvent.change(screen.getByLabelText("Buscar por nome"), { target: { value: "ana" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: /Selecionar todos/ })).toBeDisabled());
+    expect(screen.getByText(/Limpe a busca e o status/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Buscar por nome"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "nunca" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: /Selecionar todos/ })).toBeDisabled());
+  });
+
+  it("a confirmação de 'todos' não promete uma contagem que o servidor não garante", async () => {
+    montar();
+    await screen.findByText("Ana Souza");
+    fireEvent.change(screen.getByLabelText("Perfil"), { target: { value: "professor" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: /Selecionar todos/ })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: /Selecionar todos/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Enviar e-mails/ }));
+    const dialogo = await screen.findByRole("alertdialog");
+    expect(within(dialogo).getByText(/todos os pendentes do perfil professor que ainda não receberam/)).toBeInTheDocument();
+  });
 });

@@ -17,7 +17,9 @@ function criarRepo(alvos: AlvoEnvio[], opcoes: { total?: number; pendente?: (id:
   const repo = {
     listar: vi.fn(),
     buscarAlvos: vi.fn(async (_e: string, _s: Selecao, _l: number) => ({ alvos, total: opcoes.total ?? alvos.length })),
-    trocarSenhaSePendente: vi.fn(async (_e: string, id: string, _h: string) => (opcoes.pendente ? opcoes.pendente(id) : true)),
+    // Devolve o hash anterior (ou null quando a pessoa já definiu a própria senha).
+    trocarSenhaSePendente: vi.fn(async (_e: string, id: string, _h: string) => ((opcoes.pendente ? opcoes.pendente(id) : true) ? "hash-anterior" : null)),
+    restaurarSenha: vi.fn(async () => {}),
     registrarEnvio: vi.fn(async () => {}),
   };
   return repo as typeof repo & RepositorioCredenciais;
@@ -130,5 +132,37 @@ describe("enviarCredenciais", () => {
     const senha = (enviarEmail.mock.calls[0] as unknown as [string, string, string])[2];
     expect(JSON.stringify(r)).not.toContain(senha);
     expect(JSON.stringify(repo.registrarEnvio.mock.calls)).not.toContain(senha);
+  });
+  it("falha de envio restaura a senha anterior (hash novo → hash anterior)", async () => {
+    const repo = criarRepo([alvo(1)]);
+    const enviarEmail = vi.fn().mockRejectedValue(new Error("fora do ar"));
+    await enviarCredenciais(repo, params, { enviarEmail, esperar });
+    const hashNovo = repo.trocarSenhaSePendente.mock.calls[0][2];
+    expect(repo.restaurarSenha).toHaveBeenCalledWith("esc-1", "u1", hashNovo, "hash-anterior");
+  });
+
+  it("envio bem-sucedido não restaura a senha", async () => {
+    const repo = criarRepo([alvo(1)]);
+    await enviarCredenciais(repo, params, { enviarEmail: vi.fn(async () => {}), esperar });
+    expect(repo.restaurarSenha).not.toHaveBeenCalled();
+  });
+
+  it("e-mail só capturado localmente (não entregue) conta como falha e restaura a senha", async () => {
+    const repo = criarRepo([alvo(1)]);
+    const enviarEmail = vi.fn(async () => ({ previewUrl: null, capturado: true, conteudo: null }));
+    const r = await enviarCredenciais(repo, params, { enviarEmail, esperar });
+    expect(r.enviados).toBe(0);
+    expect(r.falhas).toEqual([{ usuarioId: "u1", motivo: "envio_falhou" }]);
+    expect(repo.restaurarSenha).toHaveBeenCalledTimes(1);
+    expect(repo.registrarEnvio).toHaveBeenCalledWith("esc-1", "u1", "adm-1", "falhou", "envio_falhou");
+  });
+
+  it("se o restauro da senha também falhar, o lote continua e a falha é registrada", async () => {
+    const repo = criarRepo([alvo(1), alvo(2)]);
+    repo.restaurarSenha.mockRejectedValueOnce(new Error("banco fora"));
+    const enviarEmail = vi.fn().mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce(undefined);
+    const r = await enviarCredenciais(repo, params, { enviarEmail, esperar });
+    expect(r.enviados).toBe(1);
+    expect(r.falhas).toEqual([{ usuarioId: "u1", motivo: "envio_falhou" }]);
   });
 });

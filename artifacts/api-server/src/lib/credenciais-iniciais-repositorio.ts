@@ -106,20 +106,38 @@ export function criarRepositorioCredenciais(): RepositorioCredenciais {
 
     trocarSenhaSePendente: (escolaId, usuarioId, senhaHash) =>
       withTenant(escolaId, async (tx) => {
-        const linhas = await tx
-          .update(usuariosTable)
-          .set({
-            senhaHash, primeiroAcesso: true, tentativasLoginFalhas: 0,
-            bloqueadoAte: null, atualizadoEm: new Date(),
-          })
+        // Trava a linha para ler o hash anterior e trocá-lo de forma atômica.
+        const [atual] = await tx
+          .select({ senhaHash: usuariosTable.senhaHash })
+          .from(usuariosTable)
           .where(and(
             eq(usuariosTable.id, usuarioId),
             eq(usuariosTable.escolaId, escolaId),
             eq(usuariosTable.primeiroAcesso, true),
             isNull(usuariosTable.deletadoEm),
           ))
-          .returning({ id: usuariosTable.id });
-        return linhas.length === 1;
+          .for("update");
+        if (!atual) return null;
+        await tx
+          .update(usuariosTable)
+          .set({
+            senhaHash, primeiroAcesso: true, tentativasLoginFalhas: 0,
+            bloqueadoAte: null, atualizadoEm: new Date(),
+          })
+          .where(eq(usuariosTable.id, usuarioId));
+        return atual.senhaHash as string;
+      }),
+
+    restaurarSenha: (escolaId, usuarioId, hashAtual, hashAnterior) =>
+      withTenant(escolaId, async (tx) => {
+        await tx
+          .update(usuariosTable)
+          .set({ senhaHash: hashAnterior, atualizadoEm: new Date() })
+          .where(and(
+            eq(usuariosTable.id, usuarioId),
+            eq(usuariosTable.escolaId, escolaId),
+            eq(usuariosTable.senhaHash, hashAtual),
+          ));
       }),
 
     registrarEnvio: (escolaId, usuarioId, adminId, status, erroCodigo) =>

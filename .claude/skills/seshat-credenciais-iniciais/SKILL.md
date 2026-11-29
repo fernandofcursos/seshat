@@ -11,6 +11,10 @@ Spec: `docs/superpowers/specs/2026-11-29-envio-credenciais-iniciais-design.md`
 gera uma senha **nova** (`randomBytes(8)` base64url, 10 caracteres), grava só o hash bcrypt (custo 12) e a manda por
 e-mail. Ela existe em memória apenas até o `sendMail`. Reenviar invalida o e-mail anterior.
 
+**Falhou, volta como estava:** se o e-mail não sai (erro do provedor ou captura local, que não entrega), o hash
+anterior é restaurado (só se a senha ainda for a gerada pelo envio). Quem já tinha uma senha válida por outro caminho
+não a perde por uma falha transitória. Em desenvolvimento sem Resend/SMTP (captura local) todo envio conta como falha.
+
 ## Fila
 
 Usuários da escola do token com `primeiro_acesso = true`, não excluídos e com e-mail real (fictício
@@ -44,7 +48,7 @@ Limite de 500 por chamada, com pausa de 200 ms entre e-mails; `restantes` diz qu
 
 - `lib/credenciais-iniciais.ts` — serviço (`enviarCredenciais`, `mascararEmail`, `gerarSenhaProvisoria`), com repositório injetável.
 - `lib/credenciais-iniciais-repositorio.ts` — Drizzle. Fila e paginação em memória (o e-mail é cifrado).
-- Front: `pages/carga-dados/enviar-emails.tsx`; menu Manutenção → Carga de Dados → **Importar dados** / **Enviar e-mails iniciais**.
+- Front: `pages/carga-dados/enviar-emails.tsx` ("Selecionar todos do filtro" = todos os pendentes **não enviados do perfil**; fica desabilitado com busca/status ativos); menu Manutenção → Carga de Dados → **Importar dados** / **Enviar e-mails iniciais**.
 
 ## Auditoria
 
