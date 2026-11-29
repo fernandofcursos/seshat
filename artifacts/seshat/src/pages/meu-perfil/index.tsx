@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User, Save, Mail, Calendar } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CameraCapture } from "@/components/camera-capture";
+import { useUploadFotoUsuario } from "@workspace/api-client-react";
+import { User, Save, Mail, Calendar, Camera } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -22,7 +25,11 @@ type UsuarioPerfil = {
   emailPendente?: boolean;
   dataNascimento: string | null;
   fotoUrl: string | null;
+  /** false para estudante menor de 18 anos (não troca a própria foto). */
+  podeAlterarFoto?: boolean;
 };
+
+const MSG_FOTO_MENOR = "Estudantes menores de 18 anos não podem alterar a foto.";
 
 export default function MeuPerfilPage() {
   const { user, refetch: refetchAuth } = useAuth();
@@ -81,6 +88,39 @@ export default function MeuPerfilPage() {
     },
   });
 
+  const [fotoAberta, setFotoAberta] = useState(false);
+  const uploadFoto = useUploadFotoUsuario();
+  // Evita envio duplo: o ref barra uma segunda captura antes de o isPending chegar no render
+  const enviandoFoto = useRef(false);
+
+  const enviarFoto = (fotoBase64: string) => {
+    if (!user?.id || uploadFoto.isPending || enviandoFoto.current) return;
+    enviandoFoto.current = true;
+    uploadFoto.mutate(
+      { id: user.id, data: { fotoBase64 } },
+      {
+        onSuccess: () => {
+          toast({ title: "Foto atualizada" });
+          qc.invalidateQueries({ queryKey: ["meu-perfil"] });
+          setFotoAberta(false);
+        },
+        onError: (err: unknown) => {
+          const msg = (err as { data?: { error?: string } } | null)?.data?.error;
+          toast({
+            title: "Erro ao salvar foto",
+            description: msg ?? "Tente novamente.",
+            variant: "destructive",
+          });
+        },
+        onSettled: () => {
+          enviandoFoto.current = false;
+        },
+      },
+    );
+  };
+
+  const podeAlterarFoto = perfil?.podeAlterarFoto !== false;
+
   const initials = (perfil?.nome ?? user?.nome ?? "")
     .split(" ")
     .filter(Boolean)
@@ -98,7 +138,7 @@ export default function MeuPerfilPage() {
         </p>
       </div>
 
-      {/* Foto — apenas exibição */}
+      {/* Foto — o próprio usuário troca, exceto estudante menor de 18 */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
@@ -107,22 +147,46 @@ export default function MeuPerfilPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-4">
-            <Avatar className="h-20 w-20">
+          <div className="flex flex-wrap items-center gap-4">
+            <Avatar className="h-20 w-20 shrink-0">
               {perfil?.fotoUrl && <AvatarImage src={perfil.fotoUrl} alt={perfil.nome ?? ""} />}
               <AvatarFallback className="text-2xl font-bold bg-primary/10 text-primary">
                 {initials}
               </AvatarFallback>
             </Avatar>
-            <div>
-              <p className="font-medium">{perfil?.nome ?? user?.nome ?? "—"}</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                A foto de perfil é definida pelo administrador.
-              </p>
+            <div className="min-w-0 space-y-2">
+              <p className="font-medium break-words">{perfil?.nome ?? user?.nome ?? "—"}</p>
+              {perfil && (podeAlterarFoto ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => setFotoAberta(true)}>
+                  <Camera className="w-4 h-4 mr-2" aria-hidden="true" />
+                  Alterar foto
+                </Button>
+              ) : (
+                <p className="text-xs text-muted-foreground">{MSG_FOTO_MENOR}</p>
+              ))}
             </div>
           </div>
         </CardContent>
       </Card>
+
+      <Dialog open={fotoAberta && podeAlterarFoto} onOpenChange={setFotoAberta}>
+        {fotoAberta && podeAlterarFoto && (
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle>Alterar foto de perfil</DialogTitle>
+              <DialogDescription>Tire uma foto ou escolha uma imagem do dispositivo.</DialogDescription>
+            </DialogHeader>
+            <div className="py-2">
+              <CameraCapture
+                onCapture={enviarFoto}
+                onCancel={() => setFotoAberta(false)}
+                initialImage={perfil?.fotoUrl}
+                aspectRatio="1/1"
+              />
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
 
       {/* Dados editáveis */}
       <Card>

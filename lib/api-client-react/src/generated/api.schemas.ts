@@ -330,6 +330,8 @@ export interface Usuario {
   roles: RoleSummary[];
   disciplinas: UsuarioDisciplina[];
   criadoEm: string;
+  /** false quando o usuário é estudante (role ou estudante ligado) menor de 18 anos pela data do estudante ligado, ou sem estudante ligado/data, e por isso não pode trocar a própria foto. Vem em GET /usuarios/{id} e na resposta de PUT /usuarios/{id}. */
+  podeAlterarFoto?: boolean;
 }
 
 export interface UsuariosPaginados {
