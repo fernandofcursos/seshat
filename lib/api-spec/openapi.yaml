@@ -1171,16 +1171,41 @@ paths:
     get:
       operationId: listUsuarios
       tags: [usuarios]
-      summary: List all usuarios
+      summary: Lista paginada de usuários, com busca por nome
+      description: >
+        Ordenada por nome (nulos por último) e id. A busca casa em qualquer parte do nome,
+        sem diferenciar maiúsculas/minúsculas nem acentos.
+      parameters:
+        - name: busca
+          in: query
+          required: false
+          description: Termo buscado no nome (aparado; vazio = sem filtro).
+          schema:
+            type: string
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: porPagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
       responses:
         "200":
-          description: List of usuarios
+          description: Página de usuários
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Usuario"
+                $ref: "#/components/schemas/UsuariosPaginados"
+        "400":
+          description: Parâmetros de paginação inválidos
     post:
       operationId: createUsuario
       tags: [usuarios]
@@ -2177,6 +2202,22 @@ components:
             $ref: "#/components/schemas/UsuarioDisciplina"
         criadoEm:
           type: string
+
+    UsuariosPaginados:
+      type: object
+      required: [itens, total, pagina, porPagina]
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/Usuario"
+        total:
+          type: integer
+          description: Total de usuários que atendem ao filtro (todas as páginas).
+        pagina:
+          type: integer
+        porPagina:
+          type: integer
 
     RoleSummary:
       type: object

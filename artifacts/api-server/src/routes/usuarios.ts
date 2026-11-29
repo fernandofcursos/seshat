@@ -1,5 +1,5 @@
 import { Router, Request, Response } from "express";
-import { db, usuariosTable, rolesTable, usuariosRolesTable, permissoesTable, rolesPermissoesTable, estudantesTable, estudanteEmailsTable, responsaveisEstudantesTable, eq, isNull, isNotNull, and, ne, inArray, ilike, or } from "@workspace/db";
+import { db, usuariosTable, rolesTable, usuariosRolesTable, permissoesTable, rolesPermissoesTable, estudantesTable, estudanteEmailsTable, responsaveisEstudantesTable, eq, isNull, isNotNull, and, ne, inArray, ilike, or, sql, count, asc } from "@workspace/db";
 import { usuarioDisciplinasTable, disciplinaOfertasTable, disciplinasTable, cursosTable, turnosTable, coordenadorCursosTable, fotosTable } from "@workspace/db/schema";
 import { z } from "zod";
 import { createHash, randomBytes } from "crypto";
@@ -8,6 +8,7 @@ import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { enviarEmailBoasVindas } from "../lib/mailer.js";
+import { padraoBuscaNome } from "../lib/usuarios-busca.js";
 import { ligarResponsavelAoUsuario } from "../lib/importar-base-alunos/importar.js";
 import { criarRepositorioDrizzle } from "../lib/importar-base-alunos/repositorio-drizzle.js";
 import { criptografarFoto, descriptografarFoto, verificarIntegridade, criptografarEmail, descriptografarEmail as descriptografarEmailLib } from "../lib/crypto.js";
@@ -106,7 +107,21 @@ router.get("/responsaveis", requirePermissao("usuarios:manage"), async (req: Req
   }
 });
 
-// GET /api/usuarios — listar usuários ativos com seus roles
+const inteiroQuery = (nome: string, max?: number) => {
+  const msg = max
+    ? `O parâmetro '${nome}' deve ser um número inteiro entre 1 e ${max}.`
+    : `O parâmetro '${nome}' deve ser um número inteiro maior ou igual a 1.`;
+  const base = z.coerce.number({ invalid_type_error: msg }).int({ message: msg }).min(1, { message: msg });
+  return max ? base.max(max, { message: msg }) : base;
+};
+
+const listarUsuariosQuerySchema = z.object({
+  busca: z.string({ invalid_type_error: "O parâmetro 'busca' deve ser um texto." }).optional(),
+  pagina: inteiroQuery("pagina").default(1),
+  porPagina: inteiroQuery("porPagina", 100).default(20),
+});
+
+// GET /api/usuarios?busca=&pagina=&porPagina= — lista paginada de usuários ativos com seus vínculos
 router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
     const permissoesChamador = await buscarPermissoes(req.usuarioId!);
@@ -116,81 +131,125 @@ router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: R
       return res.status(403).json({ error: "Usuário sem escola vinculada. Contate o administrador." });
     }
 
-    const whereClause = isSuperAdmin
-      ? and(isNull(usuariosTable.deletadoEm), isNotNull(usuariosTable.escolaId))
-      : and(isNull(usuariosTable.deletadoEm), eq(usuariosTable.escolaId, req.escolaId!));
-    const usuarios = await db
-      .select()
-      .from(usuariosTable)
-      .where(whereClause)
-      .orderBy(usuariosTable.criadoEm);
+    const parsed = listarUsuariosQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Parâmetros inválidos." });
+    }
+    const { busca, pagina, porPagina } = parsed.data;
 
-    const usuariosComRoles = await Promise.all(
-      usuarios.map(async (u) => {
-        const roles = await db
-          .select({ id: rolesTable.id, nome: rolesTable.nome })
-          .from(usuariosRolesTable)
-          .innerJoin(rolesTable, eq(usuariosRolesTable.roleId, rolesTable.id))
-          .where(eq(usuariosRolesTable.usuarioId, u.id));
+    // Busca em qualquer parte do nome, sem diferenciar maiúsculas/minúsculas nem acentos.
+    // O padrão vai como parâmetro da consulta (nunca interpolado no SQL).
+    const padrao = padraoBuscaNome(busca);
+    const filtroBusca = padrao
+      ? sql`unaccent(lower(${usuariosTable.nome})) LIKE unaccent(lower(${padrao}))`
+      : undefined;
 
-        const disciplinas = await db
-          .select({
-            ofertaId:       disciplinaOfertasTable.id,
-            disciplinaId:   disciplinasTable.id,
-            disciplinaNome: disciplinasTable.nome,
-            cursoId:        cursosTable.id,
-            cursoNome:      cursosTable.nome,
-            turnoId:        turnosTable.id,
-            turnoNome:      turnosTable.nome,
-          })
-          .from(usuarioDisciplinasTable)
-          .innerJoin(disciplinaOfertasTable, eq(usuarioDisciplinasTable.disciplinaOfertaId, disciplinaOfertasTable.id))
-          .innerJoin(disciplinasTable, eq(disciplinaOfertasTable.disciplinaId, disciplinasTable.id))
-          .innerJoin(cursosTable, eq(disciplinaOfertasTable.cursoId, cursosTable.id))
-          .innerJoin(turnosTable, eq(disciplinaOfertasTable.turnoId, turnosTable.id))
-          .where(eq(usuarioDisciplinasTable.usuarioId, u.id));
-
-        const cursosCoordenados = await db
-          .select({ id: cursosTable.id, nome: cursosTable.nome })
-          .from(coordenadorCursosTable)
-          .innerJoin(cursosTable, eq(coordenadorCursosTable.cursoId, cursosTable.id))
-          .where(eq(coordenadorCursosTable.usuarioId, u.id));
-
-        // Fallback: usa foto do estudante vinculado se o usuário não tiver foto própria
-        let estudanteFotoId: string | null = null;
-        if (!u.fotoId) {
-          const [est] = await db
-            .select({ fotoId: estudantesTable.fotoId })
-            .from(estudantesTable)
-            .where(and(eq(estudantesTable.usuarioId, u.id), isNull(estudantesTable.deletadoEm)));
-          estudanteFotoId = est?.fotoId ?? null;
-        }
-
-        const fotoUrl = u.fotoId
-          ? `/api/fotos/${u.fotoId}`
-          : (estudanteFotoId
-              ? `/api/fotos/${estudanteFotoId}`
-              : ((u.fotoStorageKey && u.fotoDados) ? `/api/usuarios/${u.id}/foto` : null));
-
-        return {
-          id:              u.id,
-          nome:            u.nome,
-          dataNascimento:  u.dataNascimento ?? null,
-          email:           descriptografarEmailLib(u.emailEncrypted),
-          codigoAcesso:    u.codigoAcesso,
-          primeiroAcesso:  u.primeiroAcesso,
-          fotoUrl,
-          bloqueadoAte:    u.bloqueadoAte,
-          ultimoLoginEm:   u.ultimoLoginEm,
-          criadoEm:        u.criadoEm,
-          roles,
-          disciplinas,
-          cursosCoordenados,
-        };
-      })
+    const whereClause = and(
+      isNull(usuariosTable.deletadoEm),
+      isSuperAdmin ? isNotNull(usuariosTable.escolaId) : eq(usuariosTable.escolaId, req.escolaId!),
+      filtroBusca,
     );
 
-    res.json(usuariosComRoles);
+    const [[{ total } = { total: 0 }], usuarios] = await Promise.all([
+      db.select({ total: count() }).from(usuariosTable).where(whereClause),
+      db
+        .select()
+        .from(usuariosTable)
+        .where(whereClause)
+        .orderBy(sql`${usuariosTable.nome} ASC NULLS LAST`, asc(usuariosTable.id))
+        .limit(porPagina)
+        .offset((pagina - 1) * porPagina),
+    ]);
+
+    if (usuarios.length === 0) {
+      return res.json({ itens: [], total: Number(total), pagina, porPagina });
+    }
+
+    // Enriquecimento em lote: no máximo 4 consultas para a página inteira.
+    const ids = usuarios.map((u) => u.id);
+    const idsSemFoto = usuarios.filter((u) => !u.fotoId).map((u) => u.id);
+
+    const [rolesRows, disciplinasRows, cursosRows, fotosEstudanteRows] = await Promise.all([
+      db
+        .select({ usuarioId: usuariosRolesTable.usuarioId, id: rolesTable.id, nome: rolesTable.nome })
+        .from(usuariosRolesTable)
+        .innerJoin(rolesTable, eq(usuariosRolesTable.roleId, rolesTable.id))
+        .where(inArray(usuariosRolesTable.usuarioId, ids)),
+      db
+        .select({
+          usuarioId:      usuarioDisciplinasTable.usuarioId,
+          ofertaId:       disciplinaOfertasTable.id,
+          disciplinaId:   disciplinasTable.id,
+          disciplinaNome: disciplinasTable.nome,
+          cursoId:        cursosTable.id,
+          cursoNome:      cursosTable.nome,
+          turnoId:        turnosTable.id,
+          turnoNome:      turnosTable.nome,
+        })
+        .from(usuarioDisciplinasTable)
+        .innerJoin(disciplinaOfertasTable, eq(usuarioDisciplinasTable.disciplinaOfertaId, disciplinaOfertasTable.id))
+        .innerJoin(disciplinasTable, eq(disciplinaOfertasTable.disciplinaId, disciplinasTable.id))
+        .innerJoin(cursosTable, eq(disciplinaOfertasTable.cursoId, cursosTable.id))
+        .innerJoin(turnosTable, eq(disciplinaOfertasTable.turnoId, turnosTable.id))
+        .where(inArray(usuarioDisciplinasTable.usuarioId, ids)),
+      db
+        .select({ usuarioId: coordenadorCursosTable.usuarioId, id: cursosTable.id, nome: cursosTable.nome })
+        .from(coordenadorCursosTable)
+        .innerJoin(cursosTable, eq(coordenadorCursosTable.cursoId, cursosTable.id))
+        .where(inArray(coordenadorCursosTable.usuarioId, ids)),
+      // Fallback: foto do estudante vinculado, só para quem não tem foto própria
+      idsSemFoto.length === 0
+        ? Promise.resolve([] as { usuarioId: string | null; fotoId: string | null }[])
+        : db
+            .select({ usuarioId: estudantesTable.usuarioId, fotoId: estudantesTable.fotoId })
+            .from(estudantesTable)
+            .where(and(inArray(estudantesTable.usuarioId, idsSemFoto), isNull(estudantesTable.deletadoEm))),
+    ]);
+
+    const agrupar = <T extends { usuarioId: string | null }>(linhas: T[]) => {
+      const mapa = new Map<string, Omit<T, "usuarioId">[]>();
+      for (const { usuarioId, ...resto } of linhas) {
+        if (!usuarioId) continue;
+        const lista = mapa.get(usuarioId);
+        if (lista) lista.push(resto);
+        else mapa.set(usuarioId, [resto]);
+      }
+      return mapa;
+    };
+    const rolesPorUsuario = agrupar(rolesRows);
+    const disciplinasPorUsuario = agrupar(disciplinasRows);
+    const cursosPorUsuario = agrupar(cursosRows);
+    const fotoEstudantePorUsuario = new Map<string, string>();
+    for (const { usuarioId, fotoId } of fotosEstudanteRows) {
+      if (usuarioId && fotoId && !fotoEstudantePorUsuario.has(usuarioId)) fotoEstudantePorUsuario.set(usuarioId, fotoId);
+    }
+
+    const itens = usuarios.map((u) => {
+      const estudanteFotoId = u.fotoId ? null : (fotoEstudantePorUsuario.get(u.id) ?? null);
+      const fotoUrl = u.fotoId
+        ? `/api/fotos/${u.fotoId}`
+        : (estudanteFotoId
+            ? `/api/fotos/${estudanteFotoId}`
+            : ((u.fotoStorageKey && u.fotoDados) ? `/api/usuarios/${u.id}/foto` : null));
+
+      return {
+        id:                u.id,
+        nome:              u.nome,
+        dataNascimento:    u.dataNascimento ?? null,
+        email:             descriptografarEmailLib(u.emailEncrypted),
+        codigoAcesso:      u.codigoAcesso,
+        primeiroAcesso:    u.primeiroAcesso,
+        fotoUrl,
+        bloqueadoAte:      u.bloqueadoAte,
+        ultimoLoginEm:     u.ultimoLoginEm,
+        criadoEm:          u.criadoEm,
+        roles:             rolesPorUsuario.get(u.id) ?? [],
+        disciplinas:       disciplinasPorUsuario.get(u.id) ?? [],
+        cursosCoordenados: cursosPorUsuario.get(u.id) ?? [],
+      };
+    });
+
+    res.json({ itens, total: Number(total), pagina, porPagina });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao listar usuários" });
   }

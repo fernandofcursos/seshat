@@ -780,9 +780,25 @@ export const SetRolePermissoesResponse = zod.object({
 
 
 /**
- * @summary List all usuarios
+ * Ordenada por nome (nulos por último) e id. A busca casa em qualquer parte do nome, sem diferenciar maiúsculas/minúsculas nem acentos.
+ *
+ * @summary Lista paginada de usuários, com busca por nome
  */
-export const ListUsuariosResponseItem = zod.object({
+export const listUsuariosQueryPaginaDefault = 1;
+
+export const listUsuariosQueryPorPaginaDefault = 20;
+export const listUsuariosQueryPorPaginaMax = 100;
+
+
+
+export const ListUsuariosQueryParams = zod.object({
+  "busca": zod.coerce.string().optional().describe('Termo buscado no nome (aparado; vazio = sem filtro).'),
+  "pagina": zod.coerce.number().min(1).default(listUsuariosQueryPaginaDefault),
+  "porPagina": zod.coerce.number().min(1).max(listUsuariosQueryPorPaginaMax).default(listUsuariosQueryPorPaginaDefault)
+})
+
+export const ListUsuariosResponse = zod.object({
+  "itens": zod.array(zod.object({
   "id": zod.string().uuid(),
   "nome": zod.string().nullish(),
   "email": zod.string(),
@@ -803,8 +819,11 @@ export const ListUsuariosResponseItem = zod.object({
   "turnoNome": zod.string()
 })),
   "criadoEm": zod.string()
+})),
+  "total": zod.number().describe('Total de usuários que atendem ao filtro (todas as páginas).'),
+  "pagina": zod.number(),
+  "porPagina": zod.number()
 })
-export const ListUsuariosResponse = zod.array(ListUsuariosResponseItem)
 
 
 /**

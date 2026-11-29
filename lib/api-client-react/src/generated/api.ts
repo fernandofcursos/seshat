@@ -42,6 +42,7 @@ import type {
   ListOcorrenciasParams,
   ListTiposOcorrenciasParams,
   ListTurmasParams,
+  ListUsuariosParams,
   LoginInput,
   Ocorrencia,
   OcorrenciaInput,
@@ -65,7 +66,8 @@ import type {
   Usuario,
   UsuarioCreated,
   UsuarioInput,
-  UsuarioUpdate
+  UsuarioUpdate,
+  UsuariosPaginados
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -3416,20 +3418,29 @@ export const useSetRolePermissoes = <TError = ErrorType<unknown>,
       return useMutation(getSetRolePermissoesMutationOptions(options));
     }
 
-export const getListUsuariosUrl = () => {
+export const getListUsuariosUrl = (params?: ListUsuariosParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/usuarios`
+  return stringifiedParams.length > 0 ? `/api/usuarios?${stringifiedParams}` : `/api/usuarios`
 }
 
 /**
- * @summary List all usuarios
+ * Ordenada por nome (nulos por último) e id. A busca casa em qualquer parte do nome, sem diferenciar maiúsculas/minúsculas nem acentos.
+ *
+ * @summary Lista paginada de usuários, com busca por nome
  */
-export const listUsuarios = async ( options?: RequestInit): Promise<Usuario[]> => {
+export const listUsuarios = async (params?: ListUsuariosParams, options?: RequestInit): Promise<UsuariosPaginados> => {
 
-  return customFetch<Usuario[]>(getListUsuariosUrl(),
+  return customFetch<UsuariosPaginados>(getListUsuariosUrl(params),
   {
     ...options,
     method: 'GET'
@@ -3442,23 +3453,23 @@ export const listUsuarios = async ( options?: RequestInit): Promise<Usuario[]> =
 
 
 
-export const getListUsuariosQueryKey = () => {
+export const getListUsuariosQueryKey = (params?: ListUsuariosParams,) => {
     return [
-    `/api/usuarios`
+    `/api/usuarios`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListUsuariosQueryOptions = <TData = Awaited<ReturnType<typeof listUsuarios>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listUsuarios>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getListUsuariosQueryOptions = <TData = Awaited<ReturnType<typeof listUsuarios>>, TError = ErrorType<void>>(params?: ListUsuariosParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listUsuarios>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListUsuariosQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListUsuariosQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listUsuarios>>> = ({ signal }) => listUsuarios({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listUsuarios>>> = ({ signal }) => listUsuarios(params, { signal, ...requestOptions });
 
 
 
@@ -3468,19 +3479,19 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ListUsuariosQueryResult = NonNullable<Awaited<ReturnType<typeof listUsuarios>>>
-export type ListUsuariosQueryError = ErrorType<unknown>
+export type ListUsuariosQueryError = ErrorType<void>
 
 
 /**
- * @summary List all usuarios
+ * @summary Lista paginada de usuários, com busca por nome
  */
 
-export function useListUsuarios<TData = Awaited<ReturnType<typeof listUsuarios>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listUsuarios>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export function useListUsuarios<TData = Awaited<ReturnType<typeof listUsuarios>>, TError = ErrorType<void>>(
+ params?: ListUsuariosParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listUsuarios>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getListUsuariosQueryOptions(options)
+  const queryOptions = getListUsuariosQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
