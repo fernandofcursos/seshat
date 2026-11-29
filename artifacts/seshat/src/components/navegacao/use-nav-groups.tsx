@@ -42,6 +42,7 @@ export function useNavGroups() {
   const canManageCalendario = hasAny("calendario:manage");
   const canManageGeral = canManageCursos || canManageTurnos || canManageTurmas;
   const canImport = hasAny("import:execute");
+  const canEnviarCredenciais = hasAny("credenciais:enviar");
   const canManageUsuarios = hasAny("usuarios:manage");
   const canManageRoles = hasAny("roles:manage");
   // Estudante e pai/responsável nunca veem o carômetro administrativo
@@ -272,21 +273,18 @@ export function useNavGroups() {
         ...(canViewOcorrencias ? [nav("Relatório de Ocorrências", "/ocorrencias", ClipboardList)] : []),
       ],
     }] : []),
-    ...(canImport ? [{
+    ...(canImport || canEnviarCredenciais ? [{
       label: "Manutenção",
       icon: Wrench,
       color: "#64748b",
       bgColor: "#f8fafc",
       items: [],
       subGroups: [{
-        label: "Importação",
+        label: "Carga de Dados",
         icon: Upload,
         items: [
-          nav("Cursos", "/importar", BookOpen),
-          nav("Turmas", "/importar", Building),
-          nav("Unid. Curriculares", "/importar", GraduationCap),
-          nav("Estudantes", "/importar", Users),
-          nav("Professores", "/importar", UserCog),
+          ...(canImport ? [nav("Importar dados", "/importar", Upload)] : []),
+          ...(canEnviarCredenciais ? [nav("Enviar e-mails iniciais", "/carga-dados/enviar-emails", Mail)] : []),
         ],
       }],
     }] : []),

@@ -16,6 +16,7 @@ export * from "./roles";
 export * from "./permissoes";
 export * from "./roles-permissoes";
 export * from "./usuarios-roles";
+export * from "./envios-credenciais-iniciais";
 export * from "./auditoria-logs";
 export * from "./tokens-sessao";
 export * from "./consentimentos-lgpd";

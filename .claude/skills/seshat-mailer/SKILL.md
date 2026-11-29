@@ -33,27 +33,30 @@ export async function enviarEmailXxx(para: string, dados: ...): Promise<void> {
 | Var | Uso |
 |---|---|
 | `RESEND_API_KEY` | API key do Resend (`re_xxx`) — modo prioritário, HTTPS/443 |
-| `RESEND_FROM` | Remetente Resend; sem ela usa `onboarding@resend.dev` (teste) |
 | `SMTP_HOST` | Servidor SMTP; usado se Resend não configurado |
 | `SMTP_PORT` | Padrão 587; 465 = SSL |
 | `SMTP_USER` | Usuário SMTP |
 | `SMTP_PASS` | Senha SMTP |
-| `SMTP_FROM` | Remetente SMTP; padrão `Seshat <noreply@seshat.local>` |
 
 **Prioridade:** `RESEND_API_KEY` > SMTP > captura local.
+
+## Remetente fixo
+
+Todo e-mail do sistema sai de `REMETENTE = "Seshat <noreply@seshat.app.br>"` (constante em `lib/mailer.ts`).
+`SMTP_FROM` e `RESEND_FROM` **não existem mais** e são ignoradas. O domínio `seshat.app.br` está verificado
+no Resend (SPF, DKIM e envio habilitado). Para trocar o remetente, altere a constante e verifique o novo domínio
+no Resend. O SMTP de reserva só funciona com um servidor que aceite esse remetente.
+A `RESEND_API_KEY` (permissão *Sending access*, restrita ao domínio) fica só em variável de ambiente.
 
 ## Resend — Configuração
 
 ```env
 RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-# Opcional — sem isso usa onboarding@resend.dev (apenas para testes)
-RESEND_FROM=Seshat <noreply@seudominio.com.br>
 ```
 
 1. Criar conta em https://resend.com
 2. Dashboard → API Keys → Create API Key
-3. Para domínio próprio: Domains → Add Domain → verificar DNS
-4. Sem domínio: usar `onboarding@resend.dev` (já verificado, só para testes)
+3. Domains → Add Domain → `seshat.app.br` → criar os registros DNS (Auto configure no Cloudflare) e esperar *Verified*
 
 ### Implementação (`mailer.ts`)
 
@@ -242,14 +245,14 @@ const testeMutation = useMutation({
 `dist/index.d.ts` pode estar desatualizado e não exportar esses símbolos.
 Sempre usar `fetch` nativo com `credentials: "include"` e prefixo `BASE`.
 
-## Configuração Gmail — conta oficial do projeto
+## Configuração SMTP (reserva)
 
-Conta: `noreplay.seshat.etsm@gmail.com`
+O remetente é fixo (`noreply@seshat.app.br`, via Resend). O SMTP só é usado como reserva, com um servidor que aceite
+esse remetente. Nunca versione a senha: ela fica em variável de ambiente.
 
 ```env
-SMTP_HOST=smtp.gmail.com
+SMTP_HOST=smtp.exemplo.com
 SMTP_PORT=587
-SMTP_USER=noreplay.seshat.etsm@gmail.com
-SMTP_PASS=jbvwwogmeuuexlfr
-SMTP_FROM=Seshat <noreplay.seshat.etsm@gmail.com>
+SMTP_USER=usuario
+SMTP_PASS=<senha — nunca versionar>
 ```

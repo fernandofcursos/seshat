@@ -63,6 +63,36 @@ describe("useNavGroups", () => {
   });
 });
 
+describe("Manutenção → Carga de Dados", () => {
+  const carga = (perms: string[]) => {
+    auth.user = { roles: [], permissions: perms };
+    const { result } = renderHook(() => useNavGroups());
+    const manut = result.current.groups.find((g) => g.label === "Manutenção");
+    return { manut, sub: manut?.subGroups?.find((s) => s.label === "Carga de Dados") };
+  };
+
+  it("com import:execute e credenciais:enviar mostra os dois itens e não existe subgrupo 'Importação'", () => {
+    const { manut, sub } = carga(["import:execute", "credenciais:enviar"]);
+    expect(sub!.items.map((i) => [i.name, i.href])).toEqual([
+      ["Importar dados", "/importar"],
+      ["Enviar e-mails iniciais", "/carga-dados/enviar-emails"],
+    ]);
+    expect(manut!.subGroups!.map((s) => s.label)).not.toContain("Importação");
+  });
+
+  it("só import:execute → apenas 'Importar dados'", () => {
+    expect(carga(["import:execute"]).sub!.items.map((i) => i.name)).toEqual(["Importar dados"]);
+  });
+
+  it("só credenciais:enviar → apenas 'Enviar e-mails iniciais'", () => {
+    expect(carga(["credenciais:enviar"]).sub!.items.map((i) => i.name)).toEqual(["Enviar e-mails iniciais"]);
+  });
+
+  it("sem nenhuma das duas não há Carga de Dados", () => {
+    expect(carga(["usuarios:manage"]).sub).toBeUndefined();
+  });
+});
+
 describe("todasAsRotas", () => {
   it("inclui subgrupos e não repete href", () => {
     const groups: NavGroup[] = [

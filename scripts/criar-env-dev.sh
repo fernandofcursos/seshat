@@ -66,7 +66,6 @@ POLITICA_VERSAO=1.0
 # SMTP_PORT=587
 # SMTP_USER=usuario@ethereal.email
 # SMTP_PASS=senha-ethereal
-# SMTP_FROM=Seshat <usuario@ethereal.email>
 
 # ---------------------------------------------------------------------------
 # Admin inicial (criado na primeira inicialização do banco)

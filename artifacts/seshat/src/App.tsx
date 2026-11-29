@@ -36,6 +36,7 @@ import TurmasList from "@/pages/turmas/index";
 import TurnosList from "@/pages/turnos/index";
 import CursosList from "@/pages/cursos/index";
 import ImportarPage from "@/pages/importar/index";
+import EnviarEmailsIniciaisPage from "@/pages/carga-dados/enviar-emails";
 import OcorrenciasPage from "@/pages/ocorrencias/index";
 import TiposOcorrenciasPage from "@/pages/tipos-ocorrencias/index";
 import UsuariosPage from "@/pages/usuarios/index";
@@ -129,6 +130,7 @@ function AppRoutes() {
           <Route path="/turnos" component={TurnosList} />
           <Route path="/cursos" component={CursosList} />
           <Route path="/importar" component={ImportarPage} />
+          <Route path="/carga-dados/enviar-emails" component={EnviarEmailsIniciaisPage} />
           <Route path="/ocorrencias" component={OcorrenciasPage} />
           <Route path="/tipos-ocorrencias" component={TiposOcorrenciasPage} />
           <Route path="/usuarios" component={UsuariosPage} />
