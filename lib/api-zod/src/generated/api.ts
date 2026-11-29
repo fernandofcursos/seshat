@@ -483,7 +483,15 @@ export const GetStatsResponse = zod.object({
   "totalCursos": zod.number(),
   "totalTurnos": zod.number(),
   "comFoto": zod.number(),
-  "semFoto": zod.number()
+  "semFoto": zod.number(),
+  "porPapel": zod.object({
+  "professores": zod.number(),
+  "supervisores": zod.number(),
+  "coordenadores": zod.number(),
+  "equipeGestora": zod.number(),
+  "secretaria": zod.number(),
+  "administrativo": zod.number()
+}).optional().describe('Usuários ativos por papel (cada pessoa conta uma vez por papel)')
 })
 
 

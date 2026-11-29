@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Users, Building, Clock, Camera, BookOpen, AlertTriangle, CheckCircle2, GraduationCap, UserCircle, CalendarDays, ChevronRight, TableProperties, School, KeyRound, UserPlus, ShieldAlert } from "lucide-react";
+import { Users, Building, Clock, Camera, BookOpen, AlertTriangle, CheckCircle2, GraduationCap, UserCircle, CalendarDays, ChevronRight, TableProperties, School, KeyRound, UserPlus, ShieldAlert, ClipboardCheck, Compass, ShieldCheck, FileText, Briefcase } from "lucide-react";
 import { LgpdBanner } from "@/components/lgpd-banner";
 import { Link, useLocation } from "wouter";
 import { useAuth, useHasPermission } from "@/contexts/auth";
@@ -923,12 +923,19 @@ function DashboardAdmin() {
       <BarraSaudacao
         titulo="Painel"
         subtitulo={<p className="mt-1 text-sm" style={suave}>Visão geral do sistema de registros.</p>}
+        numerosClassName="grid w-full grid-cols-2 gap-2.5 min-[640px]:grid-cols-3 min-[1100px]:grid-cols-6"
       >
         <Numero rotulo="Estudantes" valor={stats?.totalEstudantes ?? 0} Icone={Users} cor={COR_ICONE.primaria} />
         <Numero rotulo="Cursos" valor={stats?.totalCursos ?? 0} Icone={BookOpen} cor={COR_ICONE.violeta} />
         <Numero rotulo="Turmas" valor={stats?.totalTurmas ?? 0} Icone={Building} cor={COR_ICONE.ambar} />
         <Numero rotulo="Turnos" valor={stats?.totalTurnos ?? 0} Icone={Clock} cor={COR_ICONE.azul} />
         <Numero rotulo="Com Foto" valor={stats?.comFoto ?? 0} Icone={Camera} cor={COR_ICONE.verde} />
+        <Numero rotulo="Professores" valor={stats?.porPapel?.professores ?? 0} Icone={GraduationCap} cor={COR_ICONE.primaria} />
+        <Numero rotulo="Supervisores" valor={stats?.porPapel?.supervisores ?? 0} Icone={ClipboardCheck} cor={COR_ICONE.violeta} />
+        <Numero rotulo="Coordenadores" valor={stats?.porPapel?.coordenadores ?? 0} Icone={Compass} cor={COR_ICONE.ambar} />
+        <Numero rotulo="Equipe gestora" valor={stats?.porPapel?.equipeGestora ?? 0} Icone={ShieldCheck} cor={COR_ICONE.azul} />
+        <Numero rotulo="Secretaria" valor={stats?.porPapel?.secretaria ?? 0} Icone={FileText} cor={COR_ICONE.verde} />
+        <Numero rotulo="Administrativo" valor={stats?.porPapel?.administrativo ?? 0} Icone={Briefcase} cor={COR_ICONE.primaria} />
       </BarraSaudacao>
 
       <div className={grade}>
