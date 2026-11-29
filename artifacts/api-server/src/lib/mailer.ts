@@ -53,8 +53,11 @@ async function ensureTransport(): Promise<nodemailer.Transporter> {
   return _transport;
 }
 
+// Remetente fixo de todo e-mail do sistema (domínio verificado no Resend).
+export const REMETENTE = "Seshat <noreply@seshat.app.br>";
+
 function remetente() {
-  return process.env.SMTP_FROM ?? "Seshat <noreply@seshat.local>";
+  return REMETENTE;
 }
 
 // ---------------------------------------------------------------------------
@@ -66,23 +69,9 @@ function resendApiKey(): string | null {
   return process.env.RESEND_API_KEY ?? null;
 }
 
-function parseFrom(from: string): { name: string; email: string } {
-  const m = from.match(/^(.+?)\s*<(.+?)>$/);
-  if (m) return { name: m[1].trim(), email: m[2].trim() };
-  return { name: "Seshat", email: from.trim() };
-}
-
 async function enviarViaResend(opts: nodemailer.SendMailOptions): Promise<EnvioInfo> {
   const apiKey = resendApiKey()!;
-  const fromRaw = String(opts.from ?? remetente());
-  const { email: fromEmail } = parseFrom(fromRaw);
-
-  // Em teste sem domínio próprio verificado, Resend exige remetente @resend.dev
-  // Se o remetente configurado não é @resend.dev e não tem domínio verificado,
-  // usamos o domínio de teste oficial do Resend.
-  const from = fromEmail.endsWith("@resend.dev") || process.env.RESEND_FROM
-    ? (process.env.RESEND_FROM ?? fromRaw)
-    : `Seshat <onboarding@resend.dev>`;
+  const from = REMETENTE;
 
   const to = Array.isArray(opts.to) ? opts.to : [String(opts.to ?? "")];
   const para = to.join(", ");
@@ -149,7 +138,7 @@ function isConnectionError(err: unknown): boolean {
 }
 
 async function enviarComTransport(t: nodemailer.Transporter, opts: nodemailer.SendMailOptions): Promise<EnvioInfo> {
-  const info = await t.sendMail({ from: remetente(), ...opts });
+  const info = await t.sendMail({ ...opts, from: remetente() });
   const previewUrl = nodemailer.getTestMessageUrl(info) || null;
   if (previewUrl) {
     console.log(`[mailer] "${opts.subject}" → ${previewUrl}`);
