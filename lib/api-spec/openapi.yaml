@@ -1929,6 +1929,23 @@ components:
           type: integer
         semFoto:
           type: integer
+        porPapel:
+          type: object
+          description: Usuários ativos por papel (cada pessoa conta uma vez por papel)
+          required: [professores, supervisores, coordenadores, equipeGestora, secretaria, administrativo]
+          properties:
+            professores:
+              type: integer
+            supervisores:
+              type: integer
+            coordenadores:
+              type: integer
+            equipeGestora:
+              type: integer
+            secretaria:
+              type: integer
+            administrativo:
+              type: integer
 
     ImportRow:
       type: object

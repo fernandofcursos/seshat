@@ -12,6 +12,7 @@ export function makeQuery(result: unknown[] = []) {
   q.innerJoin = chain;
   q.leftJoin = chain;
   q.orderBy = chain;
+  q.groupBy = chain;
   q.limit = chain;
   q.offset = chain;
   q.set = chain;

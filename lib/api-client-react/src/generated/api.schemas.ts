@@ -173,6 +173,18 @@ export interface CarometroGroup {
   estudantes: CarometroEstudante[];
 }
 
+/**
+ * Usuários ativos por papel (cada pessoa conta uma vez por papel)
+ */
+export type StatsPorPapel = {
+  professores: number;
+  supervisores: number;
+  coordenadores: number;
+  equipeGestora: number;
+  secretaria: number;
+  administrativo: number;
+};
+
 export interface Stats {
   totalEstudantes: number;
   totalTurmas: number;
@@ -180,6 +192,8 @@ export interface Stats {
   totalTurnos: number;
   comFoto: number;
   semFoto: number;
+  /** Usuários ativos por papel (cada pessoa conta uma vez por papel) */
+  porPapel?: StatsPorPapel;
 }
 
 export type ImportRowData = { [key: string]: unknown };

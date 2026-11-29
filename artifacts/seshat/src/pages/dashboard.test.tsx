@@ -10,7 +10,7 @@ type Usuario = { id: string; nome: string | null; roles: string[] };
 const auth = vi.hoisted(() => ({
   user: null as Usuario | null,
   perms: [] as string[],
-  stats: undefined as Record<string, number> | undefined,
+  stats: undefined as Record<string, unknown> | undefined,
 }));
 
 vi.mock("@/contexts/auth", () => ({
@@ -175,7 +175,10 @@ describe("Painel geral — admin, layout G", () => {
   beforeEach(() => {
     auth.user = { id: "u1", nome: "Admin", roles: ["admin"] };
     auth.perms = ["usuarios:manage"];
-    auth.stats = { totalEstudantes: 40, totalCursos: 3, totalTurmas: 8, totalTurnos: 2, comFoto: 30, semFoto: 10 };
+    auth.stats = {
+      totalEstudantes: 40, totalCursos: 3, totalTurmas: 8, totalTurnos: 2, comFoto: 30, semFoto: 10,
+      porPapel: { professores: 55, supervisores: 2, coordenadores: 6, equipeGestora: 4, secretaria: 3, administrativo: 9 },
+    };
   });
 
   it("título, números, cobertura, calendário, avisos e cardápio em vidro; estados vazios", async () => {
@@ -188,6 +191,10 @@ describe("Painel geral — admin, layout G", () => {
     tile("Turmas").getByText("8");
     tile("Turnos").getByText("2");
     tile("Com Foto").getByText("30");
+    for (const [rotulo, valor] of [
+      ["Professores", "55"], ["Supervisores", "2"], ["Coordenadores", "6"],
+      ["Equipe gestora", "4"], ["Secretaria", "3"], ["Administrativo", "9"],
+    ]) tile(rotulo).getByText(valor);
     noVidro(screen.getByText("Consentimento de Dados · LGPD"));
     noVidro(screen.getByText("Cobertura Fotográfica"));
     noVidro(screen.getByText("75% concluído"));
@@ -205,6 +212,23 @@ describe("Painel geral — admin, layout G", () => {
     const tela = within(container);
     noVidro(await tela.findByText("Calendário não configurado para 2026."));
     noVidro(tela.getByText("Todos os estudantes possuem foto."));
+  });
+});
+
+describe("Painel geral — admin, contagem por papel", () => {
+  beforeEach(() => {
+    auth.user = { id: "u1", nome: "Admin", roles: ["admin"] };
+    auth.perms = ["usuarios:manage"];
+  });
+
+  it("sem porPapel na resposta, os seis papéis mostram 0", async () => {
+    auth.stats = { totalEstudantes: 5, totalCursos: 1, totalTurmas: 1, totalTurnos: 1, comFoto: 5, semFoto: 0 };
+    servir({ "/api/hoje": { hoje: "2026-11-24" }, "/api/calendario?ano=2026": { ano: 2026, semestres: [], meses: [] } });
+    renderDashboard();
+    await h1Unico();
+    for (const rotulo of ["Professores", "Supervisores", "Coordenadores", "Equipe gestora", "Secretaria", "Administrativo"]) {
+      tile(rotulo).getByText("0");
+    }
   });
 });
 
