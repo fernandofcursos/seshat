@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,9 +90,12 @@ export default function MeuPerfilPage() {
 
   const [fotoAberta, setFotoAberta] = useState(false);
   const uploadFoto = useUploadFotoUsuario();
+  // Evita envio duplo: o ref barra uma segunda captura antes de o isPending chegar no render
+  const enviandoFoto = useRef(false);
 
   const enviarFoto = (fotoBase64: string) => {
-    if (!user?.id) return;
+    if (!user?.id || uploadFoto.isPending || enviandoFoto.current) return;
+    enviandoFoto.current = true;
     uploadFoto.mutate(
       { id: user.id, data: { fotoBase64 } },
       {
@@ -108,6 +111,9 @@ export default function MeuPerfilPage() {
             description: msg ?? "Tente novamente.",
             variant: "destructive",
           });
+        },
+        onSettled: () => {
+          enviandoFoto.current = false;
         },
       },
     );

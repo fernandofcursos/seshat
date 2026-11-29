@@ -335,9 +335,9 @@ router.post("/:id/foto", requirePermissao("estudantes:manage"), async (req: Requ
     const foto = criptografarFoto(fotoBase64);
 
     // Foto canônica (entidade_tipo='estudante') + estudantes.fotoId, zerando as colunas legadas
-    const { fotoId, estudante } = await gravarFotoEstudante(estudanteId, foto, req.escolaId);
-
-    if (!estudante) return res.status(404).json({ error: "Estudante não encontrado" });
+    const gravada = await gravarFotoEstudante(estudanteId, foto, req.escolaId);
+    if (!gravada) return res.status(404).json({ error: "Estudante não encontrado" });
+    const { fotoId, estudante } = gravada;
 
     // Sincronizar foto para o usuário vinculado (portal, lista de usuários, carteira)
     if (estudante.usuarioId) {

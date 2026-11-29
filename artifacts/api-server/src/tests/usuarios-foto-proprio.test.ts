@@ -11,23 +11,40 @@ import { makeQuery } from "./helpers/db-mock.js";
 const tabela = (nome: string, colunas: string[] = []) =>
   Object.fromEntries([["__nome", nome], ...colunas.map((c) => [c, `${nome}.${c}`])]);
 
-/** Query que registra o que foi passado em `.values()` e `.set()`. */
-const gravacoes: { op: string; tabela: string; dados: Record<string, unknown> }[] = [];
-function queryGravando(op: "insert" | "update", t: { __nome?: string }, result: unknown[]) {
-  const q = makeQuery(result) as Record<string, unknown>;
-  q.values = (dados: Record<string, unknown>) => { gravacoes.push({ op, tabela: String(t?.__nome), dados }); return q; };
-  q.set = (dados: Record<string, unknown>) => { gravacoes.push({ op, tabela: String(t?.__nome), dados }); return q; };
+type Gravacao = { op: string; tabela: string; dados: Record<string, unknown> };
+/** Gravações efetivadas ("no banco"). Dentro de `db.transaction` elas ficam pendentes até o fim do callback. */
+const gravacoes: Gravacao[] = [];
+let pendentes: Gravacao[] | null = null;
+/** Query que registra o que foi passado em `.values()` e `.set()`; com um Error como resposta, rejeita. */
+function queryGravando(op: "insert" | "update", t: { __nome?: string }, result: unknown[] | Error) {
+  const q = makeQuery(result instanceof Error ? [] : result) as Record<string, unknown>;
+  const registrar = (dados: Record<string, unknown>) => { (pendentes ?? gravacoes).push({ op, tabela: String(t?.__nome), dados }); return q; };
+  q.values = registrar;
+  q.set = registrar;
+  if (result instanceof Error) q.then = (_ok: unknown, falha: (e: unknown) => void) => Promise.reject(result).then(undefined, falha);
   return q;
 }
-const respostasInsert: unknown[][] = [];
-const respostasUpdate: unknown[][] = [];
+const respostasInsert: (unknown[] | Error)[] = [];
+const respostasUpdate: (unknown[] | Error)[] = [];
 
 const mockDb = {
   select: vi.fn(() => makeQuery([])),
   insert: vi.fn((t: { __nome?: string }) => queryGravando("insert", t, respostasInsert.shift() ?? [])),
   update: vi.fn((t: { __nome?: string }) => queryGravando("update", t, respostasUpdate.shift() ?? [])),
   delete: vi.fn(() => makeQuery([])),
+  // Transação simulada: efetiva as gravações só se o callback terminar sem erro (senão, rollback)
+  transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
+    pendentes = [];
+    try {
+      const r = await fn(mockDb);
+      gravacoes.push(...pendentes);
+      return r;
+    } finally {
+      pendentes = null;
+    }
+  }),
 };
+const eqMock = vi.fn((...args: unknown[]) => ({ eq: args }));
 
 vi.mock("@workspace/db", () => ({
   db: mockDb,
@@ -39,7 +56,7 @@ vi.mock("@workspace/db", () => ({
   estudantesTable: tabela("estudantes", ["id", "usuarioId", "fotoId", "deletadoEm", "dataNascimento", "escolaId"]),
   estudanteEmailsTable: tabela("estudante_emails"),
   responsaveisEstudantesTable: tabela("responsaveis_estudantes"),
-  eq: vi.fn((...args: unknown[]) => ({ eq: args })), isNull: vi.fn(() => "isNull"), isNotNull: vi.fn(() => "isNotNull"),
+  eq: (...args: unknown[]) => eqMock(...args), isNull: vi.fn(() => "isNull"), isNotNull: vi.fn(() => "isNotNull"),
   and: vi.fn((...args: unknown[]) => ({ and: args })), ne: vi.fn(() => "ne"),
   inArray: vi.fn(() => "inArray"), ilike: vi.fn(() => "ilike"), or: vi.fn(() => "or"),
   sql: vi.fn(() => ({ sql: true })), count: vi.fn(() => "count"), asc: vi.fn((c) => c),
@@ -99,6 +116,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
   vi.resetModules();
   gravacoes.length = 0;
+  pendentes = null;
   respostasInsert.length = 0;
   respostasUpdate.length = 0;
   mockDb.select.mockReset();
@@ -118,6 +136,8 @@ function proprio(opts: { dataUsuario?: string | null; roles?: string[]; estudant
     .mockReturnValueOnce(makeQuery([{ id: "p1", dataNascimento: opts.dataUsuario ?? null }]))
     .mockReturnValueOnce(makeQuery((opts.roles ?? []).map((nome) => ({ nome }))))
     .mockReturnValueOnce(makeQuery(opts.estudante ? [opts.estudante] : []));
+  // gravarFotoEstudante confere o estudante (na escola) antes de gravar
+  if (opts.estudante) mockDb.select.mockReturnValueOnce(makeQuery([{ id: opts.estudante.id }]));
 }
 
 const enviar = async (id: string, como: string, fotoBase64 = FOTO) =>
@@ -150,6 +170,63 @@ describe("PUT /api/usuarios/:id/foto — próprio usuário sem usuarios:manage",
       fotoId: "foto-e", fotoStorageKey: null, fotoIv: null, fotoMimeType: null,
       fotoTamanhoBytes: null, fotoHashIntegridade: null, fotoDados: null,
     });
+    expect(mockDb.transaction).toHaveBeenCalledTimes(1);
+    // auditoria das duas entidades
+    expect(auditoria).toHaveBeenCalledTimes(2);
+    expect(auditoria).toHaveBeenCalledWith(expect.objectContaining({ tabela: "usuarios", registroId: "p1", endpoint: "PUT /api/usuarios/p1/foto" }));
+    expect(auditoria).toHaveBeenCalledWith(expect.objectContaining({ tabela: "estudantes", registroId: "e1", endpoint: "PUT /api/usuarios/p1/foto" }));
+  });
+
+  it("busca do estudante ligado é filtrada pela escola", async () => {
+    proprio({ roles: ["estudante"], estudante: { id: "e1", dataNascimento: ADULTO } });
+    respostasInsert.push([{ id: "foto-u" }], [{ id: "foto-e" }]);
+    respostasUpdate.push([{ id: "p1" }], [{ id: "e1", usuarioId: "p1" }]);
+    await enviar("p1", "p1");
+    expect(eqMock).toHaveBeenCalledWith("estudantes.usuarioId", "p1");
+    expect(eqMock).toHaveBeenCalledWith("estudantes.escolaId", "escola-1");
+  });
+
+  it("estudante ligado só em outra escola (busca filtrada vem vazia) + role estudante → 403 sem gravar", async () => {
+    proprio({ roles: ["estudante"], estudante: null });
+    const res = await enviar("p1", "p1");
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({ error: MSG_MENOR });
+    expect(mockDb.insert).not.toHaveBeenCalled();
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+
+  it("falha ao gravar a foto do estudante → erro e nada persistido (rollback), sem auditoria", async () => {
+    proprio({ roles: ["estudante"], estudante: { id: "e1", dataNascimento: ADULTO } });
+    respostasInsert.push([{ id: "foto-u" }], [{ id: "foto-e" }]);
+    respostasUpdate.push([{ id: "p1" }], new Error("falha no banco"));
+    const res = await enviar("p1", "p1");
+    expect(res.status).toBe(400);
+    expect(gravacoes).toEqual([]);
+    expect(auditoria).not.toHaveBeenCalled();
+  });
+
+  it("estudante ligado sumiu da escola entre a checagem e a gravação → 409 e nada persistido", async () => {
+    mockDb.select
+      .mockReturnValueOnce(makeQuery([]))
+      .mockReturnValueOnce(makeQuery([{ id: "p1" }]))
+      .mockReturnValueOnce(makeQuery([{ nome: "estudante" }]))
+      .mockReturnValueOnce(makeQuery([{ id: "e1", dataNascimento: ADULTO }]))
+      .mockReturnValueOnce(makeQuery([])); // conferência dentro da transação
+    respostasInsert.push([{ id: "foto-u" }]);
+    respostasUpdate.push([{ id: "p1" }]);
+    const res = await enviar("p1", "p1");
+    expect(res.status).toBe(409);
+    expect(gravacoes).toEqual([]);
+    expect(auditoria).not.toHaveBeenCalled();
+  });
+
+  it("usuário não encontrado no update → 404 e a foto não fica gravada", async () => {
+    proprio({ roles: ["professor"] });
+    respostasInsert.push([{ id: "foto-u" }]);
+    respostasUpdate.push([]);
+    const res = await enviar("p1", "p1");
+    expect(res.status).toBe(404);
+    expect(gravacoes).toEqual([]);
   });
 
   it("estudante menor → 403 com a mensagem e nenhuma gravação", async () => {
@@ -325,5 +402,34 @@ describe("PUT /api/usuarios/:id — resposta traz podeAlterarFoto", () => {
     const res = await request(app).put("/api/usuarios/p1").set("Cookie", await cookieDe("p1")).send({ dataNascimento: ADULTO });
     expect(res.status).toBe(200);
     expect(res.body.podeAlterarFoto).toBe(false);
+  });
+});
+
+describe("PUT /api/usuarios/:id/roles — invalida o cache de roles do usuário", () => {
+  const ROLE = "11111111-1111-4111-8111-111111111111";
+
+  it("depois de trocar os roles, buscarRoles consulta o banco de novo (role estudante vale na hora)", async () => {
+    const { buscarRoles } = await import("../lib/permissions.js");
+    mockDb.select.mockReturnValueOnce(makeQuery([{ nome: "professor" }]));
+    expect(await buscarRoles("alvo")).toEqual(["professor"]);
+    expect(await buscarRoles("alvo")).toEqual(["professor"]); // em cache
+
+    mockDb.select
+      .mockReturnValueOnce(makeQuery(PERM)) // permissões do gestor
+      .mockReturnValueOnce(makeQuery([{ dataNascimento: MENOR, escolaId: "escola-1" }])) // usuário alvo
+      .mockReturnValueOnce(makeQuery([{ id: ROLE }])); // role estudante (validarRegrasRoles)
+    const res = await request(app).put("/api/usuarios/alvo/roles").set("Cookie", await cookieDe("admin-1")).send({ roleIds: [ROLE] });
+    expect(res.status).toBe(200);
+
+    mockDb.select.mockReturnValueOnce(makeQuery([{ nome: "estudante" }]));
+    expect(await buscarRoles("alvo")).toEqual(["estudante"]);
+  });
+
+  it("sem a troca, o cache segue valendo", async () => {
+    const { buscarRoles } = await import("../lib/permissions.js");
+    mockDb.select.mockReturnValueOnce(makeQuery([{ nome: "professor" }]));
+    await buscarRoles("alvo");
+    mockDb.select.mockReturnValueOnce(makeQuery([{ nome: "estudante" }]));
+    expect(await buscarRoles("alvo")).toEqual(["professor"]);
   });
 });

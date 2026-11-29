@@ -146,6 +146,34 @@ describe("MeuPerfilPage — foto de perfil", () => {
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive", title: "Erro ao salvar foto" }));
   });
 
+  it("upload em andamento (isPending) → nova captura é ignorada", async () => {
+    mocks.isPending = true;
+    try {
+      responder({ ...PERFIL, podeAlterarFoto: true });
+      renderPagina();
+      fireEvent.click(await screen.findByRole("button", { name: "Alterar foto" }));
+      fireEvent.click(await screen.findByRole("button", { name: "capturar" }));
+      expect(mocks.mutate).not.toHaveBeenCalled();
+    } finally {
+      mocks.isPending = false;
+    }
+  });
+
+  it("duas capturas seguidas antes da resposta → um só upload; depois da resposta, libera de novo", async () => {
+    responder({ ...PERFIL, podeAlterarFoto: true });
+    renderPagina();
+    fireEvent.click(await screen.findByRole("button", { name: "Alterar foto" }));
+    const capturar = await screen.findByRole("button", { name: "capturar" });
+    fireEvent.click(capturar);
+    fireEvent.click(capturar);
+    expect(mocks.mutate).toHaveBeenCalledTimes(1);
+    const [, opts] = mocks.mutate.mock.calls[0] as [unknown, { onError: (e: unknown) => void; onSettled: () => void }];
+    opts.onError(new Error("falha"));
+    opts.onSettled();
+    fireEvent.click(capturar);
+    expect(mocks.mutate).toHaveBeenCalledTimes(2);
+  });
+
   it("cancelar fecha o diálogo sem enviar", async () => {
     responder({ ...PERFIL, podeAlterarFoto: true });
     renderPagina();

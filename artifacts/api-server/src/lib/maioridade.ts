@@ -1,9 +1,10 @@
 /**
  * Maioridade (18 anos). Usado no portal do estudante e na troca da própria foto (Meu Perfil).
  *
- * A idade compara só partes de calendário (ano, mês, dia): as da data de nascimento como estão
- * gravadas ("YYYY-MM-DD", sem fuso) com as de `hoje` no calendário local. Assim o resultado não
- * depende do fuso do servidor.
+ * A idade compara só partes de calendário (ano, mês, dia). A data de nascimento é lida como está
+ * gravada ("YYYY-MM-DD", sem conversão de fuso), então não "anda" um dia. Já `hoje` é o dia de
+ * calendário local do servidor (como antes): perto da meia-noite, o dia de referência segue o fuso
+ * do servidor, não o do usuário.
  */
 
 type DataNascimento = string | Date | null | undefined;
