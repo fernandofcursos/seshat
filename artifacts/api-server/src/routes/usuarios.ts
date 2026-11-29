@@ -5,7 +5,7 @@ import { z } from "zod";
 import { createHash, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
+import { requirePermissao, permitirManageOuProprio, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { enviarEmailBoasVindas } from "../lib/mailer.js";
 import { padraoBuscaNome } from "../lib/usuarios-busca.js";
@@ -286,7 +286,7 @@ router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: R
 });
 
 // GET /api/usuarios/:id
-router.get("/:id", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
+router.get("/:id", permitirManageOuProprio("usuarios:manage"), async (req: Request, res: Response) => {
   try {
     const permissoesId = await buscarPermissoes(req.usuarioId!);
     const isSuperAdminId = permissoesId.includes("admin-escolas:manage");
@@ -522,8 +522,16 @@ router.put("/:id/foto", requirePermissao("usuarios:manage"), async (req: Request
 });
 
 // PUT /api/usuarios/:id — atualizar dados do usuário
-router.put("/:id", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
+router.put("/:id", permitirManageOuProprio("usuarios:manage"), async (req: Request, res: Response) => {
   try {
+    // Quem não administra usuários só altera o próprio e-mail e a própria data de nascimento (Meu Perfil).
+    if (res.locals.acessoProprio) {
+      const permitidos = ["email", "dataNascimento"];
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      if (Object.keys(body).some((k) => !permitidos.includes(k))) {
+        return res.status(403).json({ error: "Você só pode alterar seu e-mail e sua data de nascimento." });
+      }
+    }
     if (process.env.NODE_ENV !== "production") {
       console.log("[PUT /api/usuarios/:id] body:", JSON.stringify(req.body));
     }

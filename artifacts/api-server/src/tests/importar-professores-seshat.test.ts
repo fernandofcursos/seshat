@@ -460,6 +460,32 @@ describe("servidores sem e-mail", () => {
     expect(r.erros).toEqual([]);
   });
 
+  it("reimportar o mesmo JSON sem e-mail é idempotente: mesmo usuário, mesmo e-mail fictício, coordenação única", async () => {
+    const j = jsonServidores([fernando(null)]);
+    await importarProfessoresSeshat(repo, contrato(j));
+    const idUsuario = servidor(FERNANDO)!.usuarioId;
+    const ficticio = emailDe(idUsuario);
+    const r = await importarProfessoresSeshat(repo, contrato(j));
+    expect(r.usuarios.criados).toBe(0);
+    expect(r.usuarios.semEmail).toBe(0);
+    expect(repo.dados.usuarios).toHaveLength(1);
+    expect(servidor(FERNANDO)!.usuarioId).toBe(idUsuario);
+    expect(emailDe(idUsuario)).toBe(ficticio);
+    expect(repo.dados.coordenadorCursos).toEqual([{ usuarioId: idUsuario, cursoId: "curso-tds" }]);
+    expect(repo.dados.usuariosRoles.filter((x) => x.usuarioId === idUsuario)).toHaveLength(1);
+  });
+
+  it("papel ausente bloqueia o usuário fictício: servidor gravado, aviso e nenhum usuário", async () => {
+    repo.dados.roles = repo.dados.roles.filter((x) => x.nome !== "coordenador");
+    const r = await importarProfessoresSeshat(repo, contrato(jsonServidores([fernando(null)])));
+    expect(repo.dados.usuarios).toHaveLength(0);
+    expect(servidor(FERNANDO)).toBeDefined();
+    expect(servidor(FERNANDO)!.usuarioId).toBeNull();
+    expect(r.usuarios.semEmail).toBe(0);
+    expect(r.usuarios.criados).toBe(0);
+    expect(r.erros.some((e) => e.includes("perfil coordenador não cadastrado no Seshat; usuário não criado"))).toBe(true);
+  });
+
   it("e-mail real já usado por outro usuário: mantém o pendente e avisa", async () => {
     await importarProfessoresSeshat(repo, contrato(jsonServidores([fernando(null)])));
     repo.dados.usuarios.push({ id: "u-outra", nome: "Outro", emailHash: hashEmail(REAL), escola: "outra" });
