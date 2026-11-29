@@ -4,6 +4,7 @@
 // e só quando tudo dela foi resolvido. Mensagens identificam o servidor pelo nome — nunca e-mail ou chave.
 import { descreverErroBanco } from "../erro-banco.js";
 import { criptografarEmail } from "../crypto.js";
+import { ehEmailFicticio, gerarEmailFicticio } from "../email-ficticio.js";
 import type { AulaJson, ContratoProfessoresV1, JornadaJson, ServidorJson, VinculoJson } from "./contrato.js";
 import {
   ErroEmailEmUso, ErroImportacao, ErroNomeDisciplinaEmUso, ErroSiglaEmUso,
@@ -13,7 +14,7 @@ import { chaveNome, hashEmail, mesclar, normalizar, semRepetidos, sha256, siglaC
 
 export type ResultadoImportacaoProfessores = {
   servidores: { criados: number; atualizados: number; unidos: number };
-  usuarios: { criados: number; ligados: number };
+  usuarios: { criados: number; ligados: number; semEmail: number };
   disciplinas: { criadas: number; existentes: number };
   ofertas: { criadas: number };
   coordenacao: { ligados: number };
@@ -41,7 +42,7 @@ export async function importarProfessoresSeshat(
 ): Promise<ResultadoImportacaoProfessores> {
   const r: ResultadoImportacaoProfessores = {
     servidores: { criados: 0, atualizados: 0, unidos: 0 },
-    usuarios: { criados: 0, ligados: 0 },
+    usuarios: { criados: 0, ligados: 0, semEmail: 0 },
     disciplinas: { criadas: 0, existentes: 0 },
     ofertas: { criadas: 0 },
     coordenacao: { ligados: 0 },
@@ -82,6 +83,7 @@ export async function importarProfessoresSeshat(
       if (res.unido) r.servidores.unidos++;
       if (res.usuarioCriado) r.usuarios.criados++;
       if (res.usuarioLigado) r.usuarios.ligados++;
+      if (res.usuarioSemEmail) r.usuarios.semEmail++;
       r.coordenacao.ligados += res.coordenacoesNovas;
       r.erros.push(...res.avisos.map((a) => `Servidor "${s.nome}": ${a}`));
     } catch (err) {
@@ -218,7 +220,7 @@ async function criarDisciplinaComSigla(repo: RepositorioProfessores, nome: strin
 
 type ResultadoServidor = {
   id: string; usuarioId: string | null; criado: boolean; unido: boolean;
-  usuarioCriado: boolean; usuarioLigado: boolean; coordenacoesNovas: number; avisos: string[];
+  usuarioCriado: boolean; usuarioLigado: boolean; usuarioSemEmail: boolean; coordenacoesNovas: number; avisos: string[];
 };
 
 type ContextoUniao = { chavesDoJson: Set<string>; nomesDoJson: Map<string, number> };
@@ -243,6 +245,15 @@ async function gravarServidor(
       unido = true;
     } else if (semEmail.length >= 1) {
       avisos.push("nome ambíguo para união com cadastro sem e-mail; criado cadastro novo");
+    }
+  }
+  // Linha sem e-mail de quem já foi importado com e-mail: reutiliza o cadastro (sem trocar chave nem e-mail).
+  if (!atual && !s.email) {
+    const comEmail = await tx.servidoresComEmailPorNome(nomeHash);
+    const homonimoNoJson = (contexto.nomesDoJson.get(nomeHash) ?? 0) > 1;
+    if (comEmail.length === 1 && !homonimoNoJson && !contexto.chavesDoJson.has(comEmail[0].chaveHash)) {
+      atual = comEmail[0];
+      avisos.push("veio sem e-mail; usado o cadastro existente");
     }
   }
 
@@ -279,18 +290,20 @@ async function gravarServidor(
 
   let usuarioCriado = false;
   let usuarioLigado = false;
-  if (emailHash && s.email) {
-    // Perfis do servidor (todos os do cadastro, após a união) → roles; role ausente impede criar/ligar.
-    const perfis = unirListas(atual?.perfis ?? null, s.perfis) ?? [];
-    const roleIds: string[] = [];
-    let faltaRole = false;
-    for (const nomeRole of new Set(perfis.map((p) => ROLE_DO_PERFIL[p]).filter(Boolean))) {
-      if (!roles.has(nomeRole)) roles.set(nomeRole, await tx.buscarRole(nomeRole));
-      const roleId = roles.get(nomeRole);
-      if (roleId) roleIds.push(roleId);
-      else { faltaRole = true; avisos.push(`perfil ${nomeRole} não cadastrado no Seshat; usuário não criado`); }
-    }
+  let usuarioSemEmail = false;
+  // Perfis do servidor (todos os do cadastro, após a união) → roles; role ausente impede criar/ligar.
+  const perfis = unirListas(atual?.perfis ?? null, s.perfis) ?? [];
+  const roleIds: string[] = [];
+  let faltaRole = false;
+  for (const nomeRole of new Set(perfis.map((p) => ROLE_DO_PERFIL[p]).filter(Boolean))) {
+    if (!roles.has(nomeRole)) roles.set(nomeRole, await tx.buscarRole(nomeRole));
+    const roleId = roles.get(nomeRole);
+    if (roleId) roleIds.push(roleId);
+    else { faltaRole = true; avisos.push(`perfil ${nomeRole} não cadastrado no Seshat; usuário não criado`); }
+  }
 
+  if (emailHash && s.email) {
+    const emailReal = s.email.trim().toLowerCase();
     if (!usuarioId && !faltaRole) {
       const existente = await tx.buscarUsuarioPorEmailHash(emailHash);
       if (existente) {
@@ -299,9 +312,7 @@ async function gravarServidor(
         else { usuarioId = existente; usuarioLigado = true; }
       } else {
         try {
-          usuarioId = await tx.criarUsuario({
-            nome: s.nome, emailEncrypted: criptografarEmail(s.email.trim().toLowerCase()), emailHash,
-          });
+          usuarioId = await tx.criarUsuario({ nome: s.nome, emailEncrypted: criptografarEmail(emailReal), emailHash });
           usuarioCriado = true;
         } catch (err) {
           if (!(err instanceof ErroEmailEmUso)) throw err;
@@ -309,9 +320,25 @@ async function gravarServidor(
         }
       }
       if (usuarioId) await tx.atualizarServidor(id, { usuarioId });
+    } else if (usuarioId && ehEmailFicticio(await tx.emailDoUsuario(usuarioId))) {
+      // O e-mail real chegou para quem entrou com e-mail pendente: troca o fictício pelo real.
+      try {
+        await tx.atualizarEmailUsuario(usuarioId, { emailEncrypted: criptografarEmail(emailReal), emailHash });
+      } catch (err) {
+        if (!(err instanceof ErroEmailEmUso)) throw err;
+        avisos.push("e-mail já usado por outro usuário; mantido e-mail pendente");
+      }
     }
-    if (usuarioId) for (const roleId of roleIds) await tx.garantirUsuarioRole(usuarioId, roleId);
+  } else if (!usuarioId && !faltaRole && !atual?.emailHash) {
+    // Sem e-mail: usuário com e-mail fictício (entra pelo código de acesso) até o real ser informado.
+    const ficticio = gerarEmailFicticio();
+    usuarioId = await tx.criarUsuario({ nome: s.nome, emailEncrypted: criptografarEmail(ficticio), emailHash: hashEmail(ficticio) });
+    usuarioCriado = true;
+    usuarioSemEmail = true;
+    avisos.push("sem e-mail; usuário criado com e-mail pendente (entra pelo código de acesso)");
+    await tx.atualizarServidor(id, { usuarioId });
   }
+  if (usuarioId) for (const roleId of roleIds) await tx.garantirUsuarioRole(usuarioId, roleId);
 
   // Coordenador com usuário → cursos que coordena (coordenador_cursos); só acrescenta, nunca remove.
   let coordenacoesNovas = 0;
@@ -323,7 +350,7 @@ async function gravarServidor(
     }
   }
 
-  return { id, usuarioId, criado: !atual, unido, usuarioCriado, usuarioLigado, coordenacoesNovas, avisos };
+  return { id, usuarioId, criado: !atual, unido, usuarioCriado, usuarioLigado, usuarioSemEmail, coordenacoesNovas, avisos };
 }
 
 // ── Grade ───────────────────────────────────────────────────────────────────

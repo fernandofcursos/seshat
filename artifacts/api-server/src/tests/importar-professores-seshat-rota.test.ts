@@ -33,7 +33,7 @@ vi.mock("../lib/importar-base-alunos/repositorio-drizzle.js", () => ({ criarRepo
 
 const RESULTADO = {
   servidores: { criados: 2, atualizados: 0, unidos: 0 },
-  usuarios: { criados: 1, ligados: 0 },
+  usuarios: { criados: 1, ligados: 0, semEmail: 0 },
   disciplinas: { criadas: 1, existentes: 0 },
   ofertas: { criadas: 1 },
   grade: { substituidas: 1, mantidas: 1, vinculos: 1, aulas: 1, jornada: 1 },
