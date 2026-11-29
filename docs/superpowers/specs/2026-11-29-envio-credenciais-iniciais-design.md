@@ -14,7 +14,7 @@ Calendário real: professores/coordenadores/equipes são carregados **antes** da
 **Objetivos**
 - Nova tela "Enviar e-mails iniciais": filtro por perfil, lista com status, seleção e envio.
 - Menu: **Manutenção → Carga de Dados → Importar dados** (abre `/importar`) **e Enviar e-mails iniciais**. O submenu "Importação" com 5 itens apontando para a mesma página some.
-- Remetente de **todo** e-mail do sistema fixo: `noreplay.seshat.etsm@gmail.com` (grafia confirmada com o responsável).
+- Remetente de **todo** e-mail do sistema fixo: `Seshat <noreply@seshat.app.br>`. O responsável pediu inicialmente `noreplay.seshat.etsm@gmail.com`, mas o Resend não aceita remetente Gmail; o domínio `seshat.app.br` já está verificado no Resend (SPF, DKIM, envio habilitado em 29/11/2026), então o remetente passou para ele (decisão do responsável).
 - Trilha de auditoria de cada envio (quem, quando, para quantos, resultado), sem senha.
 
 **Não-objetivos**
@@ -59,7 +59,7 @@ Migração em `scripts/migrate-envio-credenciais-iniciais.sql`, com RLS por `esc
 - Resposta: contagens (`enviados`, `falhas`, `ignorados`) e lista de falhas por usuário, sem dados sensíveis.
 - Permissão nova `credenciais:enviar`, concedida aos mesmos papéis que têm `import:execute`; `requireTenant`.
 - Auditoria: uma entrada por chamada (usuário, filtro, totais) + registro por usuário na tabela do §5.2.
-- Limite por chamada (ex.: 200 usuários) e envio sequencial com pausa curta, por causa da cota do Gmail (~500/dia no SMTP). A tela mostra o que sobrou e permite continuar depois; como a fila é derivada de `primeiro_acesso`/status, continuar é só filtrar "Nunca enviado/falhou".
+- Limite por chamada (500 usuários) e envio sequencial com pausa curta, para respeitar a taxa da API do Resend. A tela mostra o que sobrou e permite continuar depois; como a fila é derivada de `primeiro_acesso`/status, continuar é só filtrar "Nunca enviado/falhou".
 
 ### 5.4 Tela (`/carga-dados/enviar-emails`)
 Filtro de perfil (todos os papéis que existam na escola) + status + busca; tabela com checkbox, "selecionar todos do filtro", botão **Enviar e-mails (n)** com confirmação ("serão geradas senhas novas; e-mails anteriores deixam de valer"), resultado ao final com falhas. Ao concluir uma importação, `/importar` mostra um atalho para esta tela.
@@ -68,7 +68,7 @@ Filtro de perfil (todos os papéis que existam na escola) + status + busca; tabe
 `Manutenção → Carga de Dados` (ícone `Upload`) com dois itens: **Importar dados** (`/importar`) e **Enviar e-mails iniciais** (`/carga-dados/enviar-emails`). Visível para `import:execute` ou `credenciais:enviar`.
 
 ### 5.6 Remetente fixo
-`mailer.ts` define a constante `REMETENTE = "Seshat <noreplay.seshat.etsm@gmail.com>"` usada em **todos** os envios (ignora `SMTP_FROM`/`RESEND_FROM`). Transporte: SMTP do Gmail (`SMTP_HOST=smtp.gmail.com`, `SMTP_USER=noreplay.seshat.etsm@gmail.com`, `SMTP_PASS` = **senha de app** da conta, só em variável de ambiente). Resend não aceita remetente Gmail (exige domínio verificado): com remetente fixo o caminho Resend é desativado. Atualizar `seshat-mailer` e `env.dev`.
+`mailer.ts` define a constante `REMETENTE = "Seshat <noreply@seshat.app.br>"` usada em **todos** os envios (ignora `SMTP_FROM`/`RESEND_FROM`). Transporte principal: Resend (`RESEND_API_KEY` com permissão *Sending access* restrita ao domínio, só em variável de ambiente, nunca no repositório nem no chat). SMTP continua como reserva e a captura local como fallback de desenvolvimento; o remetente é o mesmo nos três. Recomendado (fora do código): registro DMARC `_dmarc.seshat.app.br` com `p=none`. Atualizar `seshat-mailer` e `env.dev`.
 
 ### 5.7 Segurança e LGPD
 - Senha gerada por `crypto.randomBytes`, bcrypt custo 12, existe só em memória até o `sendMail`.
@@ -77,11 +77,11 @@ Filtro de perfil (todos os papéis que existam na escola) + status + busca; tabe
 - Finalidade e minimização: nenhum dado novo de pessoa é coletado; a tabela de envios guarda só ids/status (base: execução do vínculo escolar). Retenção da tabela: alinhada à política de auditoria existente.
 
 ### 5.8 Testes (TDD)
-Rota: sem permissão → 403; outro tenant → não lista; usuário com `primeiro_acesso = false` é ignorado e a senha dele não muda; falha de envio vira `falhou` e mantém pendente; resposta e auditoria não contêm senha; filtro por perfil; e-mail fictício excluído. Mailer: remetente fixo; corpo omitido no log de captura. Front: item do menu e tela (filtro, seleção, confirmação).
+Rota: sem permissão → 403; outro tenant → não lista; usuário com `primeiro_acesso = false` é ignorado e a senha dele não muda; falha de envio vira `falhou` e mantém pendente; resposta e auditoria não contêm senha; filtro por perfil; e-mail fictício excluído. Mailer: remetente fixo `noreply@seshat.app.br` em Resend, SMTP e captura; corpo omitido no log de captura. Front: item do menu e tela (filtro, seleção, confirmação).
 
 ## 6. Deixado ao implementador
 Nomes exatos de colunas/arquivos, textos da tela, tamanho do lote e da pausa, paginação, paleta/ícones seguindo o padrão do menu atual.
 
 ## 7. Pendências para o responsável
-- Confirmar que a conta `noreplay.seshat.etsm@gmail.com` terá **senha de app** configurada em `SMTP_PASS` (sem isso nenhum e-mail sai).
-- Confirmar que desativar o Resend é aceitável.
+- Criar a `RESEND_API_KEY` (Sending access, domínio `seshat.app.br`) e configurá-la no ambiente de produção.
+- (Opcional) criar o registro DMARC no Cloudflare.
