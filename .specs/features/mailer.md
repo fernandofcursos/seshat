@@ -211,7 +211,7 @@ Resposta:
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=noreplay.seshat.etsm@gmail.com
-SMTP_PASS=jbvwwogmeuuexlfr
+SMTP_PASS=************
 SMTP_FROM=Seshat <noreplay.seshat.etsm@gmail.com>
 ```
 
