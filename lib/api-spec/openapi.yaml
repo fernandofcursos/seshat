@@ -1182,6 +1182,7 @@ paths:
           description: Termo buscado no nome (aparado; vazio = sem filtro).
           schema:
             type: string
+            maxLength: 100
         - name: pagina
           in: query
           required: false

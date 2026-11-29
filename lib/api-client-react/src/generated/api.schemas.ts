@@ -425,6 +425,7 @@ disciplinaId?: string;
 export type ListUsuariosParams = {
 /**
  * Termo buscado no nome (aparado; vazio = sem filtro).
+ * @maxLength 100
  */
 busca?: string;
 /**

@@ -116,7 +116,10 @@ const inteiroQuery = (nome: string, max?: number) => {
 };
 
 const listarUsuariosQuerySchema = z.object({
-  busca: z.string({ invalid_type_error: "O parâmetro 'busca' deve ser um texto." }).optional(),
+  busca: z
+    .string({ invalid_type_error: "O parâmetro 'busca' deve ser um texto." })
+    .max(100, { message: "O parâmetro 'busca' deve ter no máximo 100 caracteres." })
+    .optional(),
   pagina: inteiroQuery("pagina").default(1),
   porPagina: inteiroQuery("porPagina", 100).default(20),
 });

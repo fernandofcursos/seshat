@@ -1065,6 +1065,7 @@ export default function UsuariosPage() {
               type="search"
               placeholder="Buscar por nome"
               autoComplete="off"
+              maxLength={100}
               value={buscaDigitada}
               onChange={(e) => setBuscaDigitada(e.target.value)}
               className="pl-9"
@@ -1094,10 +1095,12 @@ export default function UsuariosPage() {
           </div>
         ) : (
           <>
-            {(usuarios as unknown as Usuario[] | undefined)?.map((u) => (
-              <UsuarioRow key={u.id} usuario={u} allRoles={allRoles} allDisciplinas={allDisciplinas} onDelete={handleDelete} currentUserId={me?.id} />
-            ))}
-            <Paginacao pagina={pagina} porPagina={POR_PAGINA} total={total} onMudar={setPagina} />
+            <div data-testid="lista-usuarios" aria-busy={isPlaceholderData} className="space-y-3">
+              {(usuarios as unknown as Usuario[] | undefined)?.map((u) => (
+                <UsuarioRow key={u.id} usuario={u} allRoles={allRoles} allDisciplinas={allDisciplinas} onDelete={handleDelete} currentUserId={me?.id} />
+              ))}
+            </div>
+            <Paginacao pagina={pagina} porPagina={POR_PAGINA} total={total} onMudar={setPagina} carregando={isPlaceholderData} />
           </>
         )}
       </div>

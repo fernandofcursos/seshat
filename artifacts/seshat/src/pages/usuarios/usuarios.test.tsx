@@ -7,7 +7,7 @@ type Resposta = { itens: unknown[]; total: number; pagina: number; porPagina: nu
 
 const estado = vi.hoisted(() => ({
   chamadas: [] as Params[],
-  responder: (_p: Params): { data?: Resposta; isLoading: boolean; isError: boolean } => ({ isLoading: true, isError: false }),
+  responder: (_p: Params): { data?: Resposta; isLoading: boolean; isError: boolean; isPlaceholderData?: boolean } => ({ isLoading: true, isError: false }),
 }));
 
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -17,7 +17,7 @@ vi.mock("@workspace/api-client-react", () => {
   return {
     useListUsuarios: (params: Params) => {
       estado.chamadas.push(params);
-      return { ...estado.responder(params), isPlaceholderData: false };
+      return { isPlaceholderData: false, ...estado.responder(params) };
     },
     getListUsuariosQueryKey: (params?: Params) => ["/api/usuarios", ...(params ? [params] : [])],
     useListRolesDisponiveis: () => ({ data: [] }),
@@ -137,6 +137,30 @@ describe("UsuariosPage — busca e paginação", () => {
     };
     rerenderPagina();
     expect(ultima()).toMatchObject({ pagina: 54 });
+  });
+
+  it("página atual tem estilo preenchido (primário), não só contorno", () => {
+    renderPagina();
+    const atual = screen.getByRole("button", { name: "Página 1" });
+    expect(atual).toHaveClass("bg-primary", "text-primary-foreground");
+    expect(screen.getByRole("button", { name: "Página 2" })).not.toHaveClass("bg-primary");
+  });
+
+  it("reticências têm texto para leitor de tela", () => {
+    renderPagina();
+    const nav = screen.getByRole("navigation", { name: "Paginação" });
+    expect(within(nav).getByText("Mais páginas")).toHaveClass("sr-only");
+  });
+
+  it("enquanto a nova página carrega (dados anteriores), a lista fica aria-busy e mostra 'Carregando…'", () => {
+    estado.responder = (p) => ({ ...servidorFalso(p), isPlaceholderData: true });
+    const { rerenderPagina } = renderPagina();
+    expect(screen.getByTestId("lista-usuarios")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Carregando…");
+    estado.responder = servidorFalso;
+    rerenderPagina();
+    expect(screen.getByTestId("lista-usuarios")).toHaveAttribute("aria-busy", "false");
+    expect(screen.queryByText("Carregando…")).toBeNull();
   });
 
   it("carregando não mostra lista nem paginação; erro mostra a mensagem atual", () => {

@@ -27,8 +27,8 @@ export function faixaMostrando(pagina: number, porPagina: number, total: number)
 }
 
 export function Paginacao({
-  pagina, porPagina, total, onMudar,
-}: { pagina: number; porPagina: number; total: number; onMudar: (pagina: number) => void }) {
+  pagina, porPagina, total, onMudar, carregando = false,
+}: { pagina: number; porPagina: number; total: number; onMudar: (pagina: number) => void; carregando?: boolean }) {
   if (total <= porPagina) return null;
   const totalPaginas = Math.ceil(total / porPagina);
 
@@ -48,12 +48,15 @@ export function Paginacao({
           {paginasVisiveis(pagina, totalPaginas).map((p, i) =>
             p === "…" ? (
               <PaginationItem key={`reticencias-${i}`}>
-                <span aria-hidden className="flex h-9 w-6 items-center justify-center text-muted-foreground">…</span>
+                <span className="flex h-9 w-6 items-center justify-center text-muted-foreground">
+                  <span aria-hidden>…</span>
+                  <span className="sr-only">Mais páginas</span>
+                </span>
               </PaginationItem>
             ) : (
               <PaginationItem key={p}>
                 <Button
-                  variant={p === pagina ? "outline" : "ghost"} size="icon" className="vd-foco tabular-nums"
+                  variant={p === pagina ? "default" : "ghost"} size="icon" className="vd-foco tabular-nums"
                   aria-label={`Página ${p}`} aria-current={p === pagina ? "page" : undefined}
                   onClick={() => onMudar(p)}
                 >
@@ -75,6 +78,9 @@ export function Paginacao({
       </Pagination>
       <p className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
         {faixaMostrando(pagina, porPagina, total)}
+      </p>
+      <p role="status" className="min-h-5 text-sm text-muted-foreground">
+        {carregando ? "Carregando…" : ""}
       </p>
     </div>
   );

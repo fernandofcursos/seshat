@@ -116,6 +116,22 @@ describe("GET /api/usuarios — busca e paginação", () => {
     });
   }
 
+  it("busca com mais de 100 caracteres → 400 com mensagem em português", async () => {
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    const res = await request(app).get(`/api/usuarios?busca=${"a".repeat(101)}`).set("Cookie", await cookie());
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("O parâmetro 'busca' deve ter no máximo 100 caracteres.");
+  });
+
+  it("busca com 100 caracteres é aceita", async () => {
+    mockDb.select
+      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery([{ total: 0 }]))
+      .mockReturnValueOnce(makeQuery([]));
+    const res = await request(app).get(`/api/usuarios?busca=${"a".repeat(100)}`).set("Cookie", await cookie());
+    expect(res.status).toBe(200);
+  });
+
   it("responde no formato paginado, com limit/offset corretos e enriquecimento em lote", async () => {
     const regPagina: Record<string, unknown[]> = {};
     const u1 = usuario("u1", "Ana", { fotoId: "f-ana" });

@@ -784,6 +784,8 @@ export const SetRolePermissoesResponse = zod.object({
  *
  * @summary Lista paginada de usuários, com busca por nome
  */
+export const listUsuariosQueryBuscaMax = 100;
+
 export const listUsuariosQueryPaginaDefault = 1;
 
 export const listUsuariosQueryPorPaginaDefault = 20;
@@ -792,7 +794,7 @@ export const listUsuariosQueryPorPaginaMax = 100;
 
 
 export const ListUsuariosQueryParams = zod.object({
-  "busca": zod.coerce.string().optional().describe('Termo buscado no nome (aparado; vazio = sem filtro).'),
+  "busca": zod.coerce.string().max(listUsuariosQueryBuscaMax).optional().describe('Termo buscado no nome (aparado; vazio = sem filtro).'),
   "pagina": zod.coerce.number().min(1).default(listUsuariosQueryPaginaDefault),
   "porPagina": zod.coerce.number().min(1).max(listUsuariosQueryPorPaginaMax).default(listUsuariosQueryPorPaginaDefault)
 })
