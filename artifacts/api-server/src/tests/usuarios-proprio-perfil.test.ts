@@ -17,14 +17,7 @@ const mockDb = {
   delete: vi.fn(() => makeQuery([])),
 };
 
-const inArrayMock = vi.fn((...args: unknown[]) => ({ inArray: args }));
 
-/** Query que registra o argumento de `where`. */
-function comWhere(result: unknown[], registro: unknown[]) {
-  const q = makeQuery(result) as Record<string, unknown>;
-  q.where = (w: unknown) => { registro.push(w); return q; };
-  return q;
-}
 const andMock = vi.fn((...args: unknown[]) => ({ and: args }));
 const eqMock = vi.fn((...args: unknown[]) => ({ eq: args }));
 const sqlMock = vi.fn((_strings: TemplateStringsArray, ...valores: unknown[]) => ({ sql: valores }));
@@ -41,7 +34,7 @@ vi.mock("@workspace/db", () => ({
   responsaveisEstudantesTable: tabela("responsaveis_estudantes"),
   eq: (...args: unknown[]) => eqMock(...args), isNull: vi.fn(() => "isNull"), isNotNull: vi.fn(() => "isNotNull"),
   and: (...args: unknown[]) => andMock(...args), ne: vi.fn(() => "ne"),
-  inArray: (...args: unknown[]) => inArrayMock(...args),
+  inArray: vi.fn(() => "inArray"),
   ilike: vi.fn(() => "ilike"), or: vi.fn(() => "or"),
   sql: (s: TemplateStringsArray, ...v: unknown[]) => sqlMock(s, ...v),
   count: vi.fn(() => "count"), asc: vi.fn((c) => c),
@@ -95,6 +88,7 @@ async function cookieDe(id: string) {
 let app: express.Express;
 beforeEach(async () => {
   vi.clearAllMocks();
+  vi.resetModules(); // zera o estado do rate limit entre testes
   for (const m of [mockDb.select, mockDb.insert, mockDb.update, mockDb.delete]) {
     m.mockReset();
     m.mockImplementation(() => makeQuery([]));
@@ -218,5 +212,69 @@ describe("Meu Perfil — quem tem usuarios:manage segue sem restrição", () => 
     const res = await request(app).put("/api/usuarios/admin-1").set("Cookie", await cookieDe("admin-1"))
       .send({ nome: "Admin Novo", primeiroAcesso: false });
     expect(res.status).toBe(200);
+  });
+});
+
+describe("Meu Perfil — proteções adicionais", () => {
+  it("próprio id + e-mail já usado por outro → 409 sem atualizar", async () => {
+    semManage();
+    mockDb.select.mockReturnValueOnce(makeQuery([{ id: "outro" }]));
+    const res = await request(app).put("/api/usuarios/p1").set("Cookie", await cookieDe("p1")).send({ email: "usado@real.com" });
+    expect(res.status).toBe(409);
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+
+  it("GET e PUT próprios aplicam o filtro de escola", async () => {
+    semManage();
+    mockDb.select.mockReturnValueOnce(makeQuery([usuario("p1", "Prof", "a@real.com")]));
+    await request(app).get("/api/usuarios/p1").set("Cookie", await cookieDe("p1"));
+    expect(eqMock).toHaveBeenCalledWith("usuarios.escolaId", "escola-1");
+    eqMock.mockClear();
+    mockDb.update.mockReturnValueOnce(makeQuery([usuario("p1", "Prof", "a@real.com")]));
+    await request(app).put("/api/usuarios/p1").set("Cookie", await cookieDe("p1")).send({ dataNascimento: "1990-05-20" });
+    expect(eqMock).toHaveBeenCalledWith("usuarios.escolaId", "escola-1");
+  });
+
+  it.each([['{"__proto__":{}}'], ["[]"]])("corpo %s de não gestor → 403", async (corpo) => {
+    semManage();
+    const res = await request(app).put("/api/usuarios/p1").set("Cookie", await cookieDe("p1"))
+      .set("Content-Type", "application/json").send(corpo);
+    expect(res.status).toBe(403);
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("Meu Perfil — rate limit de troca de e-mail", () => {
+  const trocar = async (n: number) => {
+    semManage();
+    mockDb.select.mockReturnValueOnce(makeQuery([]));
+    mockDb.update.mockReturnValueOnce(makeQuery([usuario("p1", "Prof", `n${n}@real.com`)]));
+    return request(app).put("/api/usuarios/p1").set("Cookie", await cookieDe("p1")).send({ email: `n${n}@real.com` });
+  };
+
+  it("5 trocas passam e a 6ª → 429", async () => {
+    for (let i = 1; i <= 5; i++) expect((await trocar(i)).status).toBe(200);
+    const res = await trocar(6);
+    expect(res.status).toBe(429);
+    expect(res.body).toEqual({ error: "Muitas tentativas de alterar o e-mail. Tente novamente em 1 hora." });
+  });
+
+  it("dataNascimento sem e-mail nunca é limitado nem contado", async () => {
+    for (let i = 0; i < 8; i++) {
+      mockDb.update.mockReturnValueOnce(makeQuery([usuario("p1", "Prof", "a@real.com")]));
+      const res = await request(app).put("/api/usuarios/p1").set("Cookie", await cookieDe("p1")).send({ dataNascimento: "1990-05-20" });
+      expect(res.status).toBe(200);
+    }
+    expect((await trocar(1)).status).toBe(200);
+  });
+
+  it("gestor nunca é limitado", async () => {
+    for (let i = 0; i < 8; i++) {
+      if (i === 0) mockDb.select.mockReturnValueOnce(makeQuery(PERM)); // permissões ficam em cache
+      mockDb.select.mockReturnValueOnce(makeQuery([]));
+      mockDb.update.mockReturnValueOnce(makeQuery([usuario("u1", "Ana", `m${i}@real.com`)]));
+      const res = await request(app).put("/api/usuarios/u1").set("Cookie", await cookieDe("admin-1")).send({ email: `m${i}@real.com` });
+      expect(res.status).toBe(200);
+    }
   });
 });

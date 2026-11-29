@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { db, usuariosTable, rolesTable, usuariosRolesTable, permissoesTable, rolesPermissoesTable, estudantesTable, estudanteEmailsTable, responsaveisEstudantesTable, eq, isNull, isNotNull, and, ne, inArray, ilike, or, sql, count, asc } from "@workspace/db";
 import { usuarioDisciplinasTable, disciplinaOfertasTable, disciplinasTable, cursosTable, turnosTable, coordenadorCursosTable, fotosTable } from "@workspace/db/schema";
+import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { createHash, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
@@ -15,6 +16,15 @@ import { criarRepositorioDrizzle } from "../lib/importar-base-alunos/repositorio
 import { criptografarFoto, descriptografarFoto, verificarIntegridade, criptografarEmail, descriptografarEmail as descriptografarEmailLib } from "../lib/crypto.js";
 
 const router = Router();
+
+// Quem edita o próprio e-mail sem `usuarios:manage` pode sondar, pelo 409, se um e-mail já existe;
+// limita por usuário (não por IP) e só conta troca de e-mail em acesso próprio.
+const emailProprioRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => String(req.usuarioId ?? "anonimo"),
+  skip: (req, res) => !(res.locals.acessoProprio && req.body && typeof req.body === "object" && "email" in req.body),
+  message: { error: "Muitas tentativas de alterar o e-mail. Tente novamente em 1 hora." },
+});
 router.use(requireAuth);
 
 
@@ -522,13 +532,13 @@ router.put("/:id/foto", requirePermissao("usuarios:manage"), async (req: Request
 });
 
 // PUT /api/usuarios/:id — atualizar dados do usuário
-router.put("/:id", permitirManageOuProprio("usuarios:manage"), async (req: Request, res: Response) => {
+router.put("/:id", permitirManageOuProprio("usuarios:manage"), emailProprioRateLimit, async (req: Request, res: Response) => {
   try {
     // Quem não administra usuários só altera o próprio e-mail e a própria data de nascimento (Meu Perfil).
     if (res.locals.acessoProprio) {
       const permitidos = ["email", "dataNascimento"];
-      const body = req.body && typeof req.body === "object" ? req.body : {};
-      if (Object.keys(body).some((k) => !permitidos.includes(k))) {
+      const body = req.body;
+      if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((k) => !permitidos.includes(k))) {
         return res.status(403).json({ error: "Você só pode alterar seu e-mail e sua data de nascimento." });
       }
     }
