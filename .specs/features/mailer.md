@@ -15,12 +15,12 @@ Sistema de envio de e-mails transacionais via SMTP configurável. Sem configura�
 | Variável | Descrição | Obrigatória |
 |---|---|---|
 | `RESEND_API_KEY` | API key do Resend (`re_xxx`) — modo recomendado, usa HTTPS/443 | Não |
-| `RESEND_FROM` | Remetente quando usando Resend (ex.: `Seshat <noreply@escola.br>`). Sem ela usa `onboarding@resend.dev` | Não |
 | `SMTP_HOST` | Servidor SMTP (ex.: `smtp.gmail.com`) — ignorado se Resend ativo | Não |
 | `SMTP_PORT` | Porta SMTP (padrão: 587; 465 = SSL) | Não |
 | `SMTP_USER` | Usuário SMTP | Não (junto com HOST) |
 | `SMTP_PASS` | Senha ou App Password | Não (junto com HOST) |
-| `SMTP_FROM` | Remetente SMTP (ex.: `Seshat <noreply@escola.br>`) | Não (padrão: `Seshat <noreply@seshat.local>`) |
+
+> **Remetente fixo:** todo e-mail sai de `Seshat <noreply@seshat.app.br>` (constante `REMETENTE` em `lib/mailer.ts`; domínio verificado no Resend). `RESEND_FROM` e `SMTP_FROM` foram removidas e são ignoradas.
 
 ---
 
@@ -205,15 +205,16 @@ Resposta:
 3. Verifique os logs do servidor — aparece URL de preview
 4. Acesse a URL para ver o e-mail capturado
 
-### Com SMTP Real (Gmail — configuração oficial do projeto)
+### Com SMTP real (reserva)
 
 ```env
-SMTP_HOST=smtp.gmail.com
+SMTP_HOST=smtp.exemplo.com
 SMTP_PORT=587
-SMTP_USER=noreplay.seshat.etsm@gmail.com
-SMTP_PASS=jbvwwogmeuuexlfr
-SMTP_FROM=Seshat <noreplay.seshat.etsm@gmail.com>
+SMTP_USER=usuario
+SMTP_PASS=<senha — nunca versionar>
 ```
+
+O remetente é sempre `noreply@seshat.app.br`; o servidor SMTP precisa aceitá-lo. Prefira o Resend.
 
 Verificar status: `GET /api/mailer/status` → `"modo": "smtp"`
 

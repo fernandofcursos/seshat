@@ -72,12 +72,12 @@ Filtro de perfil (todos os papéis que existam na escola) + status + busca; tabe
 
 ### 5.7 Segurança e LGPD
 - Senha gerada por `crypto.randomBytes`, bcrypt custo 12, existe só em memória até o `sendMail`.
-- O modo "captura local" do mailer hoje loga o e-mail inteiro: para e-mails de credenciais o log omite o corpo.
+- O log do mailer registra só assunto e destinatário (verificado no código); o risco real é a prévia pública do Ethereal em desenvolvimento e o conteúdo devolvido em `EnvioInfo.conteudo`. `enviarEmailBoasVindas` devolve `void`, e o teste do mailer garante que a senha nunca aparece em `console`.
 - Auditoria e logs registram apenas ids e totais; e-mail mascarado na tela.
 - Finalidade e minimização: nenhum dado novo de pessoa é coletado; a tabela de envios guarda só ids/status (base: execução do vínculo escolar). Retenção da tabela: alinhada à política de auditoria existente.
 
 ### 5.8 Testes (TDD)
-Rota: sem permissão → 403; outro tenant → não lista; usuário com `primeiro_acesso = false` é ignorado e a senha dele não muda; falha de envio vira `falhou` e mantém pendente; resposta e auditoria não contêm senha; filtro por perfil; e-mail fictício excluído. Mailer: remetente fixo `noreply@seshat.app.br` em Resend, SMTP e captura; corpo omitido no log de captura. Front: item do menu e tela (filtro, seleção, confirmação).
+Rota: sem permissão → 403; outro tenant → não lista; usuário com `primeiro_acesso = false` é ignorado e a senha dele não muda; falha de envio vira `falhou` e mantém pendente; resposta e auditoria não contêm senha; filtro por perfil; e-mail fictício excluído. Mailer: remetente fixo `noreply@seshat.app.br` em Resend, SMTP e captura; a senha não aparece em `console` (Resend e SMTP). Front: item do menu e tela (filtro, seleção, confirmação).
 
 ## 6. Deixado ao implementador
 Nomes exatos de colunas/arquivos, textos da tela, tamanho do lote e da pausa, paginação, paleta/ícones seguindo o padrão do menu atual.

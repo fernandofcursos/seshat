@@ -163,11 +163,7 @@ export default function MailerDiagnosticoPage() {
               <div className="rounded-md bg-green-50 border border-green-200 p-3 text-sm text-green-800 space-y-1">
                 <p><CheckCircle2 className="w-4 h-4 inline mr-1" />Resend configurado — envio via API HTTPS (porta 443).</p>
                 <p className="text-xs text-green-700">Remetente: <code>{status.from}</code></p>
-                <div className="rounded bg-amber-50 border border-amber-200 p-2 text-xs text-amber-800 mt-1 space-y-1">
-                  <p className="font-medium">Sem domínio verificado (modo de teste)</p>
-                  <p>O Resend só entrega e-mails para o <strong>próprio e-mail da conta</strong> até que um domínio seja verificado.</p>
-                  <p>Para enviar a qualquer destinatário: <a href="https://resend.com/domains" target="_blank" rel="noopener noreferrer" className="underline font-medium">resend.com/domains</a> → adicione e verifique seu domínio → defina <code>RESEND_FROM</code> no .env.</p>
-                </div>
+                <p className="text-xs text-green-700">Remetente fixo; domínio verificado em <a href="https://resend.com/domains" target="_blank" rel="noopener noreferrer" className="underline font-medium">resend.com/domains</a>.</p>
               </div>
             )}
             {status.modo === "smtp" && (

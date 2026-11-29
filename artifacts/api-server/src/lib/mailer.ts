@@ -215,7 +215,7 @@ export async function diagnosticoMailer(): Promise<{
       smtpHost: null,
       smtpUser: null,
       etherealUser: null,
-      from: process.env.RESEND_FROM ?? "onboarding@resend.dev (padrão de teste)",
+      from: REMETENTE,
       resendConfigured: true,
     };
   }
