@@ -9,6 +9,7 @@ import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { enviarEmailBoasVindas } from "../lib/mailer.js";
 import { padraoBuscaNome } from "../lib/usuarios-busca.js";
+import { ehEmailFicticio, emailParaResposta } from "../lib/email-ficticio.js";
 import { ligarResponsavelAoUsuario } from "../lib/importar-base-alunos/importar.js";
 import { criarRepositorioDrizzle } from "../lib/importar-base-alunos/repositorio-drizzle.js";
 import { criptografarFoto, descriptografarFoto, verificarIntegridade, criptografarEmail, descriptografarEmail as descriptografarEmailLib } from "../lib/crypto.js";
@@ -51,6 +52,8 @@ async function validarRegrasRoles(roleIds: string[], dataNascimento?: string | n
 
   return null;
 }
+
+const MSG_EMAIL_FICTICIO = "Informe um e-mail real";
 
 const createUsuarioSchema = z.object({
   email: z.string().email(),
@@ -97,7 +100,7 @@ router.get("/responsaveis", requirePermissao("usuarios:manage"), async (req: Req
       .where(and(inArray(usuariosTable.id, ids), isNull(usuariosTable.deletadoEm), escolaFilterResp));
 
     const resultado = rows
-      .map((u) => ({ id: u.id, nome: u.nome, codigoAcesso: u.codigoAcesso, email: descriptografarEmailLib(String(u.emailEncrypted)) }))
+      .map((u) => ({ id: u.id, nome: u.nome, codigoAcesso: u.codigoAcesso, ...emailParaResposta(descriptografarEmailLib(String(u.emailEncrypted))) }))
       .filter((u) => !q || u.nome?.toLowerCase().includes(q.toLowerCase()) || u.codigoAcesso.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()))
       .sort((a, b) => (a.nome ?? "").localeCompare(b.nome ?? ""));
 
@@ -122,9 +125,14 @@ const listarUsuariosQuerySchema = z.object({
     .optional(),
   pagina: inteiroQuery("pagina").default(1),
   porPagina: inteiroQuery("porPagina", 100).default(20),
+  emailPendente: z
+    .enum(["true", "false"], {
+      errorMap: () => ({ message: "O parâmetro 'emailPendente' deve ser 'true' ou 'false'." }),
+    })
+    .optional(),
 });
 
-// GET /api/usuarios?busca=&pagina=&porPagina= — lista paginada de usuários ativos com seus vínculos
+// GET /api/usuarios?busca=&pagina=&porPagina=&emailPendente= — lista paginada de usuários ativos com seus vínculos
 router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
     const permissoesChamador = await buscarPermissoes(req.usuarioId!);
@@ -138,7 +146,7 @@ router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: R
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Parâmetros inválidos." });
     }
-    const { busca, pagina, porPagina } = parsed.data;
+    const { busca, pagina, porPagina, emailPendente } = parsed.data;
 
     // Busca em qualquer parte do nome, sem diferenciar maiúsculas/minúsculas nem acentos.
     // O padrão vai como parâmetro da consulta (nunca interpolado no SQL).
@@ -147,11 +155,30 @@ router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: R
       ? sql`unaccent(lower(${usuariosTable.nome})) LIKE unaccent(lower(${padrao}))`
       : undefined;
 
-    const whereClause = and(
+    const whereEscopo = and(
       isNull(usuariosTable.deletadoEm),
       isSuperAdmin ? isNotNull(usuariosTable.escolaId) : eq(usuariosTable.escolaId, req.escolaId!),
       filtroBusca,
     );
+
+    // Só e-mail pendente: o e-mail é criptografado no banco, então os pendentes do escopo
+    // são identificados decriptando-os aqui; a paginação segue sobre esses ids.
+    let whereClause = whereEscopo;
+    if (emailPendente === "true") {
+      const escopo = await db
+        .select({ id: usuariosTable.id, emailEncrypted: usuariosTable.emailEncrypted })
+        .from(usuariosTable)
+        .where(whereEscopo);
+      const idsPendentes = escopo
+        .filter((u) => {
+          try { return ehEmailFicticio(descriptografarEmailLib(u.emailEncrypted)); } catch { return false; }
+        })
+        .map((u) => u.id);
+      if (idsPendentes.length === 0) {
+        return res.json({ itens: [], total: 0, pagina, porPagina });
+      }
+      whereClause = and(whereEscopo, inArray(usuariosTable.id, idsPendentes));
+    }
 
     const [[{ total } = { total: 0 }], usuarios] = await Promise.all([
       db.select({ total: count() }).from(usuariosTable).where(whereClause),
@@ -239,7 +266,7 @@ router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: R
         id:                u.id,
         nome:              u.nome,
         dataNascimento:    u.dataNascimento ?? null,
-        email:             descriptografarEmailLib(u.emailEncrypted),
+        ...emailParaResposta(descriptografarEmailLib(u.emailEncrypted)),
         codigoAcesso:      u.codigoAcesso,
         primeiroAcesso:    u.primeiroAcesso,
         fotoUrl,
@@ -299,7 +326,7 @@ router.get("/:id", requirePermissao("usuarios:manage"), async (req: Request, res
     res.json({
       id: u.id, nome: u.nome,
       dataNascimento: u.dataNascimento ?? null,
-      email: descriptografarEmailLib(u.emailEncrypted),
+      ...emailParaResposta(descriptografarEmailLib(u.emailEncrypted)),
       fotoUrl: fotoUrlSingle,
       codigoAcesso: u.codigoAcesso, primeiroAcesso: u.primeiroAcesso,
       bloqueadoAte: u.bloqueadoAte, ultimoLoginEm: u.ultimoLoginEm, criadoEm: u.criadoEm,
@@ -315,6 +342,7 @@ router.get("/:id", requirePermissao("usuarios:manage"), async (req: Request, res
 router.post("/", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
     const { email, nome, dataNascimento, roleIds, disciplinaOfertaIds, cursoIds, responsavelIds } = createUsuarioSchema.parse(req.body);
+    if (ehEmailFicticio(email)) return res.status(400).json({ error: MSG_EMAIL_FICTICIO });
 
     const erroRegra = await validarRegrasRoles(roleIds, dataNascimento);
     if (erroRegra) return res.status(422).json({ error: erroRegra });
@@ -398,6 +426,7 @@ router.post("/", requirePermissao("usuarios:manage"), async (req: Request, res: 
         id: u.id,
         nome: u.nome,
         email,
+        emailPendente: false,
         codigoAcesso,
         primeiroAcesso: true,
         roles: [],
@@ -504,6 +533,7 @@ router.put("/:id", requirePermissao("usuarios:manage"), async (req: Request, res
       dataNascimento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
       primeiroAcesso: z.boolean().optional(),
     }).parse(req.body);
+    if (ehEmailFicticio(email)) return res.status(400).json({ error: MSG_EMAIL_FICTICIO });
 
     const usuarioId = String(req.params.id);
     const setFields: Record<string, unknown> = { atualizadoEm: new Date() };
@@ -558,7 +588,7 @@ router.put("/:id", requirePermissao("usuarios:manage"), async (req: Request, res
       duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
     });
     const emailDecryptado = descriptografarEmailLib(u.emailEncrypted);
-    res.json({ id: u.id, nome: u.nome, email: emailDecryptado, dataNascimento: u.dataNascimento, primeiroAcesso: u.primeiroAcesso });
+    res.json({ id: u.id, nome: u.nome, ...emailParaResposta(emailDecryptado), dataNascimento: u.dataNascimento, primeiroAcesso: u.primeiroAcesso });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Dados inválidos";
     if (msg.includes("23505") || msg.includes("email_hash")) return res.status(409).json({ error: "Este e-mail já está cadastrado para outro usuário." });
@@ -695,7 +725,10 @@ router.post("/:id/resetar-senha", requirePermissao("usuarios:manage"), async (re
       duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
     });
 
-    res.json({ ok: true, senhaGerada });
+    // Usuário sem e-mail real: a senha é entregue pessoalmente; nada é enviado.
+    const semEmail = ehEmailFicticio(email);
+    res.json({ ok: true, senhaGerada, semEmail });
+    if (semEmail) return;
 
     enviarEmailBoasVindas(email, u.codigoAcesso ?? "", senhaGerada, u.nome).catch((err) => {
       console.error("[usuarios] falha ao enviar e-mail de reset de senha:", err);

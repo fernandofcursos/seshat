@@ -19,6 +19,7 @@ import { requireAuth } from "../lib/auth.js";
 import { signToken, setAuthCookie } from "../lib/auth.js";
 import { getChaveEncriptacao } from "../lib/crypto.js";
 import { registrarAuditoria } from "../lib/audit.js";
+import { emailParaResposta } from "../lib/email-ficticio.js";
 import { rolesTable, usuariosRolesTable, rolesPermissoesTable, permissoesTable } from "@workspace/db";
 
 const router = Router();
@@ -261,7 +262,7 @@ router.post("/facial/login", async (req: Request, res: Response) => {
   const { descriptografarEmail } = await import("../lib/crypto.js");
   res.json({
     id: usuario.id,
-    email: descriptografarEmail(usuario.emailEncrypted),
+    ...emailParaResposta(descriptografarEmail(usuario.emailEncrypted)),
     codigoAcesso: usuario.codigoAcesso,
     primeiroAcesso: usuario.primeiroAcesso,
     roles,
@@ -589,7 +590,7 @@ router.post("/digital/login/confirmar", async (req: Request, res: Response) => {
   const { descriptografarEmail } = await import("../lib/crypto.js");
   res.json({
     id: usuario.id,
-    email: descriptografarEmail(usuario.emailEncrypted),
+    ...emailParaResposta(descriptografarEmail(usuario.emailEncrypted)),
     codigoAcesso: usuario.codigoAcesso,
     primeiroAcesso: usuario.primeiroAcesso,
     roles,

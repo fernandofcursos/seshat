@@ -27,6 +27,7 @@ export const LoginBody = zod.object({
 export const LoginResponse = zod.object({
   "id": zod.string().uuid(),
   "email": zod.string(),
+  "emailPendente": zod.boolean().optional().describe('Usuário sem e-mail real (cadastrado com e-mail fictício). Quando true, `email` vem vazio.'),
   "codigoAcesso": zod.string(),
   "primeiroAcesso": zod.boolean(),
   "roles": zod.array(zod.string()),
@@ -49,6 +50,7 @@ export const LoginResponse = zod.object({
 export const GetMeResponse = zod.object({
   "id": zod.string().uuid(),
   "email": zod.string(),
+  "emailPendente": zod.boolean().optional().describe('Usuário sem e-mail real (cadastrado com e-mail fictício). Quando true, `email` vem vazio.'),
   "codigoAcesso": zod.string(),
   "primeiroAcesso": zod.boolean(),
   "roles": zod.array(zod.string()),
@@ -71,6 +73,7 @@ export const GetMeResponse = zod.object({
 export const RefreshTokenResponse = zod.object({
   "id": zod.string().uuid(),
   "email": zod.string(),
+  "emailPendente": zod.boolean().optional().describe('Usuário sem e-mail real (cadastrado com e-mail fictício). Quando true, `email` vem vazio.'),
   "codigoAcesso": zod.string(),
   "primeiroAcesso": zod.boolean(),
   "roles": zod.array(zod.string()),
@@ -804,7 +807,8 @@ export const listUsuariosQueryPorPaginaMax = 100;
 export const ListUsuariosQueryParams = zod.object({
   "busca": zod.coerce.string().max(listUsuariosQueryBuscaMax).optional().describe('Termo buscado no nome (aparado; vazio = sem filtro).'),
   "pagina": zod.coerce.number().min(1).default(listUsuariosQueryPaginaDefault),
-  "porPagina": zod.coerce.number().min(1).max(listUsuariosQueryPorPaginaMax).default(listUsuariosQueryPorPaginaDefault)
+  "porPagina": zod.coerce.number().min(1).max(listUsuariosQueryPorPaginaMax).default(listUsuariosQueryPorPaginaDefault),
+  "emailPendente": zod.enum(['true', 'false']).optional().describe('true = só usuários com e-mail pendente (sem e-mail real).')
 })
 
 export const ListUsuariosResponse = zod.object({
@@ -812,6 +816,7 @@ export const ListUsuariosResponse = zod.object({
   "id": zod.string().uuid(),
   "nome": zod.string().nullish(),
   "email": zod.string(),
+  "emailPendente": zod.boolean().optional().describe('Usuário sem e-mail real (cadastrado com e-mail fictício). Quando true, `email` vem vazio.'),
   "codigoAcesso": zod.string(),
   "primeiroAcesso": zod.boolean(),
   "fotoUrl": zod.string().nullable(),
@@ -864,6 +869,7 @@ export const UpdateUsuarioResponse = zod.object({
   "id": zod.string().uuid(),
   "nome": zod.string().nullish(),
   "email": zod.string(),
+  "emailPendente": zod.boolean().optional().describe('Usuário sem e-mail real (cadastrado com e-mail fictício). Quando true, `email` vem vazio.'),
   "codigoAcesso": zod.string(),
   "primeiroAcesso": zod.boolean(),
   "fotoUrl": zod.string().nullable(),
@@ -900,7 +906,8 @@ export const ResetarSenhaUsuarioParams = zod.object({
 })
 
 export const ResetarSenhaUsuarioResponse = zod.object({
-  "senhaGerada": zod.string()
+  "senhaGerada": zod.string(),
+  "semEmail": zod.boolean().describe('Usuário sem e-mail real; nenhum e-mail foi enviado (entregar a senha pessoalmente).')
 })
 
 
@@ -919,6 +926,7 @@ export const SetUsuarioDisciplinasResponse = zod.object({
   "id": zod.string().uuid(),
   "nome": zod.string().nullish(),
   "email": zod.string(),
+  "emailPendente": zod.boolean().optional().describe('Usuário sem e-mail real (cadastrado com e-mail fictício). Quando true, `email` vem vazio.'),
   "codigoAcesso": zod.string(),
   "primeiroAcesso": zod.boolean(),
   "fotoUrl": zod.string().nullable(),
@@ -972,6 +980,7 @@ export const UploadFotoUsuarioResponse = zod.object({
   "id": zod.string().uuid(),
   "nome": zod.string().nullish(),
   "email": zod.string(),
+  "emailPendente": zod.boolean().optional().describe('Usuário sem e-mail real (cadastrado com e-mail fictício). Quando true, `email` vem vazio.'),
   "codigoAcesso": zod.string(),
   "primeiroAcesso": zod.boolean(),
   "fotoUrl": zod.string().nullable(),

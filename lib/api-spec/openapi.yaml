@@ -1198,6 +1198,13 @@ paths:
             minimum: 1
             maximum: 100
             default: 20
+        - name: emailPendente
+          in: query
+          required: false
+          description: "true = só usuários com e-mail pendente (sem e-mail real)."
+          schema:
+            type: string
+            enum: ["true", "false"]
       responses:
         "200":
           description: Página de usuários
@@ -1502,6 +1509,9 @@ components:
           format: uuid
         email:
           type: string
+        emailPendente:
+          type: boolean
+          description: Usuário sem e-mail real (cadastrado com e-mail fictício). Quando true, `email` vem vazio.
         codigoAcesso:
           type: string
         primeiroAcesso:
@@ -2194,6 +2204,9 @@ components:
           nullable: true
         email:
           type: string
+        emailPendente:
+          type: boolean
+          description: Usuário sem e-mail real (cadastrado com e-mail fictício). Quando true, `email` vem vazio.
         dataNascimento:
           type: string
           format: date
@@ -2305,10 +2318,13 @@ components:
 
     ResetarSenhaResponse:
       type: object
-      required: [senhaGerada]
+      required: [senhaGerada, semEmail]
       properties:
         senhaGerada:
           type: string
+        semEmail:
+          type: boolean
+          description: Usuário sem e-mail real; nenhum e-mail foi enviado (entregar a senha pessoalmente).
 
     Disciplina:
       type: object

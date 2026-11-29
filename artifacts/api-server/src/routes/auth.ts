@@ -12,7 +12,7 @@ import jwt from "jsonwebtoken";
 import { signToken, signTempToken, setAuthCookie, setTempCookie, clearAuthCookie, requireAuth } from "../lib/auth.js";
 import { descriptografarEmail } from "../lib/crypto.js";
 import { enviarEmailRecuperacao } from "../lib/mailer.js";
-import { ehEmailFicticio } from "../lib/email-ficticio.js";
+import { ehEmailFicticio, emailParaResposta } from "../lib/email-ficticio.js";
 import { invalidarCachePermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 
@@ -192,7 +192,7 @@ router.post("/login", loginRateLimit, async (req: Request, res: Response) => {
     return res.json({
       id:            usuario.id,
       nome:          usuario.nome,
-      email,                                               // adicionado: frontend usa para exibir no sidebar
+      ...emailParaResposta(email),                         // e-mail (vazio + emailPendente se fictício) para o sidebar
       codigoAcesso:  usuario.codigoAcesso,                 // adicionado: AuthUser shape
       roles,
       allRoles,                                            // adicionado: Role[] para switcher de perfil
@@ -295,7 +295,7 @@ router.get("/me", requireAuth, async (req: Request, res: Response) => {
     return res.json({
       id:            usuario.id,
       nome:          usuario.nome,
-      email,
+      ...emailParaResposta(email),
       codigoAcesso:  usuario.codigoAcesso,
       roles,
       allRoles,
@@ -341,7 +341,7 @@ router.post("/switch-role", requireAuth, async (req: Request, res: Response) => 
     try { email = descriptografarEmail(usuario.emailEncrypted); } catch { /* */ }
 
     return res.json({
-      id: usuario.id, nome: usuario.nome, email,
+      id: usuario.id, nome: usuario.nome, ...emailParaResposta(email),
       codigoAcesso: usuario.codigoAcesso,
       roles, allRoles,
       activeRoleId: roleId,       // role explicitamente trocada
@@ -431,7 +431,7 @@ router.post("/selecionar-escola", async (req: Request, res: Response) => {
     return res.json({
       id:            usuario.id,
       nome:          usuario.nome,
-      email,
+      ...emailParaResposta(email),
       codigoAcesso:  usuario.codigoAcesso,
       roles,
       allRoles,

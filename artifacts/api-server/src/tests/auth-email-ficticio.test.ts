@@ -158,3 +158,103 @@ describe("e-mail fictício — login e recuperação", () => {
     expect(enviarEmailRecuperacao).not.toHaveBeenCalled();
   });
 });
+
+describe("e-mail fictício — nunca sai nas respostas de autenticação", () => {
+  let app: express.Express;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    for (const m of [mockDb.select, mockDb.selectDistinct, mockDb.update]) {
+      m.mockReset();
+      m.mockImplementation(() => makeQuery());
+    }
+    app = await buildApp();
+  });
+
+  async function cookieDe(id = USUARIO_FIXTURE.id) {
+    const { signToken } = await import("../lib/auth.js");
+    return `token=${signToken(id, ["admin"])}`;
+  }
+
+  it("login por código de usuário pendente → email vazio e emailPendente true", async () => {
+    const bcrypt = (await import("bcryptjs")).default;
+    vi.mocked(bcrypt.compare).mockResolvedValueOnce(true as never);
+    const { descriptografarEmail } = await import("../lib/crypto.js");
+    vi.mocked(descriptografarEmail).mockReturnValueOnce(FICTICIO);
+
+    mockDb.select.mockReturnValueOnce(makeQuery([USUARIO_FIXTURE]));
+    mockDb.selectDistinct.mockReturnValueOnce(makeQuery([{ id: "escola-uuid-1", nome: "ETSM", sigla: "ETSM" }]));
+    mockDb.select.mockReturnValueOnce(makeQuery([ROLE_FIXTURE]));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERMS_FIXTURE));
+
+    const res = await request(app).post("/api/auth/login").send({ identificador: "adm001", senha: "x" });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: USUARIO_FIXTURE.id, email: "", emailPendente: true });
+    expect(JSON.stringify(res.body)).not.toContain("sem-email.invalid");
+  });
+
+  it("login de usuário com e-mail real → email e emailPendente false", async () => {
+    const bcrypt = (await import("bcryptjs")).default;
+    vi.mocked(bcrypt.compare).mockResolvedValueOnce(true as never);
+    mockDb.select.mockReturnValueOnce(makeQuery([USUARIO_FIXTURE]));
+    mockDb.selectDistinct.mockReturnValueOnce(makeQuery([{ id: "escola-uuid-1", nome: "ETSM", sigla: "ETSM" }]));
+    mockDb.select.mockReturnValueOnce(makeQuery([ROLE_FIXTURE]));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERMS_FIXTURE));
+
+    const res = await request(app).post("/api/auth/login").send({ identificador: "adm001", senha: "x" });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ email: "test@example.com", emailPendente: false });
+  });
+
+  it("GET /me de usuário pendente → email vazio e emailPendente true", async () => {
+    const { descriptografarEmail } = await import("../lib/crypto.js");
+    vi.mocked(descriptografarEmail).mockReturnValueOnce(FICTICIO);
+    mockDb.select.mockReturnValueOnce(makeQuery([USUARIO_FIXTURE]));
+    mockDb.select.mockReturnValueOnce(makeQuery([ROLE_FIXTURE]));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERMS_FIXTURE));
+
+    const res = await request(app).get("/api/auth/me").set("Cookie", await cookieDe());
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ email: "", emailPendente: true });
+  });
+
+  it("GET /me de usuário com e-mail real → emailPendente false", async () => {
+    mockDb.select.mockReturnValueOnce(makeQuery([USUARIO_FIXTURE]));
+    mockDb.select.mockReturnValueOnce(makeQuery([ROLE_FIXTURE]));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERMS_FIXTURE));
+
+    const res = await request(app).get("/api/auth/me").set("Cookie", await cookieDe());
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ email: "test@example.com", emailPendente: false });
+  });
+
+  it("POST /switch-role de usuário pendente → email vazio e emailPendente true", async () => {
+    const { descriptografarEmail } = await import("../lib/crypto.js");
+    vi.mocked(descriptografarEmail).mockReturnValueOnce(FICTICIO);
+    mockDb.select.mockReturnValueOnce(makeQuery([{ roleId: ROLE_FIXTURE.id }]));
+    mockDb.select.mockReturnValueOnce(makeQuery([USUARIO_FIXTURE]));
+    mockDb.select.mockReturnValueOnce(makeQuery([ROLE_FIXTURE]));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERMS_FIXTURE));
+
+    const res = await request(app).post("/api/auth/switch-role").set("Cookie", await cookieDe())
+      .send({ roleId: ROLE_FIXTURE.id });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ activeRoleId: ROLE_FIXTURE.id, email: "", emailPendente: true });
+  });
+
+  it("POST /selecionar-escola de usuário pendente → email vazio e emailPendente true", async () => {
+    const { signTempToken } = await import("../lib/auth.js");
+    const { descriptografarEmail } = await import("../lib/crypto.js");
+    vi.mocked(descriptografarEmail).mockReturnValueOnce(FICTICIO);
+    mockDb.select.mockReturnValueOnce(makeQuery([{ id: "matricula-1" }]));
+    mockDb.select.mockReturnValueOnce(makeQuery([USUARIO_FIXTURE]));
+    mockDb.select.mockReturnValueOnce(makeQuery([ROLE_FIXTURE]));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERMS_FIXTURE));
+
+    const res = await request(app).post("/api/auth/selecionar-escola")
+      .set("Cookie", `temp_token=${signTempToken(USUARIO_FIXTURE.id)}`)
+      .send({ escolaId: "6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f" });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ email: "", emailPendente: true });
+  });
+});

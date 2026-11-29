@@ -16,6 +16,14 @@ export function ehEmailFicticio(email: string | null | undefined): boolean {
   return endereco.endsWith(`@${DOMINIO_EMAIL_FICTICIO}`);
 }
 
+/**
+ * Forma de expor o e-mail de um usuário na API: o endereço fictício nunca sai —
+ * vira `email: ""` com `emailPendente: true`.
+ */
+export function emailParaResposta(email: string | null | undefined): { email: string; emailPendente: boolean } {
+  return ehEmailFicticio(email) ? { email: "", emailPendente: true } : { email: email ?? "", emailPendente: false };
+}
+
 function formatar(name: string | undefined, address: string): string {
   return name ? `"${name.replace(/(["\\])/g, "\\$1")}" <${address}>` : address;
 }

@@ -33,6 +33,8 @@ export interface UsuarioDisciplina {
 export interface AuthMe {
   id: string;
   email: string;
+  /** Usuário sem e-mail real (cadastrado com e-mail fictício). Quando true, `email` vem vazio. */
+  emailPendente?: boolean;
   codigoAcesso: string;
   primeiroAcesso: boolean;
   roles: string[];
@@ -320,6 +322,8 @@ export interface Usuario {
   id: string;
   nome?: string | null;
   email: string;
+  /** Usuário sem e-mail real (cadastrado com e-mail fictício). Quando true, `email` vem vazio. */
+  emailPendente?: boolean;
   codigoAcesso: string;
   primeiroAcesso: boolean;
   fotoUrl: string | null;
@@ -359,6 +363,8 @@ export interface UsuarioUpdate {
 
 export interface ResetarSenhaResponse {
   senhaGerada: string;
+  /** Usuário sem e-mail real; nenhum e-mail foi enviado (entregar a senha pessoalmente). */
+  semEmail: boolean;
 }
 
 export interface DisciplinaOferta {
@@ -451,5 +457,17 @@ pagina?: number;
  * @maximum 100
  */
 porPagina?: number;
+/**
+ * true = só usuários com e-mail pendente (sem e-mail real).
+ */
+emailPendente?: ListUsuariosEmailPendente;
 };
+
+export type ListUsuariosEmailPendente = typeof ListUsuariosEmailPendente[keyof typeof ListUsuariosEmailPendente];
+
+
+export const ListUsuariosEmailPendente = {
+  true: 'true',
+  false: 'false',
+} as const;
 
