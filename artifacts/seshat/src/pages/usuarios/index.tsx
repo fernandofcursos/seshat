@@ -4,7 +4,8 @@ import {
   useUploadFotoUsuario, useListDisciplinas, useListRoles, useListRolesDisponiveis, useSetUsuarioRoles,
   useResetarSenhaUsuario, getListUsuariosQueryKey, useGetMe,
 } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { Paginacao } from "./paginacao";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -991,9 +992,37 @@ function NovoUsuarioModal({
   );
 }
 
+const POR_PAGINA = 20;
+const DEBOUNCE_BUSCA_MS = 300;
+
 export default function UsuariosPage() {
   const [showNovoModal, setShowNovoModal] = useState(false);
-  const { data: usuarios, isLoading, isError } = useListUsuarios();
+  const [buscaDigitada, setBuscaDigitada] = useState("");
+  const [busca, setBusca] = useState("");
+  const [pagina, setPagina] = useState(1);
+
+  // Debounce da busca; um termo novo sempre recomeça da página 1.
+  useEffect(() => {
+    const termo = buscaDigitada.trim();
+    if (termo === busca) return;
+    const t = setTimeout(() => { setBusca(termo); setPagina(1); }, DEBOUNCE_BUSCA_MS);
+    return () => clearTimeout(t);
+  }, [buscaDigitada, busca]);
+
+  const params = { busca: busca || undefined, pagina, porPagina: POR_PAGINA };
+  const { data: paginaUsuarios, isLoading, isError, isPlaceholderData } = useListUsuarios(params, {
+    query: { queryKey: getListUsuariosQueryKey(params), placeholderData: keepPreviousData },
+  });
+  const usuarios = paginaUsuarios?.itens;
+  const total = paginaUsuarios?.total ?? 0;
+
+  // Página ficou vazia (ex.: excluído o último item da última página): vai para a última que existe.
+  useEffect(() => {
+    if (!paginaUsuarios || isPlaceholderData) return;
+    if (paginaUsuarios.itens.length === 0 && pagina > 1) {
+      setPagina(Math.max(1, Math.ceil(paginaUsuarios.total / POR_PAGINA)));
+    }
+  }, [paginaUsuarios, isPlaceholderData, pagina]);
   const { data: roles } = useListRolesDisponiveis();
   const { data: disciplinas } = useListDisciplinas();
   const { data: me } = useGetMe();
@@ -1027,6 +1056,22 @@ export default function UsuariosPage() {
       </div>
 
       <div className="space-y-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="usuarios-busca" className="sr-only">Buscar por nome</Label>
+          <div className="relative">
+            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="usuarios-busca"
+              type="search"
+              placeholder="Buscar por nome"
+              autoComplete="off"
+              maxLength={100}
+              value={buscaDigitada}
+              onChange={(e) => setBuscaDigitada(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+        </div>
         {isLoading ? (
           <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full" />)}</div>
         ) : isError ? (
@@ -1035,7 +1080,12 @@ export default function UsuariosPage() {
             <p className="text-muted-foreground font-medium">Erro ao carregar usuários.</p>
             <p className="text-sm text-muted-foreground mt-1">Verifique a conexão com o servidor.</p>
           </div>
-        ) : usuarios?.length === 0 ? (
+        ) : total === 0 && busca ? (
+          <div className="text-center py-12 border border-dashed rounded-lg bg-card">
+            <Search className="w-12 h-12 text-muted-foreground opacity-30 mx-auto mb-3" />
+            <p className="text-muted-foreground font-medium">Nenhum usuário encontrado para “{busca}”.</p>
+          </div>
+        ) : total === 0 ? (
           <div className="text-center py-12 border border-dashed rounded-lg bg-card">
             <UserCog className="w-12 h-12 text-muted-foreground opacity-30 mx-auto mb-3" />
             <p className="text-muted-foreground font-medium">Nenhum usuário cadastrado.</p>
@@ -1044,9 +1094,14 @@ export default function UsuariosPage() {
             </Button>
           </div>
         ) : (
-          (usuarios as unknown as Usuario[])?.map((u) => (
-            <UsuarioRow key={u.id} usuario={u} allRoles={allRoles} allDisciplinas={allDisciplinas} onDelete={handleDelete} currentUserId={me?.id} />
-          ))
+          <>
+            <div data-testid="lista-usuarios" aria-busy={isPlaceholderData} className="space-y-3">
+              {(usuarios as unknown as Usuario[] | undefined)?.map((u) => (
+                <UsuarioRow key={u.id} usuario={u} allRoles={allRoles} allDisciplinas={allDisciplinas} onDelete={handleDelete} currentUserId={me?.id} />
+              ))}
+            </div>
+            <Paginacao pagina={pagina} porPagina={POR_PAGINA} total={total} onMudar={setPagina} carregando={isPlaceholderData} />
+          </>
         )}
       </div>
 

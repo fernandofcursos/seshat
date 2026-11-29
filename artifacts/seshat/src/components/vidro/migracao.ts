@@ -56,7 +56,7 @@ export const MIGRACAO: readonly Migracao[] = [
       "src/pages/importar/formatos-csv.tsx",
     ],
   },
-  { rota: "/usuarios", arquivos: ["src/pages/usuarios/index.tsx"] },
+  { rota: "/usuarios", arquivos: ["src/pages/usuarios/index.tsx", "src/pages/usuarios/paginacao.tsx"] },
   { rota: "/roles", arquivos: ["src/pages/roles/index.tsx"] },
   { rota: "/permissoes", arquivos: ["src/pages/permissoes.tsx"] },
   { rota: "/auditoria", arquivos: ["src/pages/auditoria.tsx"] },

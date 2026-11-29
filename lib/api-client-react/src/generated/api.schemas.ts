@@ -314,6 +314,14 @@ export interface Usuario {
   criadoEm: string;
 }
 
+export interface UsuariosPaginados {
+  itens: Usuario[];
+  /** Total de usuários que atendem ao filtro (todas as páginas). */
+  total: number;
+  pagina: number;
+  porPagina: number;
+}
+
 export interface UsuarioCreated {
   usuario: Usuario;
   /** Plain text password shown only once */
@@ -412,5 +420,22 @@ disciplinaId?: string;
 export type ExportOcorrenciasParams = {
 estudanteId?: string;
 disciplinaId?: string;
+};
+
+export type ListUsuariosParams = {
+/**
+ * Termo buscado no nome (aparado; vazio = sem filtro).
+ * @maxLength 100
+ */
+busca?: string;
+/**
+ * @minimum 1
+ */
+pagina?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+porPagina?: number;
 };
 
