@@ -833,7 +833,8 @@ export const ListUsuariosResponse = zod.object({
   "turnoId": zod.string().uuid(),
   "turnoNome": zod.string()
 })),
-  "criadoEm": zod.string()
+  "criadoEm": zod.string(),
+  "podeAlterarFoto": zod.boolean().optional().describe('false quando o usuário é estudante menor de 18 anos (ou sem data de nascimento) e por isso não pode trocar a própria foto. Vem em GET /usuarios/{id} e na resposta de PUT /usuarios/{id}.')
 })),
   "total": zod.number().describe('Total de usuários que atendem ao filtro (todas as páginas).'),
   "pagina": zod.number(),
@@ -886,7 +887,8 @@ export const UpdateUsuarioResponse = zod.object({
   "turnoId": zod.string().uuid(),
   "turnoNome": zod.string()
 })),
-  "criadoEm": zod.string()
+  "criadoEm": zod.string(),
+  "podeAlterarFoto": zod.boolean().optional().describe('false quando o usuário é estudante menor de 18 anos (ou sem data de nascimento) e por isso não pode trocar a própria foto. Vem em GET /usuarios/{id} e na resposta de PUT /usuarios/{id}.')
 })
 
 
@@ -943,7 +945,8 @@ export const SetUsuarioDisciplinasResponse = zod.object({
   "turnoId": zod.string().uuid(),
   "turnoNome": zod.string()
 })),
-  "criadoEm": zod.string()
+  "criadoEm": zod.string(),
+  "podeAlterarFoto": zod.boolean().optional().describe('false quando o usuário é estudante menor de 18 anos (ou sem data de nascimento) e por isso não pode trocar a própria foto. Vem em GET /usuarios/{id} e na resposta de PUT /usuarios/{id}.')
 })
 
 
@@ -997,7 +1000,8 @@ export const UploadFotoUsuarioResponse = zod.object({
   "turnoId": zod.string().uuid(),
   "turnoNome": zod.string()
 })),
-  "criadoEm": zod.string()
+  "criadoEm": zod.string(),
+  "podeAlterarFoto": zod.boolean().optional().describe('false quando o usuário é estudante menor de 18 anos (ou sem data de nascimento) e por isso não pode trocar a própria foto. Vem em GET /usuarios/{id} e na resposta de PUT /usuarios/{id}.')
 })
 
 

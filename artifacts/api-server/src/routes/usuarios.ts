@@ -6,7 +6,9 @@ import { z } from "zod";
 import { createHash, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao, permitirManageOuProprio, buscarPermissoes } from "../lib/permissions.js";
+import { requirePermissao, permitirManageOuProprio, buscarPermissoes, buscarRoles } from "../lib/permissions.js";
+import { ehEstudanteMenor } from "../lib/maioridade.js";
+import { gravarFotoEstudante } from "../lib/foto-estudante.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { enviarEmailBoasVindas } from "../lib/mailer.js";
 import { padraoBuscaNome } from "../lib/usuarios-busca.js";
@@ -64,6 +66,16 @@ async function validarRegrasRoles(roleIds: string[], dataNascimento?: string | n
 }
 
 const MSG_EMAIL_FICTICIO = "Informe um e-mail real";
+const MSG_FOTO_MENOR = "Estudantes menores de 18 anos não podem alterar a foto.";
+
+/** Estudante ligado ao usuário (ativo), usado na regra de foto do menor. */
+async function buscarEstudanteLigado(usuarioId: string) {
+  const [est] = await db
+    .select({ id: estudantesTable.id, dataNascimento: estudantesTable.dataNascimento })
+    .from(estudantesTable)
+    .where(and(eq(estudantesTable.usuarioId, usuarioId), isNull(estudantesTable.deletadoEm)));
+  return est ?? null;
+}
 
 const createUsuarioSchema = z.object({
   email: z.string().email(),
@@ -318,14 +330,15 @@ router.get("/:id", permitirManageOuProprio("usuarios:manage"), async (req: Reque
       .innerJoin(permissoesTable, eq(rolesPermissoesTable.permissaoId, permissoesTable.id))
       .where(eq(usuariosRolesTable.usuarioId, u.id));
 
-    let estudanteFotoIdSingle: string | null = null;
-    if (!u.fotoId) {
-      const [est] = await db
-        .select({ fotoId: estudantesTable.fotoId })
-        .from(estudantesTable)
-        .where(and(eq(estudantesTable.usuarioId, u.id), isNull(estudantesTable.deletadoEm)));
-      estudanteFotoIdSingle = est?.fotoId ?? null;
-    }
+    // Estudante ligado: fallback da foto e regra "estudante menor não troca a própria foto"
+    const [est] = await db
+      .select({ fotoId: estudantesTable.fotoId, dataNascimento: estudantesTable.dataNascimento })
+      .from(estudantesTable)
+      .where(and(eq(estudantesTable.usuarioId, u.id), isNull(estudantesTable.deletadoEm)));
+    const estudanteFotoIdSingle = u.fotoId ? null : (est?.fotoId ?? null);
+    const podeAlterarFoto = !ehEstudanteMenor({
+      roles: roles.map((r) => r.nome.trim()), estudante: est, dataNascimentoUsuario: u.dataNascimento,
+    });
 
     const fotoUrlSingle = u.fotoId
       ? `/api/fotos/${u.fotoId}`
@@ -342,6 +355,7 @@ router.get("/:id", permitirManageOuProprio("usuarios:manage"), async (req: Reque
       bloqueadoAte: u.bloqueadoAte, ultimoLoginEm: u.ultimoLoginEm, criadoEm: u.criadoEm,
       roles,
       permissions: permissoes.map((p) => `${p.recurso}:${p.acao}`),
+      podeAlterarFoto,
     });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao buscar usuário" });
@@ -493,12 +507,30 @@ router.get("/:id/foto", async (req: Request, res: Response) => {
 });
 
 // PUT /api/usuarios/:id/foto — upload ou atualização de foto de perfil
-router.put("/:id/foto", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
+// Quem tem `usuarios:manage` troca a foto de qualquer usuário; os demais só a própria, exceto estudante menor de 18.
+router.put("/:id/foto", permitirManageOuProprio("usuarios:manage"), async (req: Request, res: Response) => {
   try {
+    const usuarioId = String(req.params.id);
+
+    // Acesso próprio: bloqueia estudante menor antes de qualquer gravação
+    let estudanteLigadoId: string | null = null;
+    if (res.locals.acessoProprio) {
+      const [proprio] = await db
+        .select({ id: usuariosTable.id, dataNascimento: usuariosTable.dataNascimento })
+        .from(usuariosTable)
+        .where(and(eq(usuariosTable.id, usuarioId), isNull(usuariosTable.deletadoEm), req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : undefined));
+      if (!proprio) return res.status(404).json({ error: "Usuário não encontrado" });
+      const roles = await buscarRoles(usuarioId);
+      const estudante = await buscarEstudanteLigado(usuarioId);
+      if (ehEstudanteMenor({ roles, estudante, dataNascimentoUsuario: proprio.dataNascimento })) {
+        return res.status(403).json({ error: MSG_FOTO_MENOR });
+      }
+      estudanteLigadoId = estudante?.id ?? null;
+    }
+
     const { fotoBase64 } = z.object({ fotoBase64: z.string().min(1) }).parse(req.body);
     if (fotoBase64.length > 5_000_000) return res.status(413).json({ error: "Foto muito grande. Máximo: ~3.7MB" });
 
-    const usuarioId = String(req.params.id);
     const foto = criptografarFoto(fotoBase64);
 
     const [fotoRow] = await db.insert(fotosTable).values({
@@ -517,6 +549,9 @@ router.put("/:id/foto", requirePermissao("usuarios:manage"), async (req: Request
       .returning({ id: usuariosTable.id });
 
     if (!u) return res.status(404).json({ error: "Usuário não encontrado" });
+
+    // Estudante maior trocando a própria foto: a do estudante ligado acompanha (carômetro, carteira)
+    if (estudanteLigadoId) await gravarFotoEstudante(estudanteLigadoId, foto, req.escolaId);
 
     await registrarAuditoria({
       tabela: "usuarios", operacao: "UPDATE", registroId: u.id,
@@ -605,8 +640,11 @@ router.put("/:id", permitirManageOuProprio("usuarios:manage"), emailProprioRateL
       endpoint: "PUT /api/usuarios/:id", metodoHttp: "PUT", statusHttp: 200,
       duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
     });
+    const podeAlterarFoto = !ehEstudanteMenor({
+      roles: await buscarRoles(u.id), estudante: await buscarEstudanteLigado(u.id), dataNascimentoUsuario: u.dataNascimento,
+    });
     const emailDecryptado = descriptografarEmailLib(u.emailEncrypted);
-    res.json({ id: u.id, nome: u.nome, ...emailParaResposta(emailDecryptado), dataNascimento: u.dataNascimento, primeiroAcesso: u.primeiroAcesso });
+    res.json({ id: u.id, nome: u.nome, ...emailParaResposta(emailDecryptado), dataNascimento: u.dataNascimento, primeiroAcesso: u.primeiroAcesso, podeAlterarFoto });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Dados inválidos";
     if (msg.includes("23505") || msg.includes("email_hash")) return res.status(409).json({ error: "Este e-mail já está cadastrado para outro usuário." });

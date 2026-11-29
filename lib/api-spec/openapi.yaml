@@ -1371,6 +1371,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Usuario"
+        "403":
+          description: >
+            Sem `usuarios:manage` e `id` não é o próprio usuário, ou é o próprio usuário e ele é
+            estudante menor de 18 anos ("Estudantes menores de 18 anos não podem alterar a foto.").
         "404":
           description: Usuario not found
 
@@ -2233,6 +2237,9 @@ components:
             $ref: "#/components/schemas/UsuarioDisciplina"
         criadoEm:
           type: string
+        podeAlterarFoto:
+          type: boolean
+          description: "false quando o usuário é estudante menor de 18 anos (ou sem data de nascimento) e por isso não pode trocar a própria foto. Vem em GET /usuarios/{id} e na resposta de PUT /usuarios/{id}."
 
     UsuariosPaginados:
       type: object

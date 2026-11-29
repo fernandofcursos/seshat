@@ -13,6 +13,7 @@ import {
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
+import { gravarFotoEstudante } from "../lib/foto-estudante.js";
 import { mascararCpf } from "../lib/importar-base-alunos/regras.js";
 import { emailParaResposta } from "../lib/email-ficticio.js";
 
@@ -333,26 +334,8 @@ router.post("/:id/foto", requirePermissao("estudantes:manage"), async (req: Requ
     const estudanteId = String(req.params.id);
     const foto = criptografarFoto(fotoBase64);
 
-    // Salvar/atualizar foto na tabela canônica com entidade_tipo='estudante'
-    const [fotoRow] = await db.insert(fotosTable).values({
-      entidadeTipo: "estudante", entidadeId: estudanteId,
-      mimeType: foto.mimeType, tamanhoBytes: foto.tamanhoBytes,
-      iv: foto.iv, hashIntegridade: foto.hash, dados: foto.dadosCriptografados,
-    }).onConflictDoUpdate({
-      target: [fotosTable.entidadeTipo, fotosTable.entidadeId],
-      set: { mimeType: foto.mimeType, tamanhoBytes: foto.tamanhoBytes, iv: foto.iv, hashIntegridade: foto.hash, dados: foto.dadosCriptografados, atualizadoEm: new Date() },
-    }).returning({ id: fotosTable.id });
-
-    const [estudante] = await db
-      .update(estudantesTable)
-      .set({
-        fotoId: fotoRow.id, atualizadoEm: new Date(),
-        // Nullifica colunas legadas ao migrar para fotosTable
-        fotoStorageKey: null, fotoIv: null, fotoMimeType: null,
-        fotoTamanhoBytes: null, fotoHashIntegridade: null, fotoDados: null,
-      })
-      .where(and(eq(estudantesTable.id, estudanteId), req.escolaId ? eq(estudantesTable.escolaId, req.escolaId) : undefined))
-      .returning({ id: estudantesTable.id, usuarioId: estudantesTable.usuarioId });
+    // Foto canônica (entidade_tipo='estudante') + estudantes.fotoId, zerando as colunas legadas
+    const { fotoId, estudante } = await gravarFotoEstudante(estudanteId, foto, req.escolaId);
 
     if (!estudante) return res.status(404).json({ error: "Estudante não encontrado" });
 
@@ -379,7 +362,7 @@ router.post("/:id/foto", requirePermissao("estudantes:manage"), async (req: Requ
       duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
     });
 
-    res.json({ ok: true, fotoUrl: `/api/fotos/${fotoRow.id}` });
+    res.json({ ok: true, fotoUrl: `/api/fotos/${fotoId}` });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : "Dados inválidos" });
   }

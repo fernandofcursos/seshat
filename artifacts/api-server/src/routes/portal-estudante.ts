@@ -21,26 +21,10 @@ import {
   inArray,
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
+import { isMaiorDeIdade } from "../lib/maioridade.js";
 
 const router = Router();
 router.use(requireAuth);
-
-// ── helpers ───────────────────────────────────────────────────────────────────
-
-function calcularIdade(dataNascimento: string | null): number | null {
-  if (!dataNascimento) return null;
-  const hoje = new Date();
-  const nasc  = new Date(dataNascimento);
-  let idade = hoje.getFullYear() - nasc.getFullYear();
-  const m = hoje.getMonth() - nasc.getMonth();
-  if (m < 0 || (m === 0 && hoje.getDate() < nasc.getDate())) idade--;
-  return idade;
-}
-
-function isMaiorDeIdade(dataNascimento: string | null): boolean {
-  const idade = calcularIdade(dataNascimento);
-  return idade !== null && idade >= 18;
-}
 
 // ── GET /api/portal/me — dados próprios do estudante logado ───────────────────
 router.get("/me", async (req: Request, res: Response) => {
