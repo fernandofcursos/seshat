@@ -25,6 +25,8 @@ import {
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
 import { emailParaResposta } from "../lib/email-ficticio.js";
+import { resolverEscopo, type EscopoCarometro } from "../lib/escopo-carometro.js";
+import { criarRepositorioEscopo } from "../lib/escopo-carometro-repositorio.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -235,23 +237,59 @@ router.get("/usuarios", requirePermissao("carometro:view"), async (req: Request,
 
 // ─── GET / existente (estudantes) ─────────────────────────────────────────────
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Escopo do usuário (professor, coordenador, total ou bloqueado). Decidido aqui, no servidor. */
+const escopoDoUsuario = (req: Request): Promise<EscopoCarometro> =>
+  resolverEscopo(criarRepositorioEscopo(), req.usuarioId!, req.escolaId ?? "");
+
+// GET /api/carometro/escopo — o que o usuário pode ver; o front usa para o filtro inicial (coordenador)
+router.get("/escopo", requirePermissao("carometro:view"), async (req: Request, res: Response) => {
+  try {
+    const escopo = await escopoDoUsuario(req);
+    if (escopo.tipo === "bloqueado") return res.status(403).json({ error: "Sem acesso ao carômetro." });
+    res.json({ tipo: escopo.tipo, cursoIds: escopo.cursoIds });
+  } catch (err) {
+    console.error("[carometro] falha no escopo:", (err as { cause?: { code?: string } })?.cause?.code ?? "erro");
+    res.status(500).json({ error: "Erro ao carregar o escopo do carômetro" });
+  }
+});
+
 // GET /api/carometro — retorna CarometroGroup[] agrupado por turma
-// Filtros: ?turmaId=uuid&cursoId=uuid&turnoId=uuid&busca=texto
+// Filtros: ?turmaId=uuid&cursoId=uuid[,uuid…]&turnoId=uuid&busca=texto
+// Escopo: professor vê só as turmas/turnos do vínculo; coordenador e equipe veem tudo (o front começa
+// pelos cursos do coordenador); estudante e responsável não acessam.
 router.get("/", requirePermissao("carometro:view"), async (req: Request, res: Response) => {
   try {
     const { turmaId, cursoId, turnoId, busca } = req.query;
+
+    const escopo = await escopoDoUsuario(req);
+    if (escopo.tipo === "bloqueado") return res.status(403).json({ error: "Sem acesso ao carômetro." });
+    if (escopo.tipo === "professor" && escopo.turmaTurnos.length === 0) return res.json([]);
+
+    const cursoIds = typeof cursoId === "string"
+      ? cursoId.split(",").map((c) => c.trim()).filter(Boolean)
+      : [];
+    if (cursoIds.some((c) => !UUID.test(c))) return res.status(400).json({ error: "cursoId inválido." });
 
     const condicoes = [isNull(estudantesTable.deletadoEm)];
     // Isolamento multi-tenant: filtra pela escola do usuário logado.
     // Super-admin (req.escolaId === null) vê todos; demais veem apenas sua escola.
     if (req.escolaId) condicoes.push(eq(turmasTable.escolaId, req.escolaId));
     if (turmaId) condicoes.push(eq(estudantesTable.turmaId, turmaId as string));
-    if (cursoId) condicoes.push(eq(turmasTable.cursoId, cursoId as string));
+    if (cursoIds.length === 1) condicoes.push(eq(turmasTable.cursoId, cursoIds[0]));
+    else if (cursoIds.length > 1) condicoes.push(inArray(turmasTable.cursoId, cursoIds));
     if (turnoId) condicoes.push(eq(turmaTurnosTable.turnoId, turnoId as string));
     if (busca) condicoes.push(or(
       ilike(estudantesTable.nome, `%${busca}%`),
       ilike(estudantesTable.registro, `%${busca}%`),
     )!);
+    // Professor: sempre junto (AND) dos filtros pedidos, nunca substituído por eles.
+    if (escopo.tipo === "professor") {
+      condicoes.push(or(...escopo.turmaTurnos.map((p) =>
+        and(eq(estudantesTable.turmaId, p.turmaId), eq(turmaTurnosTable.turnoId, p.turnoId)),
+      ))!);
+    }
 
     const rows = await db
       .select({
@@ -317,7 +355,9 @@ router.get("/", requirePermissao("carometro:view"), async (req: Request, res: Re
       .map((g) => ({ ...g, estudantes: [...g.estudantes.values()] }));
     res.json(groups);
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao carregar carômetro" });
+    // Nunca devolver err.message: erros do banco trazem os parâmetros (nome/registro buscados).
+    console.error("[carometro] falha:", (err as { cause?: { code?: string } })?.cause?.code ?? "erro");
+    res.status(500).json({ error: "Erro ao carregar carômetro" });
   }
 });
 
