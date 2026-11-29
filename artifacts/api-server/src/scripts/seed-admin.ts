@@ -113,9 +113,8 @@ const ROLES_PADRAO: { nome: string; descricao: string; permissoes: { recurso: st
   },
   {
     nome: "estudante",
-    descricao: "Estudante — acesso restrito ao próprio carômetro",
+    descricao: "Estudante — não acessa o carômetro",
     permissoes: [
-      { recurso: "carometro",     acao: "view"   },
       { recurso: "estudantes",    acao: "view"   },
       { recurso: "requerimentos", acao: "create" },
       { recurso: "requerimentos", acao: "view"   },
@@ -216,7 +215,6 @@ const ROLES_PADRAO: { nome: string; descricao: string; permissoes: { recurso: st
     nome: "pai_responsavel",
     descricao: "Pai / Responsável",
     permissoes: [
-      { recurso: "carometro",     acao: "view"   },
       { recurso: "requerimentos", acao: "create" },
       { recurso: "requerimentos", acao: "view"   },
     ],
