@@ -213,7 +213,7 @@ describe("UsuariosPage — e-mail pendente", () => {
     fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
     expect(ultima()).toMatchObject({ pagina: 2 });
     fireEvent.click(screen.getByRole("switch", { name: "Só e-mail pendente" }));
-    expect(ultima()).toMatchObject({ pagina: 1, emailPendente: true });
+    expect(ultima()).toMatchObject({ pagina: 1, emailPendente: "true" });
     fireEvent.click(screen.getByRole("switch", { name: "Só e-mail pendente" }));
     expect(ultima().emailPendente).toBeUndefined();
   });

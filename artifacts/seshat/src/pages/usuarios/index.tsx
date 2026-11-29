@@ -1024,7 +1024,7 @@ export default function UsuariosPage() {
     return () => clearTimeout(t);
   }, [buscaDigitada, busca]);
 
-  const params = { busca: busca || undefined, ...(soPendentes ? { emailPendente: true } : {}), pagina, porPagina: POR_PAGINA };
+  const params = { busca: busca || undefined, ...(soPendentes ? { emailPendente: "true" as const } : {}), pagina, porPagina: POR_PAGINA };
   const { data: paginaUsuarios, isLoading, isError, isPlaceholderData } = useListUsuarios(params, {
     query: { queryKey: getListUsuariosQueryKey(params), placeholderData: keepPreviousData },
   });
