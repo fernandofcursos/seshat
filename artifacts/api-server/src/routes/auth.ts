@@ -12,6 +12,7 @@ import jwt from "jsonwebtoken";
 import { signToken, signTempToken, setAuthCookie, setTempCookie, clearAuthCookie, requireAuth } from "../lib/auth.js";
 import { descriptografarEmail } from "../lib/crypto.js";
 import { enviarEmailRecuperacao } from "../lib/mailer.js";
+import { ehEmailFicticio } from "../lib/email-ficticio.js";
 import { invalidarCachePermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 
@@ -77,6 +78,12 @@ router.post("/login", loginRateLimit, async (req: Request, res: Response) => {
 
     const { identificador, senha } = parsed.data;
     const isEmail = identificador.includes("@");
+
+    // E-mail fictício (usuário sem e-mail real) nunca autentica por e-mail: só pelo código de acesso.
+    // Mesma resposta genérica de "usuário não encontrado", sem consultar o banco.
+    if (isEmail && ehEmailFicticio(identificador)) {
+      return res.status(401).json({ error: "Identificador ou senha inválidos" });
+    }
 
     // Buscar usuário por e-mail (hash) ou código de acesso
     const [usuario] = isEmail
@@ -452,12 +459,20 @@ router.post("/solicitar-recuperacao", recuperacaoRateLimit, async (req: Request,
 
     const { email } = parsed.data;
 
+    // E-mail fictício nunca recebe token; mesma resposta genérica de sucesso
+    if (ehEmailFicticio(email)) {
+      return res.json({ ok: true });
+    }
+
     const [usuario] = await db
       .select({ id: usuariosTable.id, nome: usuariosTable.nome, emailEncrypted: usuariosTable.emailEncrypted, codigoAcesso: usuariosTable.codigoAcesso })
       .from(usuariosTable)
       .where(and(eq(usuariosTable.emailHash, emailHash(email)), isNull(usuariosTable.deletadoEm)));
 
-    if (usuario) {
+    // Usuário com e-mail fictício (cadastrado sem e-mail real) não recebe token
+    const emailDestino = usuario ? descriptografarEmail(usuario.emailEncrypted) : null;
+
+    if (usuario && !ehEmailFicticio(emailDestino)) {
       const token = randomUUID();
       const tokenHash = createHash("sha256").update(token).digest("hex");
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hora
@@ -467,9 +482,8 @@ router.post("/solicitar-recuperacao", recuperacaoRateLimit, async (req: Request,
         .set({ recuperacaoTokenHash: tokenHash, recuperacaoExpiresAt: expiresAt, atualizadoEm: new Date() })
         .where(eq(usuariosTable.id, usuario.id));
 
-      const emailDestino = descriptografarEmail(usuario.emailEncrypted);
       try {
-        await enviarEmailRecuperacao(emailDestino, token, expiresAt, usuario.nome, usuario.codigoAcesso);
+        await enviarEmailRecuperacao(emailDestino as string, token, expiresAt, usuario.nome, usuario.codigoAcesso);
       } catch (err) {
         // Falha no envio não deve revelar informação — registrar e continuar
         console.error("[recuperacao] falha ao enviar e-mail:", err);
