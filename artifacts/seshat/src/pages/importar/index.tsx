@@ -1,9 +1,14 @@
+import { Link } from "wouter";
+import { Mail } from "lucide-react";
+import { useAuth } from "@/contexts/auth";
 import { CardImportacao } from "./card-importacao";
 import { jsonAlunos, jsonProfessores } from "./formatos-json";
 import { planilhaDocentes } from "./formato-planilha";
 import { csvCursos, csvDisciplinas, csvTurmas, csvEstudantes, csvProfessores, TEMPLATES } from "./formatos-csv";
 
 export default function ImportarPage() {
+  const { user } = useAuth();
+  const podeEnviarEmails = (user?.permissions ?? []).includes("credenciais:enviar");
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
       <div>
@@ -12,6 +17,14 @@ export default function ImportarPage() {
           Ordem sugerida: <strong>Alunos</strong> → <strong>Professores</strong>. Sem o JSON:{" "}
           <strong>Cursos</strong> → <strong>Disciplinas</strong> → <strong>Turmas</strong> → <strong>Alunos</strong> → <strong>Professores</strong>.
         </p>
+        {podeEnviarEmails && (
+          <p className="mt-3 text-sm">
+            Terminou a carga?{" "}
+            <Link href="/carga-dados/enviar-emails" className="inline-flex items-center gap-1 font-medium text-primary underline">
+              <Mail className="w-4 h-4" />Enviar e-mails iniciais
+            </Link>
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
