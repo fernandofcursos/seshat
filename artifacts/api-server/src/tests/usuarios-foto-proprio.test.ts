@@ -172,15 +172,8 @@ describe("PUT /api/usuarios/:id/foto — próprio usuário sem usuarios:manage",
     expect(mockDb.update).not.toHaveBeenCalled();
   });
 
-  it("estudante ligado cuja data é de adulto vale mesmo se a do usuário for de menor", async () => {
-    proprio({ roles: ["estudante"], dataUsuario: MENOR, estudante: { id: "e1", dataNascimento: ADULTO } });
-    respostasInsert.push([{ id: "foto-u" }], [{ id: "foto-e" }]);
-    respostasUpdate.push([{ id: "p1" }], [{ id: "e1", usuarioId: "p1" }]);
-    expect((await enviar("p1", "p1")).status).toBe(200);
-  });
-
-  it("role estudante sem registro de estudante, menor pela data do usuário → 403", async () => {
-    proprio({ roles: ["estudante"], dataUsuario: MENOR, estudante: null });
+  it("estudante ligado sem data mas usuário com data de adulto → 403 (a data do usuário não conta)", async () => {
+    proprio({ roles: ["estudante"], dataUsuario: ADULTO, estudante: { id: "e1", dataNascimento: null } });
     const res = await enviar("p1", "p1");
     expect(res.status).toBe(403);
     expect(res.body).toEqual({ error: MSG_MENOR });
@@ -188,8 +181,24 @@ describe("PUT /api/usuarios/:id/foto — próprio usuário sem usuarios:manage",
     expect(mockDb.update).not.toHaveBeenCalled();
   });
 
-  it("role estudante sem registro de estudante, maior pela data do usuário → 200 só com a foto do usuário", async () => {
+  it("estudante ligado cuja data é de adulto vale mesmo se a do usuário for de menor", async () => {
+    proprio({ roles: ["estudante"], dataUsuario: MENOR, estudante: { id: "e1", dataNascimento: ADULTO } });
+    respostasInsert.push([{ id: "foto-u" }], [{ id: "foto-e" }]);
+    respostasUpdate.push([{ id: "p1" }], [{ id: "e1", usuarioId: "p1" }]);
+    expect((await enviar("p1", "p1")).status).toBe(200);
+  });
+
+  it("role estudante sem registro de estudante → 403 mesmo com data de adulto no usuário", async () => {
     proprio({ roles: ["estudante"], dataUsuario: ADULTO, estudante: null });
+    const res = await enviar("p1", "p1");
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({ error: MSG_MENOR });
+    expect(mockDb.insert).not.toHaveBeenCalled();
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+
+  it("usuário que não é estudante em nenhum sentido não depende de data (sem data → 200)", async () => {
+    proprio({ roles: ["professor"], dataUsuario: null, estudante: null });
     respostasInsert.push([{ id: "foto-u" }]);
     respostasUpdate.push([{ id: "p1" }]);
     expect((await enviar("p1", "p1")).status).toBe(200);
@@ -275,8 +284,13 @@ describe("GET /api/usuarios/:id — podeAlterarFoto", () => {
     expect(res.body.podeAlterarFoto).toBe(true);
   });
 
-  it("role estudante sem data → false", async () => {
-    const res = await get({ u: usuario("p1"), roles: ["estudante"] });
+  it("role estudante sem estudante ligado → false, mesmo com data de adulto no usuário", async () => {
+    const res = await get({ u: usuario("p1", { dataNascimento: ADULTO }), roles: ["estudante"] });
+    expect(res.body.podeAlterarFoto).toBe(false);
+  });
+
+  it("estudante ligado sem data e usuário adulto → false", async () => {
+    const res = await get({ u: usuario("p1", { dataNascimento: ADULTO }), roles: [], estudante: { fotoId: null, dataNascimento: null } });
     expect(res.body.podeAlterarFoto).toBe(false);
   });
 

@@ -337,7 +337,7 @@ router.get("/:id", permitirManageOuProprio("usuarios:manage"), async (req: Reque
       .where(and(eq(estudantesTable.usuarioId, u.id), isNull(estudantesTable.deletadoEm)));
     const estudanteFotoIdSingle = u.fotoId ? null : (est?.fotoId ?? null);
     const podeAlterarFoto = !ehEstudanteMenor({
-      roles: roles.map((r) => r.nome.trim()), estudante: est, dataNascimentoUsuario: u.dataNascimento,
+      roles: roles.map((r) => r.nome.trim()), estudante: est,
     });
 
     const fotoUrlSingle = u.fotoId
@@ -516,13 +516,14 @@ router.put("/:id/foto", permitirManageOuProprio("usuarios:manage"), async (req: 
     let estudanteLigadoId: string | null = null;
     if (res.locals.acessoProprio) {
       const [proprio] = await db
-        .select({ id: usuariosTable.id, dataNascimento: usuariosTable.dataNascimento })
+        .select({ id: usuariosTable.id })
         .from(usuariosTable)
         .where(and(eq(usuariosTable.id, usuarioId), isNull(usuariosTable.deletadoEm), req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : undefined));
       if (!proprio) return res.status(404).json({ error: "Usuário não encontrado" });
       const roles = await buscarRoles(usuarioId);
       const estudante = await buscarEstudanteLigado(usuarioId);
-      if (ehEstudanteMenor({ roles, estudante, dataNascimentoUsuario: proprio.dataNascimento })) {
+      // Idade só pela data do estudante ligado: a do usuário é editável por ele mesmo
+      if (ehEstudanteMenor({ roles, estudante })) {
         return res.status(403).json({ error: MSG_FOTO_MENOR });
       }
       estudanteLigadoId = estudante?.id ?? null;
@@ -641,7 +642,7 @@ router.put("/:id", permitirManageOuProprio("usuarios:manage"), emailProprioRateL
       duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
     });
     const podeAlterarFoto = !ehEstudanteMenor({
-      roles: await buscarRoles(u.id), estudante: await buscarEstudanteLigado(u.id), dataNascimentoUsuario: u.dataNascimento,
+      roles: await buscarRoles(u.id), estudante: await buscarEstudanteLigado(u.id),
     });
     const emailDecryptado = descriptografarEmailLib(u.emailEncrypted);
     res.json({ id: u.id, nome: u.nome, ...emailParaResposta(emailDecryptado), dataNascimento: u.dataNascimento, primeiroAcesso: u.primeiroAcesso, podeAlterarFoto });
