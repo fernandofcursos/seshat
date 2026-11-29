@@ -161,7 +161,7 @@ describe("GET /api/usuarios — busca e paginação", () => {
 
     const [a, b, c] = res.body.itens;
     expect(a).toEqual({
-      id: "u1", nome: "Ana", dataNascimento: null, email: "email:enc-u1", codigoAcesso: "cod-u1",
+      id: "u1", nome: "Ana", dataNascimento: null, email: "email:enc-u1", emailPendente: false, codigoAcesso: "cod-u1",
       primeiroAcesso: false, fotoUrl: "/api/fotos/f-ana", bloqueadoAte: null, ultimoLoginEm: null,
       criadoEm: CRIADO.toISOString(),
       roles: [{ id: "r1", nome: "professor" }, { id: "r2", nome: "coordenador" }],

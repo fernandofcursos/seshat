@@ -48,7 +48,7 @@ export const jsonAlunos: Formato<Dados, ResultadoAlunos> = {
 
 type ResultadoProfessores = {
   servidores: { criados: number; atualizados: number; unidos: number };
-  usuarios: { criados: number; ligados: number };
+  usuarios: { criados: number; ligados: number; semEmail?: number };
   disciplinas: { criadas: number; existentes: number };
   ofertas: { criadas: number };
   coordenacao: { ligados: number };
@@ -69,7 +69,7 @@ export const jsonProfessores: Formato<Dados, ResultadoProfessores> = {
       <p className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
         <CheckCircle2 className="w-4 h-4" />
         Servidores: {resultado.servidores.criados} criados, {resultado.servidores.atualizados} atualizados,
-        {" "}{resultado.servidores.unidos} unidos · Usuários: {resultado.usuarios.criados} criados, {resultado.usuarios.ligados} ligados ·
+        {" "}{resultado.servidores.unidos} unidos · Usuários: {resultado.usuarios.criados} criados, {resultado.usuarios.ligados} ligados, {resultado.usuarios.semEmail ?? 0} com e-mail pendente ·
         Disciplinas: {resultado.disciplinas.criadas} criadas, {resultado.disciplinas.existentes} existentes ·
         Ofertas criadas: {resultado.ofertas.criadas} · Coordenações ligadas: {resultado.coordenacao.ligados}
       </p>

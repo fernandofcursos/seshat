@@ -2,12 +2,13 @@
 import { randomBytes, randomInt } from "crypto";
 import bcrypt from "bcryptjs";
 import {
-  sql, eq, and, isNull, or,
+  sql, eq, and, isNull, isNotNull, or,
   disciplinasTable, disciplinaOfertasTable, usuarioDisciplinasTable, horariosAulasTable,
   servidoresTable, servidorVinculosTable, servidorJornadaTable,
   usuariosTable, usuariosRolesTable, rolesTable, turmasTable, turnosTable, cursosTable, coordenadorCursosTable,
 } from "@workspace/db";
 import { withTenant } from "../../middleware/tenant.js";
+import { descriptografarEmail } from "../crypto.js";
 import {
   ErroEmailEmUso, ErroNomeDisciplinaEmUso, ErroSiglaEmUso,
   type RepositorioProfessores, type ServidorRegistro,
@@ -74,6 +75,11 @@ function operacoes(tx: Tx, escolaId: string): Omit<RepositorioProfessores, "tran
         .where(and(eq(servidoresTable.escolaId, escolaId), eq(servidoresTable.nomeHash, nomeHash),
           isNull(servidoresTable.emailHash), isNull(servidoresTable.deletadoEm)));
     },
+    async servidoresComEmailPorNome(nomeHash) {
+      return tx.select(colunasServidor).from(servidoresTable)
+        .where(and(eq(servidoresTable.escolaId, escolaId), eq(servidoresTable.nomeHash, nomeHash),
+          isNotNull(servidoresTable.emailHash), isNull(servidoresTable.deletadoEm)));
+    },
     async criarServidor(d) {
       const [s] = await tx.insert(servidoresTable).values({ ...d, escolaId }).returning({ id: servidoresTable.id });
       return s.id;
@@ -111,6 +117,26 @@ function operacoes(tx: Tx, escolaId: string): Omit<RepositorioProfessores, "tran
         }
       }
       throw new Error("codigo_acesso sem valor livre");
+    },
+    async emailDoUsuario(usuarioId) {
+      const [u] = await tx.select({ emailEncrypted: usuariosTable.emailEncrypted }).from(usuariosTable)
+        .where(and(eq(usuariosTable.id, usuarioId), eq(usuariosTable.escolaId, escolaId)))
+        .limit(1);
+      return u?.emailEncrypted ? descriptografarEmail(u.emailEncrypted) : null;
+    },
+    async atualizarEmailUsuario(usuarioId, d) {
+      try {
+        // savepoint: a violação de unicidade não aborta a transação de fora
+        await tx.transaction(async (sp: Tx) => {
+          await sp.update(usuariosTable)
+            .set({ emailEncrypted: d.emailEncrypted, emailHash: d.emailHash, atualizadoEm: new Date() })
+            .where(and(eq(usuariosTable.id, usuarioId), eq(usuariosTable.escolaId, escolaId)));
+        });
+      } catch (err) {
+        const c = violacaoUnica(err);
+        if (c !== null && c.includes("email_hash")) throw new ErroEmailEmUso();
+        throw err;
+      }
     },
     async buscarRole(nome) {
       const [r] = await tx.select({ id: rolesTable.id }).from(rolesTable).where(eq(rolesTable.nome, nome)).limit(1);

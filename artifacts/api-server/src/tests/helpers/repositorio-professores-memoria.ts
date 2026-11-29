@@ -6,11 +6,12 @@ import {
   ErroEmailEmUso, ErroSiglaEmUso, ErroNomeDisciplinaEmUso,
   type GradeServidor, type NovoServidor, type RepositorioProfessores, type ServidorRegistro,
 } from "../../lib/importar-professores-seshat/repositorio.js";
+import { descriptografarEmail } from "../../lib/crypto.js";
 
 export type DadosProfessoresMemoria = {
   disciplinas: { id: string; nome: string; sigla: string; codigoModulacao: string }[];
   servidores: ServidorRegistro[];
-  usuarios: { id: string; nome: string; emailHash: string; escola: "a" | "outra" }[];
+  usuarios: { id: string; nome: string; emailHash: string; emailEncrypted?: string; escola: "a" | "outra" }[];
   roles: { id: string; nome: string }[];
   usuariosRoles: { usuarioId: string; roleId: string }[];
   turmas: { id: string; sigla: string; cursoId: string }[];
@@ -61,6 +62,9 @@ export function criarRepositorioProfessoresMemoria(): RepositorioProfessores & {
     async servidoresSemEmailPorNome(nomeHash) {
       return structuredClone(dados.servidores.filter((s) => s.nomeHash === nomeHash && !s.emailHash));
     },
+    async servidoresComEmailPorNome(nomeHash) {
+      return structuredClone(dados.servidores.filter((s) => s.nomeHash === nomeHash && !!s.emailHash));
+    },
     async criarServidor(d: NovoServidor) {
       if (dados.servidores.some((s) => s.chaveHash === d.chaveHash)) throw new Error("uq_servidores_chave");
       const id = randomUUID();
@@ -80,8 +84,18 @@ export function criarRepositorioProfessoresMemoria(): RepositorioProfessores & {
     async criarUsuario(d) {
       if (dados.usuarios.some((u) => u.emailHash === d.emailHash)) throw new ErroEmailEmUso();
       const id = randomUUID();
-      dados.usuarios.push({ id, nome: d.nome, emailHash: d.emailHash, escola: "a" });
+      dados.usuarios.push({ id, nome: d.nome, emailHash: d.emailHash, emailEncrypted: d.emailEncrypted, escola: "a" });
       return id;
+    },
+    async emailDoUsuario(usuarioId) {
+      const u = dados.usuarios.find((x) => x.id === usuarioId && x.escola === "a");
+      return u?.emailEncrypted ? descriptografarEmail(u.emailEncrypted) : null;
+    },
+    async atualizarEmailUsuario(usuarioId, d) {
+      if (dados.usuarios.some((u) => u.emailHash === d.emailHash && u.id !== usuarioId)) throw new ErroEmailEmUso();
+      const u = dados.usuarios.find((x) => x.id === usuarioId)!;
+      u.emailEncrypted = d.emailEncrypted;
+      u.emailHash = d.emailHash;
     },
     async buscarRole(nome) {
       return dados.roles.find((r) => r.nome === nome)?.id ?? null;

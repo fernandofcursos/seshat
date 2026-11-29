@@ -78,3 +78,33 @@ export function requirePermissao(permissao: string) {
     }
   };
 }
+
+/**
+ * Permite a rota para quem tem `permissao` OU para quem acessa o próprio cadastro (`:id` === usuário logado).
+ * Quem passa só pelo "próprio" fica marcado em `res.locals.acessoProprio` e a rota deve limitar o que
+ * pode ser lido/alterado. Quem tem a permissão segue o fluxo normal (sem a marca), mesmo no próprio id.
+ */
+export function permitirManageOuProprio(permissao: string) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    if (!req.usuarioId) {
+      res.status(401).json({ error: "Não autenticado" });
+      return;
+    }
+
+    try {
+      const permissoes = await buscarPermissoes(req.usuarioId);
+      if (permissoes.includes(permissao)) {
+        next();
+        return;
+      }
+      if (String(req.params.id) === req.usuarioId) {
+        res.locals.acessoProprio = true;
+        next();
+        return;
+      }
+      res.status(403).json({ error: "Permissão negada" });
+    } catch {
+      res.status(500).json({ error: "Erro ao verificar permissões" });
+    }
+  };
+}

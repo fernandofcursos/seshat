@@ -2,11 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-type Params = { busca?: string; pagina?: number; porPagina?: number };
+type Params = { busca?: string; pagina?: number; porPagina?: number; emailPendente?: boolean };
 type Resposta = { itens: unknown[]; total: number; pagina: number; porPagina: number };
 
 const estado = vi.hoisted(() => ({
   chamadas: [] as Params[],
+  resetar: { ok: true, senhaGerada: "Abc12345", semEmail: false } as { ok: boolean; senhaGerada: string; semEmail: boolean },
   responder: (_p: Params): { data?: Resposta; isLoading: boolean; isError: boolean; isPlaceholderData?: boolean } => ({ isLoading: true, isError: false }),
 }));
 
@@ -25,7 +26,10 @@ vi.mock("@workspace/api-client-react", () => {
     useListDisciplinas: () => ({ data: [] }),
     useGetMe: () => ({ data: { id: "eu" } }),
     useCreateUsuario: mutacao, useUpdateUsuario: mutacao, useDeleteUsuario: mutacao,
-    useUploadFotoUsuario: mutacao, useSetUsuarioRoles: mutacao, useResetarSenhaUsuario: mutacao,
+    useUploadFotoUsuario: mutacao, useSetUsuarioRoles: mutacao, useResetarSenhaUsuario: () => ({
+      mutate: (_v: unknown, o: { onSuccess: (d: unknown) => void }) => o.onSuccess(estado.resetar),
+      isPending: false,
+    }),
   };
 });
 
@@ -171,5 +175,79 @@ describe("UsuariosPage — busca e paginação", () => {
     estado.responder = () => ({ isLoading: false, isError: true });
     rerenderPagina();
     expect(screen.getByText("Erro ao carregar usuários.")).toBeInTheDocument();
+  });
+});
+
+describe("UsuariosPage — e-mail pendente", () => {
+  const pendente = {
+    id: "p1", nome: "Servidor Pendente", email: "", emailPendente: true, codigoAcesso: "CP1", dataNascimento: null,
+    primeiroAcesso: true, fotoUrl: null, roles: [], disciplinas: [], cursosCoordenados: [], criadoEm: "2026-01-01",
+  };
+  const normal = { ...pendente, id: "n1", nome: "Servidor Normal", email: "normal@ex.com", emailPendente: false, codigoAcesso: "CN1" };
+  const lista = (p: Params) => ({
+    data: { itens: p.emailPendente ? [pendente] : [pendente, normal], total: p.emailPendente ? 1 : 2, pagina: p.pagina ?? 1, porPagina: 20 },
+    isLoading: false, isError: false,
+  });
+
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    estado.chamadas = [];
+    estado.responder = lista;
+    estado.resetar = { ok: true, senhaGerada: "Abc12345", semEmail: false };
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("mostra a etiqueta 'E-mail pendente' só no usuário pendente, sem endereço", () => {
+    renderPagina();
+    const linhas = screen.getByTestId("lista-usuarios").children;
+    expect(within(linhas[0] as HTMLElement).getByText("E-mail pendente")).toBeInTheDocument();
+    expect(within(linhas[1] as HTMLElement).queryByText("E-mail pendente")).toBeNull();
+    expect(within(linhas[1] as HTMLElement).getByText("normal@ex.com")).toBeInTheDocument();
+  });
+
+  it("o interruptor 'Só e-mail pendente' manda emailPendente=true e volta à página 1", () => {
+    estado.responder = (p) => ({ ...lista(p), data: { ...lista(p).data, total: 100 } });
+    renderPagina();
+    expect(ultima().emailPendente).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
+    expect(ultima()).toMatchObject({ pagina: 2 });
+    fireEvent.click(screen.getByRole("switch", { name: "Só e-mail pendente" }));
+    expect(ultima()).toMatchObject({ pagina: 1, emailPendente: "true" });
+    fireEvent.click(screen.getByRole("switch", { name: "Só e-mail pendente" }));
+    expect(ultima().emailPendente).toBeUndefined();
+  });
+
+  it("filtro ligado sem resultados mostra mensagem própria", () => {
+    estado.responder = () => ({ data: { itens: [], total: 0, pagina: 1, porPagina: 20 }, isLoading: false, isError: false });
+    renderPagina();
+    fireEvent.click(screen.getByRole("switch", { name: "Só e-mail pendente" }));
+    expect(screen.getByText("Nenhum usuário com e-mail pendente.")).toBeInTheDocument();
+  });
+
+  it("edição de pendente: campo de e-mail vazio com a ajuda", () => {
+    renderPagina();
+    const linha = screen.getByTestId("lista-usuarios").children[0] as HTMLElement;
+    fireEvent.click(within(linha).getByTitle("Editar"));
+    expect(screen.getByLabelText(/^E-mail/)).toHaveValue("");
+    expect(screen.getByText("E-mail pendente — informe o e-mail real")).toBeInTheDocument();
+  });
+
+  it("reset de usuário sem e-mail mostra a instrução de entrega pessoal", () => {
+    estado.resetar = { ok: true, senhaGerada: "Abc12345", semEmail: true };
+    renderPagina();
+    const linha = screen.getByTestId("lista-usuarios").children[0] as HTMLElement;
+    fireEvent.click(within(linha).getByTitle("Editar"));
+    fireEvent.click(screen.getByRole("button", { name: "Resetar Senha" }));
+    expect(screen.getByText("Abc12345")).toBeInTheDocument();
+    expect(screen.getByText("Usuário sem e-mail: entregue o código de acesso e esta senha pessoalmente.")).toBeInTheDocument();
+  });
+
+  it("reset com e-mail mantém o texto de envio por e-mail", () => {
+    renderPagina();
+    const linha = screen.getByTestId("lista-usuarios").children[1] as HTMLElement;
+    fireEvent.click(within(linha).getByTitle("Editar"));
+    expect(screen.getByText(/envia por e-mail ao usuário/)).toBeInTheDocument();
+    expect(screen.queryByText(/entregue o código de acesso/)).toBeNull();
   });
 });

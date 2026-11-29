@@ -43,6 +43,7 @@ export interface RepositorioProfessores {
 
   buscarServidorPorChave(chaveHash: string): Promise<ServidorRegistro | null>;
   servidoresSemEmailPorNome(nomeHash: string): Promise<ServidorRegistro[]>;
+  servidoresComEmailPorNome(nomeHash: string): Promise<ServidorRegistro[]>;
   criarServidor(d: NovoServidor): Promise<string>;
   atualizarServidor(id: string, patch: Partial<NovoServidor>): Promise<void>;
 
@@ -51,6 +52,10 @@ export interface RepositorioProfessores {
   servidorDoUsuario(usuarioId: string): Promise<string | null>;
   /** Cria com senha temporária e primeiro acesso. Lança ErroEmailEmUso. */
   criarUsuario(d: { nome: string; emailEncrypted: string; emailHash: string }): Promise<string>;
+  /** E-mail (descriptografado) do usuário do tenant; null se não houver. */
+  emailDoUsuario(usuarioId: string): Promise<string | null>;
+  /** Troca o e-mail do usuário. Lança ErroEmailEmUso. */
+  atualizarEmailUsuario(usuarioId: string, d: { emailEncrypted: string; emailHash: string }): Promise<void>;
   buscarRole(nome: string): Promise<string | null>;
   garantirUsuarioRole(usuarioId: string, roleId: string): Promise<void>;
 

@@ -19,6 +19,7 @@ type UsuarioPerfil = {
   id: string;
   nome: string | null;
   email: string;
+  emailPendente?: boolean;
   dataNascimento: string | null;
   fotoUrl: string | null;
 };
@@ -140,7 +141,13 @@ export default function MeuPerfilPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="seu@email.com"
+              aria-describedby={perfil?.emailPendente ? "email-ajuda" : undefined}
             />
+            {perfil?.emailPendente && (
+              <p id="email-ajuda" className="text-xs text-muted-foreground">
+                Seu e-mail ainda não foi cadastrado. Informe-o para receber avisos e recuperar a senha.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">

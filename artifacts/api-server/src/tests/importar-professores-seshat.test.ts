@@ -7,6 +7,8 @@ import { importarProfessoresSeshat } from "../lib/importar-professores-seshat/im
 import { contratoProfessoresV1Schema, type ContratoProfessoresV1 } from "../lib/importar-professores-seshat/contrato.js";
 import { hashEmail, sha256, chaveNome } from "../lib/importar-professores-seshat/regras.js";
 import { criarRepositorioProfessoresMemoria } from "./helpers/repositorio-professores-memoria.js";
+import { ehEmailFicticio } from "../lib/email-ficticio.js";
+import { criptografarEmail, descriptografarEmail } from "../lib/crypto.js";
 
 const ANA = "email:ana@exemplo.com";
 const BIA = "email:bia@exemplo.com";
@@ -95,13 +97,14 @@ describe("servidores e usuários", () => {
     expect(repo.dados.usuariosRoles.filter((x) => x.usuarioId === bia.usuarioId)).toEqual([]);
   });
 
-  it("sem e-mail vira só cadastro; com e-mail depois é unido ao mesmo cadastro", async () => {
+  it("sem e-mail vira cadastro com usuário pendente; com e-mail depois é unido ao mesmo cadastro e usuário", async () => {
     const j1 = jsonBase();
     j1.servidores[0] = { chave: "nome:ANA SOUZA", nome: "Ana Souza", email: null, perfis: ["professor"], grade_completa: true };
     for (const k of ["vinculos", "aulas", "jornada"]) for (const x of j1[k]) if (x.servidor === ANA) x.servidor = "nome:ANA SOUZA";
     await importarProfessoresSeshat(repo, contrato(j1));
     const cadastro = repo.dados.servidores.find((s) => s.nomeHash === sha256(chaveNome("Ana Souza")))!;
-    expect(cadastro.usuarioId).toBeNull();
+    expect(cadastro.emailHash).toBeNull();
+    expect(cadastro.usuarioId).toBeTruthy();
     const aulasAntes = repo.dados.aulas.length;
 
     const r = await importarProfessoresSeshat(repo, contrato(jsonBase()));
@@ -109,7 +112,7 @@ describe("servidores e usuários", () => {
     expect(repo.dados.servidores).toHaveLength(2);
     const ana = servidor(ANA)!;
     expect(ana.id).toBe(cadastro.id);
-    expect(ana.usuarioId).toBeTruthy();
+    expect(ana.usuarioId).toBe(cadastro.usuarioId);
     expect(repo.dados.aulas.length).toBe(aulasAntes);
   });
 
@@ -211,13 +214,13 @@ describe("coordenadores e cursos", () => {
     expect(r.erros).toEqual(['Servidor "Bia Lima": curso "XYZ" não encontrado; coordenação não ligada']);
   });
 
-  it("só o perfil coordenador com usuário é ligado", async () => {
+  it("só o perfil coordenador é ligado (com ou sem e-mail)", async () => {
     const j = jsonBase();
     j.servidores[0].cursos = ["TDS"];
     j.servidores.push({ chave: "nome:CARLA", nome: "Carla", perfis: ["coordenador"], cursos: ["TRC"] });
     const r = await importarProfessoresSeshat(repo, contrato(j));
-    expect(ligacoes()).toEqual([]);
-    expect(r.erros).toEqual([]);
+    expect(ligacoes()).toEqual([{ usuarioId: servidor("nome:CARLA")!.usuarioId, cursoId: "curso-trc" }]);
+    expect(r.erros).toEqual(['Servidor "Carla": sem e-mail; usuário criado com e-mail pendente (entra pelo código de acesso)']);
   });
 });
 
@@ -404,5 +407,143 @@ describe("privacidade", () => {
     const r = await importarProfessoresSeshat(repo, contrato(j));
     expect(r.erros.length).toBeGreaterThan(0);
     for (const e of r.erros) expect(e).not.toContain("@");
+  });
+});
+
+describe("servidores sem e-mail", () => {
+  const FERNANDO = "nome:FERNANDO JOSE CORREA DA FONSECA";
+  const NOME_FERNANDO = "Fernando Jose Correa da Fonseca";
+  const REAL = "fernando@escola.df.gov.br";
+
+  beforeEach(() => {
+    repo.dados.cursos.push({ id: "curso-tds", sigla: "TDS" });
+  });
+
+  const jsonServidores = (servidores: Json[], extra: Json = {}): Json => ({
+    versao: 1, ano: 2026, semestre: 2, servidores, disciplinas: [], vinculos: [], aulas: [], jornada: [], ...extra,
+  });
+  const fernando = (email: string | null) => ({
+    chave: email ? `email:${email}` : FERNANDO, nome: NOME_FERNANDO, email, perfis: ["coordenador"], cursos: ["TDS"],
+  });
+  const usuario = (id: string | null) => repo.dados.usuarios.find((u) => u.id === id)!;
+  const emailDe = (id: string | null) => descriptografarEmail(usuario(id).emailEncrypted!);
+
+  it("coordenador sem e-mail vira usuário com e-mail pendente, papel e coordenação", async () => {
+    const r = await importarProfessoresSeshat(repo, contrato(jsonServidores([fernando(null)])));
+    expect(repo.dados.usuarios).toHaveLength(1);
+    const s = servidor(FERNANDO)!;
+    expect(s.emailHash).toBeNull();
+    expect(s.usuarioId).toBe(repo.dados.usuarios[0].id);
+    expect(ehEmailFicticio(emailDe(s.usuarioId))).toBe(true);
+    expect(repo.dados.usuariosRoles).toContainEqual({ usuarioId: s.usuarioId, roleId: roleCoordenador });
+    expect(repo.dados.coordenadorCursos).toEqual([{ usuarioId: s.usuarioId, cursoId: "curso-tds" }]);
+    expect(r.usuarios.semEmail).toBe(1);
+    expect(r.usuarios.criados).toBe(1);
+    expect(r.erros.some((e) => e.includes(NOME_FERNANDO) && e.includes("e-mail pendente"))).toBe(true);
+    for (const e of r.erros) expect(e).not.toContain("@");
+  });
+
+  it("reimportação com e-mail real une o servidor e troca o e-mail do mesmo usuário", async () => {
+    await importarProfessoresSeshat(repo, contrato(jsonServidores([fernando(null)])));
+    const antes = servidor(FERNANDO)!;
+    const r = await importarProfessoresSeshat(repo, contrato(jsonServidores([fernando(REAL)])));
+    expect(r.servidores.unidos).toBe(1);
+    expect(r.usuarios.criados).toBe(0);
+    expect(r.usuarios.semEmail).toBe(0);
+    expect(repo.dados.servidores).toHaveLength(1);
+    expect(repo.dados.usuarios).toHaveLength(1);
+    const s = servidor(`email:${REAL}`)!;
+    expect(s.id).toBe(antes.id);
+    expect(s.usuarioId).toBe(antes.usuarioId);
+    expect(usuario(s.usuarioId).emailHash).toBe(hashEmail(REAL));
+    expect(emailDe(s.usuarioId)).toBe(REAL);
+    expect(r.erros).toEqual([]);
+  });
+
+  it("reimportar o mesmo JSON sem e-mail é idempotente: mesmo usuário, mesmo e-mail fictício, coordenação única", async () => {
+    const j = jsonServidores([fernando(null)]);
+    await importarProfessoresSeshat(repo, contrato(j));
+    const idUsuario = servidor(FERNANDO)!.usuarioId;
+    const ficticio = emailDe(idUsuario);
+    const r = await importarProfessoresSeshat(repo, contrato(j));
+    expect(r.usuarios.criados).toBe(0);
+    expect(r.usuarios.semEmail).toBe(0);
+    expect(repo.dados.usuarios).toHaveLength(1);
+    expect(servidor(FERNANDO)!.usuarioId).toBe(idUsuario);
+    expect(emailDe(idUsuario)).toBe(ficticio);
+    expect(repo.dados.coordenadorCursos).toEqual([{ usuarioId: idUsuario, cursoId: "curso-tds" }]);
+    expect(repo.dados.usuariosRoles.filter((x) => x.usuarioId === idUsuario)).toHaveLength(1);
+  });
+
+  it("papel ausente bloqueia o usuário fictício: servidor gravado, aviso e nenhum usuário", async () => {
+    repo.dados.roles = repo.dados.roles.filter((x) => x.nome !== "coordenador");
+    const r = await importarProfessoresSeshat(repo, contrato(jsonServidores([fernando(null)])));
+    expect(repo.dados.usuarios).toHaveLength(0);
+    expect(servidor(FERNANDO)).toBeDefined();
+    expect(servidor(FERNANDO)!.usuarioId).toBeNull();
+    expect(r.usuarios.semEmail).toBe(0);
+    expect(r.usuarios.criados).toBe(0);
+    expect(r.erros.some((e) => e.includes("perfil coordenador não cadastrado no Seshat; usuário não criado"))).toBe(true);
+  });
+
+  it("e-mail real já usado por outro usuário: mantém o pendente e avisa", async () => {
+    await importarProfessoresSeshat(repo, contrato(jsonServidores([fernando(null)])));
+    repo.dados.usuarios.push({ id: "u-outra", nome: "Outro", emailHash: hashEmail(REAL), escola: "outra" });
+    const r = await importarProfessoresSeshat(repo, contrato(jsonServidores([fernando(REAL)])));
+    const s = servidor(`email:${REAL}`)!;
+    expect(ehEmailFicticio(emailDe(s.usuarioId))).toBe(true);
+    expect(r.erros).toContain(`Servidor "${NOME_FERNANDO}": e-mail já usado por outro usuário; mantido e-mail pendente`);
+  });
+
+  it("linha sem e-mail de quem já foi importado com e-mail usa o cadastro existente", async () => {
+    await importarProfessoresSeshat(repo, contrato(jsonBase()));
+    const ana = servidor(ANA)!;
+    const j = jsonBase();
+    j.servidores[0] = { chave: "nome:ANA SOUZA", nome: "Ana Souza", email: null, perfis: ["professor"], grade_completa: true };
+    for (const k of ["vinculos", "aulas", "jornada"]) for (const x of j[k]) if (x.servidor === ANA) x.servidor = "nome:ANA SOUZA";
+    const usuariosAntes = repo.dados.usuarios.length;
+    const r = await importarProfessoresSeshat(repo, contrato(j));
+    expect(repo.dados.servidores).toHaveLength(2);
+    expect(repo.dados.usuarios).toHaveLength(usuariosAntes);
+    expect(r.usuarios.semEmail).toBe(0);
+    expect(r.erros).toContain('Servidor "Ana Souza": veio sem e-mail; usado o cadastro existente');
+    const depois = servidor(ANA)!;
+    expect(depois.id).toBe(ana.id);
+    expect(depois.emailHash).toBe(hashEmail("ana@exemplo.com"));
+    expect(repo.dados.aulas.filter((a) => a.servidorId === ana.id)).toHaveLength(3);
+  });
+
+  it("usuário existente recebe perfil novo numa linha sem e-mail", async () => {
+    repo.dados.usuarios.push({ id: "u-fer", nome: NOME_FERNANDO, emailHash: hashEmail(REAL), emailEncrypted: criptografarEmail(REAL), escola: "a" });
+    await repo.criarServidor({
+      chaveHash: sha256(FERNANDO), nomeHash: sha256(chaveNome(NOME_FERNANDO)), nome: NOME_FERNANDO,
+      emailEncrypted: null, emailHash: null, usuarioId: "u-fer",
+      perfis: ["professor"], funcoes: null, abas: null, cargasTexto: null, cargaHoraria: null,
+    });
+    const r = await importarProfessoresSeshat(repo, contrato(jsonServidores([fernando(null)])));
+    expect(repo.dados.usuariosRoles).toContainEqual({ usuarioId: "u-fer", roleId: roleCoordenador });
+    expect(repo.dados.usuariosRoles).toContainEqual({ usuarioId: "u-fer", roleId: roleProfessor });
+    expect(repo.dados.usuarios).toHaveLength(1);
+    expect(r.usuarios.semEmail).toBe(0);
+    expect(emailDe("u-fer")).toBe(REAL);
+  });
+
+  it("homônimos sem e-mail no arquivo não são unidos ao cadastro com e-mail", async () => {
+    await importarProfessoresSeshat(repo, contrato(jsonServidores([
+      { chave: "email:carla@exemplo.com", nome: "Carla Dias", email: "carla@exemplo.com", perfis: ["professor"] },
+    ])));
+    const existente = servidor("email:carla@exemplo.com")!;
+    const r = await importarProfessoresSeshat(repo, contrato(jsonServidores([
+      { chave: "nome:CARLA DIAS", nome: "Carla Dias", email: null, perfis: ["professor"] },
+      { chave: "nome:CARLA DIAS (2)", nome: "Carla Dias", email: null, perfis: ["professor"] },
+    ])));
+    expect(repo.dados.servidores).toHaveLength(3);
+    expect(r.servidores.criados).toBe(2);
+    expect(r.erros.some((e) => e.includes("veio sem e-mail"))).toBe(false);
+    const ids = [servidor("nome:CARLA DIAS")!, servidor("nome:CARLA DIAS (2)")!];
+    expect(ids.map((s) => s.id)).not.toContain(existente.id);
+    expect(new Set(ids.map((s) => s.usuarioId)).size).toBe(2);
+    expect(ids.map((s) => s.usuarioId)).not.toContain(existente.usuarioId);
+    expect(r.usuarios.semEmail).toBe(2);
   });
 });

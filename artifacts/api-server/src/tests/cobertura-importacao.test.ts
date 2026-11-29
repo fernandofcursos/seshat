@@ -75,7 +75,7 @@ describe("coberturaProfessores", () => {
       disciplinas: [], vinculos: [], aulas: [], jornada: [],
     };
     const r: ResultadoImportacaoProfessores = {
-      servidores: { criados: 2, atualizados: 0, unidos: 0 }, usuarios: { criados: 0, ligados: 0 },
+      servidores: { criados: 2, atualizados: 0, unidos: 0 }, usuarios: { criados: 0, ligados: 0, semEmail: 0 },
       disciplinas: { criadas: 0, existentes: 0 }, ofertas: { criadas: 0 }, coordenacao: { ligados: 0 },
       grade: { substituidas: 1, mantidas: 0, vinculos: 0, aulas: 0, jornada: 0 }, erros: [], imported: 2,
     };

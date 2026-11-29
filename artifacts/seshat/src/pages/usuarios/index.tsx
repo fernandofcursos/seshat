@@ -113,7 +113,7 @@ function ResponsaveisSelector({
   );
 }
 type Usuario = {
-  id: string; nome: string | null; email: string; codigoAcesso: string;
+  id: string; nome: string | null; email: string; emailPendente?: boolean; codigoAcesso: string;
   dataNascimento: string | null;
   primeiroAcesso: boolean; fotoUrl: string | null;
   roles: RoleSummary[]; disciplinas: UsuarioDisciplina[];
@@ -126,7 +126,7 @@ function getInitials(u: Pick<Usuario, "nome" | "email">) {
     const parts = u.nome.trim().split(/\s+/);
     return parts.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("");
   }
-  const parts = u.email.split("@")[0].split(/[._\-]/);
+  const parts = (u.email.split("@")[0] ?? "").split(/[._\-]/);
   return parts.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "U";
 }
 
@@ -375,7 +375,8 @@ function EditarUsuarioModal({
   usuario, onClose,
 }: { usuario: Usuario; onClose: () => void }) {
   const [nome, setNome] = useState(usuario.nome ?? "");
-  const [email, setEmail] = useState(usuario.email);
+  const [email, setEmail] = useState(usuario.emailPendente ? "" : usuario.email);
+  const [semEmailReset, setSemEmailReset] = useState(false);
   const [dataNascimento, setDataNascimento] = useState(usuario.dataNascimento ?? "");
   const [primeiroAcesso, setPrimeiroAcesso] = useState(usuario.primeiroAcesso);
   const [senhaReset, setSenhaReset] = useState<string | null>(null);
@@ -413,7 +414,7 @@ function EditarUsuarioModal({
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (!email.trim() && !usuario.emailPendente) return;
 
     // 1. Salvar dados básicos do usuário
     await new Promise<void>((resolve, reject) => {
@@ -466,7 +467,9 @@ function EditarUsuarioModal({
       {
         onSuccess: (data) => {
           queryClient.invalidateQueries({ queryKey: getListUsuariosQueryKey() });
-          setSenhaReset((data as unknown as { senhaGerada: string }).senhaGerada);
+          const d = data as unknown as { senhaGerada: string; semEmail?: boolean };
+          setSenhaReset(d.senhaGerada);
+          setSemEmailReset(d.semEmail === true);
           toast({ title: "Senha resetada com sucesso" });
         },
         onError: () => toast({ title: "Erro ao resetar senha", variant: "destructive" }),
@@ -492,7 +495,7 @@ function EditarUsuarioModal({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="edit-email">E-mail <span className="text-destructive">*</span></Label>
+          <Label htmlFor="edit-email">E-mail{!usuario.emailPendente && <> <span className="text-destructive">*</span></>}</Label>
           <Input
             id="edit-email"
             type="email"
@@ -500,8 +503,12 @@ function EditarUsuarioModal({
             onChange={(e) => setEmail(e.target.value)}
             placeholder="email@escola.edu.br"
             className="bg-background"
-            required
+            required={!usuario.emailPendente}
+            aria-describedby={usuario.emailPendente ? "edit-email-ajuda" : undefined}
           />
+          {usuario.emailPendente && (
+            <p id="edit-email-ajuda" className="text-xs text-muted-foreground">E-mail pendente — informe o e-mail real</p>
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -558,13 +565,16 @@ function EditarUsuarioModal({
 
         <div className="space-y-2">
           <Label className="text-sm">Resetar Senha</Label>
-          <p className="text-xs text-muted-foreground">Gera uma nova senha provisória e a envia por e-mail ao usuário. O flag "primeiro acesso" será ativado automaticamente.</p>
+          <p className="text-xs text-muted-foreground">Gera uma nova senha provisória{usuario.emailPendente ? "" : " e a envia por e-mail ao usuário"}. O flag "primeiro acesso" será ativado automaticamente.</p>
           {senhaReset ? (
             <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-700">
               <AlertCircle className="w-4 h-4 text-amber-800 dark:text-amber-300 shrink-0" />
               <div>
                 <p className="text-xs text-amber-800 dark:text-amber-300 font-medium">Nova senha provisória (anote agora):</p>
                 <p className="font-mono font-bold text-amber-900 dark:text-amber-100">{senhaReset}</p>
+                {semEmailReset && (
+                  <p className="text-xs text-amber-800 dark:text-amber-300 mt-1">Usuário sem e-mail: entregue o código de acesso e esta senha pessoalmente.</p>
+                )}
               </div>
             </div>
           ) : (
@@ -582,7 +592,7 @@ function EditarUsuarioModal({
         </div>
 
         <div className="flex gap-2 pt-1">
-          <Button type="submit" disabled={!email.trim() || update.isPending} className="flex-1">
+          <Button type="submit" disabled={(!email.trim() && !usuario.emailPendente) || update.isPending} className="flex-1">
             {update.isPending ? "Salvando..." : "Salvar Alterações"}
           </Button>
           <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
@@ -609,7 +619,7 @@ function UsuarioRow({
     <div className="flex items-center gap-3 p-4 rounded-lg border bg-card hover:border-primary/30 transition-colors shadow-sm">
       <div className="relative shrink-0 group cursor-pointer" onClick={() => setShowFoto(true)}>
         <Avatar className="h-10 w-10">
-          {usuario.fotoUrl && <AvatarImage src={usuario.fotoUrl} alt={usuario.email} className="object-cover" />}
+          {usuario.fotoUrl && <AvatarImage src={usuario.fotoUrl} alt={usuario.nome ?? usuario.email} className="object-cover" />}
           <AvatarFallback className="text-sm bg-primary/10 text-primary font-semibold">{getInitials(usuario)}</AvatarFallback>
         </Avatar>
         <div className="absolute inset-0 bg-[rgb(0_0_0/0.4)] rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
@@ -621,7 +631,11 @@ function UsuarioRow({
         <div className="flex items-center gap-2 flex-wrap">
           {usuario.nome && <span className="font-semibold text-sm">{usuario.nome}</span>}
           <Lock className="w-3 h-3 text-muted-foreground shrink-0" />
-          <span className={`text-sm truncate ${usuario.nome ? "text-muted-foreground" : "font-medium"}`}>{usuario.email}</span>
+          {usuario.emailPendente ? (
+            <Badge variant="outline" className="text-xs whitespace-normal min-w-0">E-mail pendente</Badge>
+          ) : (
+            <span className={`text-sm truncate ${usuario.nome ? "text-muted-foreground" : "font-medium"}`}>{usuario.email}</span>
+          )}
           <button onClick={copyCode} className="inline-flex items-center gap-1 font-mono text-xs bg-muted px-2 py-0.5 rounded hover:bg-muted/80 transition-colors">
             <Copy className="w-3 h-3" />{usuario.codigoAcesso}
           </button>
@@ -1000,6 +1014,7 @@ export default function UsuariosPage() {
   const [buscaDigitada, setBuscaDigitada] = useState("");
   const [busca, setBusca] = useState("");
   const [pagina, setPagina] = useState(1);
+  const [soPendentes, setSoPendentes] = useState(false);
 
   // Debounce da busca; um termo novo sempre recomeça da página 1.
   useEffect(() => {
@@ -1009,7 +1024,7 @@ export default function UsuariosPage() {
     return () => clearTimeout(t);
   }, [buscaDigitada, busca]);
 
-  const params = { busca: busca || undefined, pagina, porPagina: POR_PAGINA };
+  const params = { busca: busca || undefined, ...(soPendentes ? { emailPendente: "true" as const } : {}), pagina, porPagina: POR_PAGINA };
   const { data: paginaUsuarios, isLoading, isError, isPlaceholderData } = useListUsuarios(params, {
     query: { queryKey: getListUsuariosQueryKey(params), placeholderData: keepPreviousData },
   });
@@ -1072,6 +1087,15 @@ export default function UsuariosPage() {
             />
           </div>
         </div>
+        <div className="flex items-center gap-2">
+          <Switch
+            id="usuarios-so-pendentes"
+            className="vd-foco"
+            checked={soPendentes}
+            onCheckedChange={(v) => { setSoPendentes(v); setPagina(1); }}
+          />
+          <Label htmlFor="usuarios-so-pendentes" className="text-sm cursor-pointer">Só e-mail pendente</Label>
+        </div>
         {isLoading ? (
           <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full" />)}</div>
         ) : isError ? (
@@ -1079,6 +1103,11 @@ export default function UsuariosPage() {
             <AlertCircle className="w-12 h-12 text-destructive opacity-40 mx-auto mb-3" />
             <p className="text-muted-foreground font-medium">Erro ao carregar usuários.</p>
             <p className="text-sm text-muted-foreground mt-1">Verifique a conexão com o servidor.</p>
+          </div>
+        ) : total === 0 && soPendentes ? (
+          <div className="text-center py-12 border border-dashed rounded-lg bg-card">
+            <Search className="w-12 h-12 text-muted-foreground opacity-30 mx-auto mb-3" />
+            <p className="text-muted-foreground font-medium">Nenhum usuário com e-mail pendente.</p>
           </div>
         ) : total === 0 && busca ? (
           <div className="text-center py-12 border border-dashed rounded-lg bg-card">
