@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import { config as dotenvConfig } from "dotenv";
 import path from "path";
+import { semFicticios } from "./email-ficticio";
 
 // ---------------------------------------------------------------------------
 // Transport — singleton compartilhado por todas as funções
@@ -167,7 +168,21 @@ async function enviarComTransport(t: nodemailer.Transporter, opts: nodemailer.Se
   return { previewUrl: null, capturado: false, conteudo: null };
 }
 
-async function enviar(opts: nodemailer.SendMailOptions): Promise<EnvioInfo> {
+async function enviar(original: nodemailer.SendMailOptions): Promise<EnvioInfo> {
+  // Usuários sem e-mail real têm e-mail fictício: nunca enviar para eles
+  const to = semFicticios(original.to);
+  if (to.length === 0) {
+    console.log("[mailer] envio ignorado: destinatário sem e-mail");
+    return { previewUrl: null, capturado: false, conteudo: null };
+  }
+  const opts: nodemailer.SendMailOptions = { ...original, to };
+  for (const campo of ["cc", "bcc"] as const) {
+    if (original[campo] == null) continue;
+    const filtrado = semFicticios(original[campo]);
+    if (filtrado.length > 0) opts[campo] = filtrado;
+    else delete opts[campo];
+  }
+
   // Resend tem prioridade quando RESEND_API_KEY está definida
   if (resendApiKey()) {
     return enviarViaResend(opts);
