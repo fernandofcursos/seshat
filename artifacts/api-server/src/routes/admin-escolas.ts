@@ -169,40 +169,47 @@ router.post("/:id/admin", async (req, res) => {
       .where(eq(usuariosTable.emailHash, emailHash))
   ) as { id: string }[];
 
-  let usuarioId: string;
   let senhaGerada: string | null = null;
   let codigoAcesso: string | null = null;
+  let senhaHash: string | null = null;
 
-  if (existentes.length > 0) {
-    // Usuário já existe — apenas garante o role
-    usuarioId = existentes[0].id;
-  } else {
-    // Criar novo usuário vinculado à escola
+  if (existentes.length === 0) {
     const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     codigoAcesso = Array.from({ length: 8 }, () => charset[Math.floor(Math.random() * charset.length)]).join("");
     senhaGerada = randomBytes(8).toString("base64url").slice(0, 10);
-    const senhaHash = await bcrypt.hash(senhaGerada, 12);
-
-    const criados = await withSuperAdmin((tx) =>
-      tx.insert(usuariosTable).values({
-        nome: nome ?? null,
-        emailEncrypted: criptografarEmail(email),
-        emailHash,
-        codigoAcesso,
-        senhaHash,
-        primeiroAcesso: true,
-        escolaId,
-      }).returning({ id: usuariosTable.id })
-    ) as { id: string }[];
-    usuarioId = criados[0].id;
+    senhaHash = await bcrypt.hash(senhaGerada, 12);
   }
 
-  // Vincular role administrador_escola (idempotente)
-  await withSuperAdmin((tx) =>
-    tx.insert(usuariosRolesTable)
-      .values({ usuarioId, roleId: roleAdmin.id, concedidoPor: req.usuarioId })
-      .onConflictDoNothing()
-  );
+  // Usuário (se novo) e papel na MESMA transação: se o vínculo falhar, o usuário também não fica gravado.
+  // usuarios_roles.escola_id é obrigatório (multi-tenant): o papel vale para a escola alvo.
+  let usuarioId: string;
+  try {
+    usuarioId = await withSuperAdmin(async (tx) => {
+      let id: string;
+      if (existentes.length > 0) {
+        // Usuário já existe — apenas garante o role
+        id = existentes[0].id;
+      } else {
+        const criados = await tx.insert(usuariosTable).values({
+          nome: nome ?? null,
+          emailEncrypted: criptografarEmail(email),
+          emailHash,
+          codigoAcesso: codigoAcesso!,
+          senhaHash: senhaHash!,
+          primeiroAcesso: true,
+          escolaId,
+        }).returning({ id: usuariosTable.id }) as { id: string }[];
+        id = criados[0].id;
+      }
+      await tx.insert(usuariosRolesTable)
+        .values({ usuarioId: id, roleId: roleAdmin.id, concedidoPor: req.usuarioId, escolaId })
+        .onConflictDoNothing();
+      return id;
+    });
+  } catch (err) {
+    console.error("[admin-escolas] falha ao criar administrador da escola:", err);
+    return res.status(500).json({ error: "Erro ao criar administrador da escola." });
+  }
 
   // Enviar boas-vindas se conta foi criada agora
   if (senhaGerada && codigoAcesso) {
