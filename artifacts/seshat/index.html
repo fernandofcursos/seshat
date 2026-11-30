@@ -3,6 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Paleta do usuário: aplica data-vd-paleta antes da primeira pintura (evita flash). Não valida contra a lista; o app revalida após /me. -->
+    <script id="paleta-boot">
+      (function () {
+        try {
+          var e = JSON.parse(localStorage.getItem("seshat:paleta"));
+          var p = e && e.paleta;
+          if (typeof p === "string" && /^[a-z-]{1,20}$/.test(p)) {
+            document.documentElement.dataset.vdPaleta = p;
+          }
+        } catch (_) {}
+      })();
+    </script>
     <title>Seshat</title>
     <meta name="description" content="Seshat — Plataforma de gestão educacional com registro fotográfico, equipes, turmas e ocorrências" />
     <meta name="robots" content="index, follow" />
