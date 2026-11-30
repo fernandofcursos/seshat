@@ -647,6 +647,9 @@ function OcorrenciasList({
 /** Escopo decidido pelo servidor: o front só o reflete (a API aplica a regra de verdade). */
 type EscopoCarometro = { tipo: "total" | "coordenador" | "professor"; cursoIds: string[] };
 
+/** Ordem alfabética do português (acentos e maiúsculas); a mesma na grade e no carrossel. */
+const porNome = (a: string, b: string) => a.localeCompare(b, "pt-BR");
+
 const distintos = <T extends { id: string }>(lista: T[]): T[] => [...new Map(lista.map((x) => [x.id, x])).values()];
 
 /** Professor: o servidor já entrega só o vínculo; os filtros da tela são aplicados sobre essa base. */
@@ -754,7 +757,7 @@ function CarometroConteudo({ escopo }: { escopo: EscopoCarometro }) {
     }
     return acc;
   }, [rawGroups]);
-  const turnoNomes = Object.keys(byTurno).sort();
+  const turnoNomes = Object.keys(byTurno).sort(porNome);
 
   const podeVerOcorrencias = useHasPermission("ocorrencias:view");
 
@@ -763,7 +766,7 @@ function CarometroConteudo({ escopo }: { escopo: EscopoCarometro }) {
     const grupos: GrupoEstudantes[] = [];
     const cards = new Map<string, EstudanteCard>();
     for (const turnoNome of turnoNomes) {
-      for (const cursoNome of Object.keys(byTurno[turnoNome]).sort()) {
+      for (const cursoNome of Object.keys(byTurno[turnoNome]).sort(porNome)) {
         for (const g of byTurno[turnoNome][cursoNome]) {
           grupos.push({
             turmaSigla: g.turmaSigla,
@@ -850,7 +853,7 @@ function CarometroConteudo({ escopo }: { escopo: EscopoCarometro }) {
       ) : (
         <div className="space-y-12">
           {turnoNomes.map((turnoNome) => {
-            const cursoNomes = Object.keys(byTurno[turnoNome]).sort();
+            const cursoNomes = Object.keys(byTurno[turnoNome]).sort(porNome);
             return (
               <div key={turnoNome} className="space-y-8">
                 {/* Cabeçalho do turno */}

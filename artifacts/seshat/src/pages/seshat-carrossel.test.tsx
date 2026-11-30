@@ -112,4 +112,22 @@ describe("Carômetro de estudantes — carrossel", () => {
     renderPagina();
     expect(await screen.findByRole("button", { name: "Carrossel" })).toBeDisabled();
   });
+
+  it("cursos em ordem alfabética do português (acento e maiúscula), igual na grade e no carrossel", async () => {
+    const curso = (cursoId: string, cursoNome: string, nome: string) => ({
+      turmaId: `g-${cursoId}`, turmaSigla: cursoId.toUpperCase(), turmaDescricao: "", cursoId, cursoNome,
+      turnoId: "t1", turnoNome: "Manhã", estudantes: [est(`e-${cursoId}`, nome, cursoId)],
+    });
+    // Ordem padrão do JS: "Redes" < "informática" < "Édificações"; em português: Édificações, informática, Redes.
+    estado.grupos = [curso("r", "Redes", "Ana"), curso("e", "Édificações", "Bia"), curso("i", "informática", "Carla")];
+    const user = userEvent.setup();
+    renderPagina();
+    await screen.findByRole("button", { name: "Carrossel" });
+    const naGrade = screen.getAllByText(/^(Ana|Bia|Carla)$/).map((el) => el.textContent);
+    expect(naGrade).toEqual(["Bia", "Carla", "Ana"]);
+    await user.click(screen.getByRole("button", { name: "Carrossel" }));
+    expect(await screen.findByRole("heading", { name: "Bia" })).toBeInTheDocument();
+    await user.keyboard("{ArrowRight}");
+    expect(await screen.findByRole("heading", { name: "Carla" })).toBeInTheDocument();
+  });
 });
