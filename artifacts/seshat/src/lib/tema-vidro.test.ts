@@ -37,7 +37,9 @@ describe("useTemaVidro", () => {
     expect(document.documentElement.dataset.vdTema).toBe("claro");
 
     document.documentElement.classList.add("dark");
-    await waitFor(() => expect(document.documentElement.dataset.vdTema).toBe("escuro"));
-    expect(result.current).toBe("escuro");
+    // Espera o valor do próprio hook: o renderHook só atribui result.current num efeito passivo, que roda
+    // depois do layout effect que grava data-vd-tema. Esperar só pelo atributo deixava uma janela de corrida.
+    await waitFor(() => expect(result.current).toBe("escuro"));
+    expect(document.documentElement.dataset.vdTema).toBe("escuro");
   });
 });
