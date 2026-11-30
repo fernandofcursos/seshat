@@ -481,8 +481,6 @@ function CartaoLiberacao({ me, cartaoSemestral }: { me: PortalMe; cartaoSemestra
   );
   const proximoCartao = cartoesFuturos
     .sort((a, b) => a.dataSaida.localeCompare(b.dataSaida))[0] ?? null;
-  const cartaoExpiradoHoje = !cartaoDiarioAtivo && !proximoCartao &&
-    cartoesDiarios.some((c) => c.dataSaida === hoje && horarioJaPassou(c.dataSaida, c.horarioSaida));
 
   return (
     <div className="flex flex-col gap-4">
@@ -564,15 +562,6 @@ function CartaoLiberacao({ me, cartaoSemestral }: { me: PortalMe; cartaoSemestra
             </p>
             <p className="text-xs" style={{ color: getCorDia(proximoCartao.dataSaida).text }}>
               O cartão ficará disponível 5 minutos antes do horário solicitado e expira 5 minutos após.
-            </p>
-          </div>
-        ) : cartaoExpiradoHoje ? (
-          <div className="rounded-xl border border-dashed border-muted p-6 text-center flex flex-col gap-2 items-center">
-            <Fingerprint className="w-8 h-8 text-muted-foreground" />
-            <p className="text-sm font-medium">Nenhum cartão de liberação diário aprovado</p>
-            <p className="text-xs text-muted-foreground">
-              Solicite ao pai/responsável (menores) ou diretamente à coordenação (maiores de idade) o preenchimento do requerimento de liberação antecipada.
-              O cartão só é exibido na janela de ±5 minutos do horário aprovado.
             </p>
           </div>
         ) : (
