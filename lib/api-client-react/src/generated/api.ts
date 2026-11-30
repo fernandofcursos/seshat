@@ -3955,6 +3955,83 @@ export const useCreateRole = <TError = ErrorType<unknown>,
       return useMutation(getCreateRoleMutationOptions(options));
     }
 
+export const getListRolesDisponiveisUrl = () => {
+
+
+
+
+  return `/api/roles/disponiveis`
+}
+
+/**
+ * @summary List roles assignable to users (usuarios:manage; excludes privileged roles)
+ */
+export const listRolesDisponiveis = async ( options?: RequestInit): Promise<Role[]> => {
+
+  return customFetch<Role[]>(getListRolesDisponiveisUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRolesDisponiveisQueryKey = () => {
+    return [
+    `/api/roles/disponiveis`
+    ] as const;
+    }
+
+
+export const getListRolesDisponiveisQueryOptions = <TData = Awaited<ReturnType<typeof listRolesDisponiveis>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRolesDisponiveis>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRolesDisponiveisQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRolesDisponiveis>>> = ({ signal }) => listRolesDisponiveis({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRolesDisponiveis>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRolesDisponiveisQueryResult = NonNullable<Awaited<ReturnType<typeof listRolesDisponiveis>>>
+export type ListRolesDisponiveisQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List roles assignable to users (usuarios:manage; excludes privileged roles)
+ */
+
+export function useListRolesDisponiveis<TData = Awaited<ReturnType<typeof listRolesDisponiveis>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRolesDisponiveis>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRolesDisponiveisQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getListPermissoesUrl = () => {
 
 

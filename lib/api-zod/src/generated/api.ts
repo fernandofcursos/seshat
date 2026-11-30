@@ -1115,6 +1115,21 @@ export const CreateRoleBody = zod.object({
 
 
 /**
+ * @summary List roles assignable to users (usuarios:manage; excludes privileged roles)
+ */
+export const ListRolesDisponiveisResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "nome": zod.string(),
+  "descricao": zod.string().nullish(),
+  "ativo": zod.boolean(),
+  "permissoes": zod.array(zod.string()),
+  "criadoEm": zod.string(),
+  "atualizadoEm": zod.string()
+})
+export const ListRolesDisponiveisResponse = zod.array(ListRolesDisponiveisResponseItem)
+
+
+/**
  * @summary List all available permissions
  */
 export const ListPermissoesResponseItem = zod.object({
