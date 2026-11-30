@@ -170,6 +170,38 @@ Só depois de importar os dados e de o `mailer-test` chegar na caixa de entrada.
 4. Em falha, a senha anterior é restaurada. Códigos: `email_invalido` e `envio_falhou`.
    Com captura local (sem Resend) todo envio conta como falha.
 
+## Backup diário
+
+O banco passa a receber dados reais: ative o backup antes de importar qualquer coisa.
+
+```bash
+cd ~/seshat && git pull origin main
+chmod +x scripts/backup-db.sh
+./scripts/backup-db.sh
+ls -lh ~/backups
+```
+
+Agendamento (o Amazon Linux não traz o cron; instale o `cronie`). Todo dia às 03:10, retenção de 7 dias:
+
+```bash
+sudo dnf install -y cronie && sudo systemctl enable --now crond
+( crontab -l 2>/dev/null | grep -v backup-db.sh; echo '10 3 * * * $HOME/seshat/scripts/backup-db.sh >> $HOME/backups/backup.log 2>&1' ) | crontab -
+crontab -l
+```
+
+Limitação: os backups ficam no mesmo disco da EC2. Se a instância for perdida, eles vão junto.
+Quando houver dados reais, copie-os para fora (ex.: um bucket S3 com a role da instância).
+
+## Limpeza após a estabilização
+
+Quando o sistema estiver validado, apague o que guarda segredos e dados do banco antigo:
+
+```bash
+shred -u ~/env.aws.bak
+rm -f ~/seshat-antes-do-reset.sql.gz ~/ec2-local-antes-do-reset.patch
+git stash drop
+```
+
 ## Rollback
 
 Os arquivos guardados no passo 1 permitem voltar ao estado anterior:
