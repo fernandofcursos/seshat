@@ -123,7 +123,7 @@ Rodam a partir dos arquivos do host, sem copiá-los para dentro do container:
 
 ```bash
 for f in migrate-multi-tenant migrate-importar-base-alunos migrate-importar-professores-seshat \
-         migrate-envio-credenciais-iniciais migrate-carometro-escopo migrate-paleta; do
+         migrate-envio-credenciais-iniciais migrate-carometro-escopo migrate-paleta migrate-admin-escola; do
   echo "== $f"
   $C exec -T db psql -U postgres -d seshat -v ON_ERROR_STOP=1 -q < scripts/$f.sql || { echo "FALHOU: $f"; break; }
 done
@@ -139,6 +139,26 @@ $C exec -T db psql -U postgres -d seshat -Atc "select count(*) from permissoes w
 
 Esperado: `ETSM`, um número de tabelas com RLS maior que zero e `1`.
 
+### 7b. Dar ao administrador acesso à plataforma (menu "Escolas")
+
+O administrador criado no passo 6 tem o papel `administrador`, que **não** vê *Plataforma → Escolas*. Esse menu
+só aparece com a permissão `admin-escolas:manage`, que pertence ao papel `super_admin` (criado no passo 7).
+Conceda o papel (troque o e-mail pelo do administrador do passo 6):
+
+```bash
+$C exec -T db psql -U postgres -d seshat -v ON_ERROR_STOP=1 -q <<'SQL'
+INSERT INTO usuarios_roles (usuario_id, role_id, escola_id)
+SELECT u.id, r.id, u.escola_id FROM usuarios u, roles r
+WHERE u.email_hash = encode(digest(lower('noreplay.seshat.etsm@gmail.com'), 'sha256'), 'hex')
+  AND r.nome = 'super_admin'
+ON CONFLICT DO NOTHING;
+SQL
+$C exec -T db psql -U postgres -d seshat -Atc "select count(*) from usuarios_roles ur join roles r on r.id = ur.role_id join usuarios u on u.id = ur.usuario_id where r.nome = 'super_admin' and u.email_hash = encode(digest(lower('noreplay.seshat.etsm@gmail.com'), 'sha256'), 'hex')"
+```
+
+Esperado: `1`. A pessoa precisa **sair e entrar de novo** para o menu aparecer. O uso da tela está em
+[`docs/importacao-dados.md`](./importacao-dados.md#acessar-a-escola-e-criar-o-administrador-da-escola).
+
 ### 8. Subir a aplicação
 
 ```bash
@@ -152,6 +172,7 @@ curl -s http://localhost/api/healthz
 
 - [ ] `https://seshat.app.br/api/healthz` responde OK.
 - [ ] Login do administrador com o código e a senha provisória do passo 6, e a troca obrigatória de senha.
+- [ ] Depois de sair e entrar de novo, aparece **Plataforma → Escolas** com a escola ETSM (passo 7b).
 - [ ] Abre em **modo escuro**; menu do usuário → **Paleta de cores** salva e volta após sair e entrar.
 - [ ] Página `mailer-diagnostico`: modo **Resend** ativo (não "captura local").
 - [ ] Rota `mailer-test`: e-mail real chega na caixa de entrada.

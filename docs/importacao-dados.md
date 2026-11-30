@@ -33,6 +33,8 @@ Marque cada item antes de importar qualquer coisa.
       `import:execute`, que libera as importações.
 - [ ] **O menu mostra** *Manutenção → Carga de Dados → Importar dados* e
       *Enviar e-mails iniciais*. Se não aparecer, você não está com o perfil certo.
+- [ ] **A escola existe e está com as chaves geradas.** Veja a seção
+      [Acessar a escola e criar o administrador da escola](#acessar-a-escola-e-criar-o-administrador-da-escola).
 - [ ] **O e-mail funciona.** Abra *Administração → Diagnóstico de E-mail* (`/mailer-diagnostico`). O modo
       deve ser **Resend**, não "captura local". Em **"Enviar E-mail de Teste"**, digite o seu endereço e
       envie. Se o teste não chegar, **não envie os e-mails iniciais** (veja a
@@ -54,6 +56,32 @@ cd ~/seshat && ./scripts/backup-db.sh
 
 A resposta deve ser `backup ok: /home/ssm-user/backups/seshat-AAAAMMDD-HHMM.sql.gz (…K)`.
 Esse arquivo é o seu "desfazer": veja a [seção 10](#10-refazer-corrigir-e-voltar-atrás).
+
+---
+
+### Acessar a escola e criar o administrador da escola
+
+A escola **ETSM** já existe no banco (criada pela migração multi-tenant). A tela de escolas fica em
+*Plataforma → Escolas* (`/admin/escolas`) e só aparece para quem tem o papel **`super_admin`**.
+O administrador criado no deploy tem o papel `administrador`, que **não** mostra esse menu. Se o menu
+*Plataforma* não aparece, a equipe técnica deve conceder o papel (**passo 7b** do
+[roteiro de deploy](./deploy-producao.md)), e você precisa **sair e entrar de novo**.
+
+Com o menu visível:
+
+1. Abra *Plataforma → Escolas*. Aparece o cartão da escola (nome, sigla `ETSM`, plano) e uma faixa:
+   **"Chaves JWT geradas"** (verde) ou **"Sem chaves JWT — login impossível"** (âmbar).
+2. Se estiver âmbar, clique em **"Gerar Chaves JWT"** e espere a mensagem *"Chaves Ed25519 geradas com
+   sucesso!"*. Se já estiver verde, **não** clique em "Rotacionar Chaves" sem necessidade.
+3. Para criar o **administrador da escola**, clique em **"Criar Admin"**, informe o **e-mail** (e o nome) e
+   confirme. A janela mostra o **código de acesso** e a **senha temporária uma única vez**
+   ("Salve estas credenciais"): anote-os. O sistema também envia o e-mail de boas-vindas.
+   Se o e-mail já pertencer a um usuário, a tela avisa que o papel foi atribuído ao usuário existente.
+4. Cuidado com o botão **"Remover"**: ele apaga a escola **e todos os dados dela**. Não use.
+
+O administrador criado no deploy já tem a permissão de importar, então a carga de dados pode ser feita
+com ele mesmo; o "Criar Admin" serve para ter uma conta separada, do tipo `administrador_escola`
+(papel criado pela migração `migrate-admin-escola.sql`).
 
 ---
 
