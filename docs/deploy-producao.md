@@ -189,6 +189,16 @@ sudo dnf install -y cronie && sudo systemctl enable --now crond
 crontab -l
 ```
 
+Teste rápido (cerca de 3 minutos): `scripts/testar-backup.sh` restaura o último backup num banco temporário
+(`seshat_restore_test`, apagado no fim) e confere a contagem de tabelas, e agenda uma execução pelo cron para daqui
+a ~2 minutos. A linha temporária é removida ao final, mesmo em caso de erro, e a linha diária é preservada.
+
+```bash
+./scripts/testar-backup.sh              # os dois testes
+./scripts/testar-backup.sh restauracao  # só a restauração
+./scripts/testar-backup.sh cron         # só o cron
+```
+
 Limitação: os backups ficam no mesmo disco da EC2. Se a instância for perdida, eles vão junto.
 Quando houver dados reais, copie-os para fora (ex.: um bucket S3 com a role da instância).
 
