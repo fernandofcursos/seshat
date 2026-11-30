@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SemCartaoDiario } from "@/components/sem-cartao-diario";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { useToast } from "@/hooks/use-toast";
@@ -569,20 +570,13 @@ function CartaoLiberacao({ me, cartaoSemestral }: { me: PortalMe; cartaoSemestra
             </p>
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-muted p-6 text-center flex flex-col gap-2 items-center">
-            <Fingerprint className="w-8 h-8 text-muted-foreground" />
-            {cartaoExpiradoHoje ? (
-              <p className="text-sm font-medium">Seu cartão expirou. Solicite novo cartão, caso necessário.</p>
-            ) : (
-              <>
-                <p className="text-sm font-medium">Nenhum cartão de liberação diário aprovado</p>
-                <p className="text-xs text-muted-foreground">
-                  Solicite ao pai/responsável (menores) ou diretamente à coordenação (maiores de idade) o preenchimento do requerimento de liberação antecipada.
-                  O cartão só é exibido na janela de ±5 minutos do horário aprovado.
-                </p>
-              </>
-            )}
-          </div>
+          <SemCartaoDiario expirado={cartaoExpiradoHoje}>
+            <p className="text-sm font-medium">Nenhum cartão de liberação diário aprovado</p>
+            <p className="text-xs text-muted-foreground">
+              Solicite ao pai/responsável (menores) ou diretamente à coordenação (maiores de idade) o preenchimento do requerimento de liberação antecipada.
+              O cartão só é exibido na janela de ±5 minutos do horário aprovado.
+            </p>
+          </SemCartaoDiario>
         )
       )}
     </div>
