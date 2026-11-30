@@ -255,10 +255,10 @@ describe("Portal do Estudante — layout G", () => {
       expect(await painel.findByText(MENSAGEM)).toBeInTheDocument();
     });
 
-    it("cartão de hoje que já expirou: mostra a mesma orientação (não há texto próprio para 'expirado')", async () => {
+    it("cartão de hoje que já expirou: avisa que expirou e orienta a solicitar novo", async () => {
       const painel = await abrirDiario([expiradoHoje]);
-      expect(await painel.findByText(MENSAGEM)).toBeInTheDocument();
-      expect(painel.queryByText(/expirou|expirado/i)).toBeNull();
+      expect(await painel.findByText("Seu cartão expirou. Solicite novo cartão, caso necessário.")).toBeInTheDocument();
+      expect(painel.queryByText(MENSAGEM)).toBeNull();
     });
   });
 });
