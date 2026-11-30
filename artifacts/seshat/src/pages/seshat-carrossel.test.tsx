@@ -16,6 +16,11 @@ vi.mock("@/contexts/auth", () => ({
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@workspace/api-client-react", () => ({
+  // A página espera o escopo do servidor antes de montar os filtros.
+  customFetch: async () => ({ tipo: "total", cursoIds: [] }),
+  getListTurnosQueryKey: () => ["turnos"],
+  getListCursosQueryKey: () => ["cursos"],
+  getListTurmasQueryKey: () => ["turmas"],
   useGetCarometro: () => ({ data: estado.grupos, isLoading: false }),
   useListTurnos: () => ({ data: [] }),
   useListCursos: () => ({ data: [] }),
@@ -66,14 +71,14 @@ afterEach(() => {
 describe("Carômetro de estudantes — carrossel", () => {
   it("botão Carrossel abre com os estudantes na ordem da grade", async () => {
     renderPagina();
-    await userEvent.click(screen.getByRole("button", { name: "Carrossel" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Carrossel" }));
     expect(screen.getByRole("heading", { name: "Ana Lima" })).toBeInTheDocument();
     expect(screen.getByText("1 / 3")).toBeInTheDocument();
   });
 
   it("sem ocorrencias:view: nem contagem nem 'Ver ocorrências'", async () => {
     renderPagina();
-    await userEvent.click(screen.getByRole("button", { name: "Carrossel" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Carrossel" }));
     await screen.findByRole("heading", { name: "Ana Lima" });
     expect(screen.queryByText(/Ocorrências em|Nenhuma ocorrência/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Ver ocorrências" })).toBeNull();
@@ -84,7 +89,7 @@ describe("Carômetro de estudantes — carrossel", () => {
     estado.perms = ["ocorrencias:view"];
     const user = userEvent.setup();
     renderPagina();
-    await user.click(screen.getByRole("button", { name: "Carrossel" }));
+    await user.click(await screen.findByRole("button", { name: "Carrossel" }));
     expect(await screen.findByText("Nenhuma ocorrência em 2026.2", { exact: false })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Ver ocorrências" }));
     // O carrossel é um dialog nomeado; o modal do estudante (Radix) não tem nome.
@@ -102,9 +107,9 @@ describe("Carômetro de estudantes — carrossel", () => {
     expect(await screen.findByText("2 / 3")).toBeInTheDocument();
   });
 
-  it("lista vazia: botão Carrossel desabilitado", () => {
+  it("lista vazia: botão Carrossel desabilitado", async () => {
     estado.grupos = [];
     renderPagina();
-    expect(screen.getByRole("button", { name: "Carrossel" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Carrossel" })).toBeDisabled();
   });
 });
