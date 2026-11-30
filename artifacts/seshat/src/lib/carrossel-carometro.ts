@@ -22,7 +22,7 @@ export function semestreAtual(hoje: Date, semestres: SemestreCalendario[]): Peri
   if (atual) return paraPeriodo(atual);
   const terminados = semestres.filter((s) => s.fim < iso);
   if (terminados.length > 0) {
-    return paraPeriodo(terminados.reduce((a, b) => (b.fim > a.fim ? b : a)));
+    return paraPeriodo(terminados.reduce((a, b) => (b.fim > a.fim ? b : a), terminados[0]));
   }
   const ano = hoje.getFullYear();
   return hoje.getMonth() < 6
