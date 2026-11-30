@@ -1,0 +1,93 @@
+/* Paletas de cor por usuário. Só trocam a aurora, o destaque e o primário; o resto do tema
+   (fundo, vidro, texto) vem de vidro.css e area-vidro.css. O seletor com data-vd-paleta
+   tem especificidade maior que o de area-vidro.css, e o alto contraste continua vencendo. */
+
+html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="floresta"][data-vd-tema="escuro"] {
+  --vd-aurora-1: #1f9d5a;
+  --vd-aurora-2: #0f9d8a;
+  --vd-aurora-3: #9acd32;
+  --vd-aurora-4: #0e8a6a;
+  --vd-destaque: #8df0b4;
+  --primary: 145 80% 78%;
+}
+
+html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="floresta"][data-vd-tema="claro"] {
+  --vd-aurora-1: #8fe0a8;
+  --vd-aurora-2: #8ee6d6;
+  --vd-aurora-3: #d6ee9a;
+  --vd-aurora-4: #a8e6c8;
+  --vd-destaque: #0a6b3a;
+  --primary: 150 70% 22%;
+}
+
+html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="por-do-sol"][data-vd-tema="escuro"] {
+  --vd-aurora-1: #f97316;
+  --vd-aurora-2: #f59e0b;
+  --vd-aurora-3: #ef4444;
+  --vd-aurora-4: #ec4899;
+  --vd-destaque: #ffc08a;
+  --primary: 28 100% 77%;
+}
+
+html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="por-do-sol"][data-vd-tema="claro"] {
+  --vd-aurora-1: #ffb88a;
+  --vd-aurora-2: #ffd59a;
+  --vd-aurora-3: #ffa8a8;
+  --vd-aurora-4: #ffb8d8;
+  --vd-destaque: #a8480a;
+  --primary: 18 80% 32%;
+}
+
+html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="violeta"][data-vd-tema="escuro"] {
+  --vd-aurora-1: #7c3aed;
+  --vd-aurora-2: #a855f7;
+  --vd-aurora-3: #6366f1;
+  --vd-aurora-4: #d946ef;
+  --vd-destaque: #d4bcff;
+  --primary: 265 100% 87%;
+}
+
+html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="violeta"][data-vd-tema="claro"] {
+  --vd-aurora-1: #c4b0ff;
+  --vd-aurora-2: #dcbaff;
+  --vd-aurora-3: #b4bcff;
+  --vd-aurora-4: #f0b8ff;
+  --vd-destaque: #6d28d9;
+  --primary: 262 60% 38%;
+}
+
+html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="rosa"][data-vd-tema="escuro"] {
+  --vd-aurora-1: #ec4899;
+  --vd-aurora-2: #f472b6;
+  --vd-aurora-3: #fb7185;
+  --vd-aurora-4: #c026d3;
+  --vd-destaque: #ffb3d6;
+  --primary: 330 100% 85%;
+}
+
+html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="rosa"][data-vd-tema="claro"] {
+  --vd-aurora-1: #ffb0d0;
+  --vd-aurora-2: #ffc4dc;
+  --vd-aurora-3: #ffb8b8;
+  --vd-aurora-4: #ecb0f8;
+  --vd-destaque: #be185d;
+  --primary: 330 70% 36%;
+}
+
+html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="grafite"][data-vd-tema="escuro"] {
+  --vd-aurora-1: #64748b;
+  --vd-aurora-2: #94a3b8;
+  --vd-aurora-3: #475569;
+  --vd-aurora-4: #78909c;
+  --vd-destaque: #cbd5e1;
+  --primary: 215 25% 84%;
+}
+
+html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="grafite"][data-vd-tema="claro"] {
+  --vd-aurora-1: #b8c4d4;
+  --vd-aurora-2: #d0d8e4;
+  --vd-aurora-3: #a0aec0;
+  --vd-aurora-4: #c4ccd8;
+  --vd-destaque: #475569;
+  --primary: 215 22% 32%;
+}

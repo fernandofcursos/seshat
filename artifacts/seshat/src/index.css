@@ -3,6 +3,7 @@
 @import "tw-animate-css";
 @import "./styles/vidro.css";
 @import "./styles/area-vidro.css";
+@import "./styles/paletas.css";
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *, html[data-vd-area][data-vd-tema="escuro"] *, html.a11y-high-contrast *));
