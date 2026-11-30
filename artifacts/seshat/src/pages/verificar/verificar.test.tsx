@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Route, Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import VerificarPage from "./index";
@@ -102,5 +103,16 @@ describe("VerificarPage", () => {
     simularApi({ corpo: {} });
     renderPagina("%E0%A4%A");
     expect(await screen.findByText(/Token malformado\./)).toBeInTheDocument();
+  });
+
+  it("'Tentar novamente' refaz a verificação e mostra o resultado novo", async () => {
+    simularApi({ status: 500 });
+    renderPagina(tokenValido);
+    expect(await screen.findByText("Erro ao consultar o sistema.")).toBeInTheDocument();
+
+    vi.unstubAllGlobals();
+    simularApi({ corpo: { status: "ativa", tipo: "carteira", ano: 2026, semestre: 2 } });
+    await userEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(await screen.findByText(/Documento Autêntico/)).toBeInTheDocument();
   });
 });
