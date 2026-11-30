@@ -26,6 +26,7 @@
   activeRoleId: string;
   permissions: string[];   // formato "recurso:acao"
   disciplinas: [];
+  paleta: string | null;   // id da paleta de cores (null = padrão Oceano)
 }
 ```
 
@@ -41,8 +42,14 @@ Remove o cookie `session`. Sempre retorna `200 { ok: true }`.
 
 ### GET /api/me
 
-Retorna o mesmo shape de login para o usuário da sessão atual.  
+Retorna o mesmo shape de login para o usuário da sessão atual, incluindo `paleta` (`string | null`).  
 Requer: `requireAuth`
+
+### PUT /api/auth/me/paleta
+
+**Entrada:** `{ paleta: string | null }` — id da lista de paletas (`floresta`, `por-do-sol`, `violeta`, `rosa`, `grafite`) ou `null` para voltar ao padrão (Oceano).  
+Grava `usuarios.paleta` só do usuário autenticado. Id fora da lista → `400`. Sem sessão → `401`. Resposta `204`.  
+A paleta pertence à pessoa, não ao papel: `switch-role` não a altera nem a devolve (o front preserva a atual). Ver `paleta-de-cores.md`.
 
 ### POST /api/auth/change-password
 

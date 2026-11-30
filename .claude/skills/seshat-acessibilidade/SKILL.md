@@ -40,6 +40,9 @@ Todas as features de cor pertencem ao grupo `visual` — ativar qualquer uma des
 ### Área de vidro: alto contraste vence e `dark:` vale no vidro
 Todas as rotas usam a área de vidro (`<html data-vd-area="vidro">`, `src/styles/area-vidro.css`). Os remapeamentos de variáveis têm `:not(.a11y-high-contrast)`: o alto contraste sempre vence e o vidro vira fundo sólido. A variante `dark:` do Tailwind também vale dentro do vidro com `data-vd-tema="escuro"` e sob `html.a11y-high-contrast` (HC é esquema escuro mesmo com o aparelho em claro; `src/index.css`), então todo par `dark:` deve ser escolhido para fundo escuro; não adicionar nem remover a classe `dark` em `<html>` para isso. Não há mais folha de leitura sólida; não usar cores neutras fixas (`bg-white`, `text-gray-*`) nas telas.
 
+### Tema padrão escuro e paleta de cores
+`resolverTema` (`src/lib/tema-vidro.ts`) ignora `prefers-color-scheme`: o tema é sempre escuro e só `a11y-light` (`modo-claro`) leva ao claro. A paleta de cores do usuário (`data-vd-paleta`, `src/styles/paletas.css`) muda apenas `--vd-aurora-1..4`, `--vd-destaque` e `--primary`; alto contraste (`:not(.a11y-high-contrast)`) e modo claro vencem a paleta. Não ler `matchMedia('(prefers-color-scheme)')` para escolher o tema. Ver `.specs/features/paleta-de-cores.md`.
+
 ### ❌ NÃO usar `visibility:hidden` em `ocultar-imagens`
 `visibility:hidden` preserva espaço visual deixando lacunas. Usar `display:none`.
 

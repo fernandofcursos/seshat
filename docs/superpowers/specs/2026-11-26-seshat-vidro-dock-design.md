@@ -73,6 +73,8 @@ Novos tokens, com prefixo próprio para não colidir com os do shadcn durante a 
 
 Cores do dock: *decisão de design* — o dock tem paleta própria, definida na configuração de atalhos (§5.3), e **não** altera `NavGroup.color` (as cores dos grupos no restante do app continuam como estão). Paleta: Início `#2c3e5a`, Carômetro `#3b82f6`, Ocorrências `#ef4444`, Horários `#059669`, Avisos `#d97706`, Requerimentos `#a855f7`, Todos os módulos `#64748b`; atalhos de outros módulos usam a `color` do grupo de origem.
 
+> **Substituído** por `2026-11-30-paleta-de-cores-design.md`: o tema padrão agora é sempre escuro (sem consultar `prefers-color-scheme`); só `a11y-light` leva ao claro. O parágrafo abaixo fica como histórico.
+
 Tema padrão (**decidido pelo responsável**): **seguir a preferência do aparelho** (`prefers-color-scheme`) — escuro (G) para quem usa escuro, vidro claro para os demais. Se a pessoa escolheu "modo-escuro" ou "modo-claro" no menu de acessibilidade (`lib/acessibilidade.ts`, classes `dark` / `a11y-light`), essa escolha vale por cima da preferência do aparelho. A troca de preferência do aparelho com o app aberto deve ser refletida sem recarregar.
 
 ### 5.2 Componentes novos (`src/components/vidro/`)
