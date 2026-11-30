@@ -38,3 +38,8 @@ Todos em `/api/portal-coordenador`, protegidos por `requireAuth`.
 ## Menu
 
 Role `coordenador` (ou admin) vê o grupo. Gradiente `from-blue-600 to-indigo-700`.
+
+## Carômetro do coordenador
+
+O carômetro abre em **Meus cursos** (`coordenador_cursos`); os demais cursos ficam como opção ("Todos os cursos" ou cada curso).
+Coordenador sem curso vinculado começa em "Todos os cursos". Ver `seshat-carometro-estudantes` (seção "Quem vê o quê").

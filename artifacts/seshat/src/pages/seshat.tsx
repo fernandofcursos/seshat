@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { Link } from "wouter";
+import { useMemo, useState } from "react";
+import { Link, Redirect } from "wouter";
 import {
-  useGetCarometro, useListTurnos, useListTurmas, useListCursos,
-  useListTiposOcorrencias,
+  customFetch, useGetCarometro, useListTurnos, useListTurmas, useListCursos,
+  useListTiposOcorrencias, getListTurnosQueryKey, getListCursosQueryKey, getListTurmasQueryKey,
 } from "@workspace/api-client-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -22,6 +22,9 @@ import { Camera, Filter, AlertTriangle, Save, CheckCircle2, Clock, Send, Chevron
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth, useHasPermission, useHasRole } from "@/contexts/auth";
+import { BotaoCarrossel, CarrosselCarometro } from "@/components/carrossel-carometro";
+import { itensEstudantes, type GrupoEstudantes } from "@/lib/carrossel-carometro";
+import { OcorrenciasSlide } from "@/pages/carometro/ocorrencias-slide";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const hoje = new Date().toISOString().slice(0, 10);
@@ -221,7 +224,7 @@ function OcorrenciaItem({
 
 // ── Modal do estudante (ocorrências + formulário) ─────────────────────────────
 
-function EstudanteModal({
+export function EstudanteModal({
   estudante,
   onClose,
 }: {
@@ -641,54 +644,148 @@ function OcorrenciasList({
   );
 }
 
+/** Escopo decidido pelo servidor: o front só o reflete (a API aplica a regra de verdade). */
+type EscopoCarometro = { tipo: "total" | "coordenador" | "professor"; cursoIds: string[] };
+
+const distintos = <T extends { id: string }>(lista: T[]): T[] => [...new Map(lista.map((x) => [x.id, x])).values()];
+
+/** Professor: o servidor já entrega só o vínculo; os filtros da tela são aplicados sobre essa base. */
+function filtrarNoCliente(
+  grupos: CarometroGroup[],
+  f: { turno: string; curso: string; turma: string; busca: string },
+): CarometroGroup[] {
+  const busca = f.busca.trim().toLowerCase();
+  return grupos
+    .filter((g) =>
+      (f.turno === "all" || g.turnoId === f.turno) &&
+      (f.curso === "all" || g.cursoId === f.curso) &&
+      (f.turma === "all" || g.turmaId === f.turma))
+    .map((g) => busca
+      ? { ...g, estudantes: g.estudantes.filter((e) => e.nome.toLowerCase().includes(busca) || e.registro.toLowerCase().includes(busca)) }
+      : g)
+    .filter((g) => g.estudantes.length > 0);
+}
+
 // ── Página principal ──────────────────────────────────────────────────────────
 
 export default function Carometro() {
+  // 403 = estudante ou responsável: não acessam o carômetro.
+  const { data: escopo, isLoading, error } = useQuery({
+    queryKey: ["/api/carometro/escopo"],
+    queryFn: () => customFetch<EscopoCarometro>("/api/carometro/escopo"),
+    retry: false,
+  });
+  if ((error as { status?: number } | null)?.status === 403) return <Redirect to="/" />;
+  if (isLoading) return <Skeleton className="h-8 w-48" />;
+  if (!escopo) return <p className="text-destructive">Não foi possível carregar o carômetro.</p>;
+  return <CarometroConteudo escopo={escopo} />;
+}
+
+function CarometroConteudo({ escopo }: { escopo: EscopoCarometro }) {
+  const ehProfessor = escopo.tipo === "professor";
+  const meusCursos = escopo.tipo === "coordenador" ? escopo.cursoIds : [];
+
   const [turnoFiltro, setTurnoFiltro]   = useState<string>("all");
-  const [cursoFiltro, setCursoFiltro]   = useState<string>("all");
+  // Coordenador começa só nos cursos dele ("Meus cursos"); os demais ficam como opção.
+  const [cursoFiltro, setCursoFiltro]   = useState<string>(meusCursos.length > 0 ? "meus" : "all");
   const [turmaFiltro, setTurmaFiltro]   = useState<string>("all");
   const [busca, setBusca]               = useState("");
   const [selectedEstudante, setSelectedEstudante] = useState<EstudanteCard | null>(null);
+  const [carrosselAberto, setCarrosselAberto] = useState(false);
 
   const canCreate  = useHasPermission("ocorrencias:create");
   const isPaiResp  = useHasRole("pai_responsavel");
   const isEstudante = useHasRole("estudante");
   const showOcorrenciaBtn = canCreate || isPaiResp || isEstudante;
 
-  const { data: turnos } = useListTurnos();
-  const { data: cursos } = useListCursos();
-  const { data: turmas } = useListTurmas(
-    (turnoFiltro !== "all" || cursoFiltro !== "all")
-      ? { ...(turnoFiltro !== "all" && { turnoId: turnoFiltro }), ...(cursoFiltro !== "all" && { cursoId: cursoFiltro }) }
-      : undefined
-  );
+  const cursoIdParam = cursoFiltro === "meus" ? meusCursos.join(",") : cursoFiltro !== "all" ? cursoFiltro : undefined;
+
+  // Professor não busca as listas globais (turnos/cursos/turmas da escola): as opções vêm dos dados dele.
+  const { data: turnosTodos } = useListTurnos({ query: { queryKey: getListTurnosQueryKey(), enabled: !ehProfessor } });
+  const { data: cursosTodos } = useListCursos({ query: { queryKey: getListCursosQueryKey(), enabled: !ehProfessor } });
+  const paramsTurmas = (turnoFiltro !== "all" || (cursoFiltro !== "all" && cursoFiltro !== "meus"))
+    ? { ...(turnoFiltro !== "all" && { turnoId: turnoFiltro }), ...(cursoFiltro !== "all" && cursoFiltro !== "meus" && { cursoId: cursoFiltro }) }
+    : undefined;
+  const { data: turmasTodas } = useListTurmas(paramsTurmas, {
+    query: { queryKey: getListTurmasQueryKey(paramsTurmas), enabled: !ehProfessor },
+  });
 
   const params = {
     ...(turnoFiltro !== "all" && { turnoId: turnoFiltro }),
-    ...(cursoFiltro !== "all" && { cursoId: cursoFiltro }),
+    ...(cursoIdParam && { cursoId: cursoIdParam }),
     ...(turmaFiltro !== "all" && { turmaId: turmaFiltro }),
     ...(busca && { busca }),
   };
+  const paramsServidor = ehProfessor ? {} : params;
 
-  const { data: rawGroups, isLoading } = useGetCarometro(
-    Object.keys(params).length > 0 ? params : undefined,
-    { query: { queryKey: ["/api/carometro", params] } }
+  const { data: dadosServidor, isLoading } = useGetCarometro(
+    Object.keys(paramsServidor).length > 0 ? paramsServidor : undefined,
+    { query: { queryKey: ["/api/carometro", paramsServidor] } }
   );
+  const baseGroups = (dadosServidor ?? []) as CarometroGroup[];
+  const rawGroups = useMemo(
+    () => ehProfessor
+      ? filtrarNoCliente(baseGroups, { turno: turnoFiltro, curso: cursoFiltro, turma: turmaFiltro, busca })
+      : baseGroups,
+    [ehProfessor, baseGroups, turnoFiltro, cursoFiltro, turmaFiltro, busca],
+  );
+
+  const turnos = ehProfessor ? distintos(baseGroups.map((g) => ({ id: g.turnoId, nome: g.turnoNome }))) : turnosTodos;
+  const cursos = ehProfessor ? distintos(baseGroups.map((g) => ({ id: g.cursoId, nome: g.cursoNome }))) : cursosTodos;
+  const turmas = ehProfessor
+    ? distintos(baseGroups
+        .filter((g) => (turnoFiltro === "all" || g.turnoId === turnoFiltro) && (cursoFiltro === "all" || g.cursoId === cursoFiltro))
+        .map((g) => ({ id: g.turmaId, sigla: g.turmaSigla })))
+    : (turmasTodas ?? []).filter((t) => cursoFiltro !== "meus" || meusCursos.includes((t as { cursoId: string }).cursoId));
 
   const handleTurnoChange = (val: string) => { setTurnoFiltro(val); setTurmaFiltro("all"); };
   const handleCursoChange = (val: string) => { setCursoFiltro(val); setTurmaFiltro("all"); };
 
   // Agrupar por turno → curso
-  const groups = (rawGroups ?? []) as CarometroGroup[];
-  const byTurno: Record<string, Record<string, CarometroGroup[]>> = {};
-  for (const g of groups) {
-    const t = g.turnoNome || "Sem turno";
-    const c = g.cursoNome || "Sem curso";
-    if (!byTurno[t]) byTurno[t] = {};
-    if (!byTurno[t][c]) byTurno[t][c] = [];
-    byTurno[t][c].push(g);
-  }
+  const byTurno = useMemo(() => {
+    const groups = rawGroups;
+    const acc: Record<string, Record<string, CarometroGroup[]>> = {};
+    for (const g of groups) {
+      const t = g.turnoNome || "Sem turno";
+      const c = g.cursoNome || "Sem curso";
+      if (!acc[t]) acc[t] = {};
+      if (!acc[t][c]) acc[t][c] = [];
+      acc[t][c].push(g);
+    }
+    return acc;
+  }, [rawGroups]);
   const turnoNomes = Object.keys(byTurno).sort();
+
+  const podeVerOcorrencias = useHasPermission("ocorrencias:view");
+
+  // Estudantes na mesma ordem da grade (turno → curso → turma).
+  const { itensCarrossel, cardsPorId } = useMemo(() => {
+    const grupos: GrupoEstudantes[] = [];
+    const cards = new Map<string, EstudanteCard>();
+    for (const turnoNome of turnoNomes) {
+      for (const cursoNome of Object.keys(byTurno[turnoNome]).sort()) {
+        for (const g of byTurno[turnoNome][cursoNome]) {
+          grupos.push({
+            turmaSigla: g.turmaSigla,
+            turnoNome,
+            cursoNome,
+            estudantes: g.estudantes.map((e) => ({ id: e.id, nome: e.nome, fotoUrl: e.fotoUrl, registro: e.registro })),
+          });
+          for (const e of g.estudantes) {
+            cards.set(e.id, {
+              ...e, turmaSigla: g.turmaSigla, turmaDescricao: g.turmaDescricao, turmaId: g.turmaId,
+              cursoId: g.cursoId, cursoNome: g.cursoNome, turnoId: g.turnoId, turnoNome,
+            });
+          }
+        }
+      }
+    }
+    return { itensCarrossel: itensEstudantes(grupos), cardsPorId: cards };
+  }, [byTurno]);
+
+  const tituloCarrossel = turmaFiltro !== "all"
+    ? (turmas?.find((t) => t.id === turmaFiltro)?.sigla ?? "Carômetro — Estudantes")
+    : "Carômetro — Estudantes";
 
   return (
     <div className="space-y-8">
@@ -701,21 +798,22 @@ export default function Carometro() {
         <div className="flex flex-wrap items-center gap-3">
           <Filter className="w-4 h-4 text-muted-foreground hidden sm:block" />
           <Select value={turnoFiltro} onValueChange={handleTurnoChange}>
-            <SelectTrigger className="w-[150px] bg-background h-8 text-xs"><SelectValue placeholder="Turno" /></SelectTrigger>
+            <SelectTrigger aria-label="Turno" className="w-[150px] bg-background h-8 text-xs"><SelectValue placeholder="Turno" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all" className="text-xs">Todos os turnos</SelectItem>
               {turnos?.map((t) => <SelectItem key={t.id} value={t.id} className="text-xs">{t.nome}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={cursoFiltro} onValueChange={handleCursoChange}>
-            <SelectTrigger className="w-[160px] bg-background h-8 text-xs"><SelectValue placeholder="Curso" /></SelectTrigger>
+            <SelectTrigger aria-label="Curso" className="w-[160px] bg-background h-8 text-xs"><SelectValue placeholder="Curso" /></SelectTrigger>
             <SelectContent>
+              {meusCursos.length > 0 && <SelectItem value="meus" className="text-xs">Meus cursos</SelectItem>}
               <SelectItem value="all" className="text-xs">Todos os cursos</SelectItem>
               {cursos?.map((c) => <SelectItem key={c.id} value={c.id} className="text-xs">{c.nome}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={turmaFiltro} onValueChange={setTurmaFiltro}>
-            <SelectTrigger className="w-[140px] bg-background h-8 text-xs"><SelectValue placeholder="Turma" /></SelectTrigger>
+            <SelectTrigger aria-label="Turma" className="w-[140px] bg-background h-8 text-xs"><SelectValue placeholder="Turma" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all" className="text-xs">Todas as turmas</SelectItem>
               {turmas?.map((t) => <SelectItem key={t.id} value={t.id} className="text-xs">{t.sigla}</SelectItem>)}
@@ -727,6 +825,7 @@ export default function Carometro() {
             placeholder="Buscar estudante..."
             className="w-[180px] h-8 text-xs bg-background"
           />
+          <BotaoCarrossel onClick={() => setCarrosselAberto(true)} desabilitado={itensCarrossel.length === 0} />
         </div>
       </div>
 
@@ -797,6 +896,27 @@ export default function Carometro() {
           })}
         </div>
       )}
+
+      <CarrosselCarometro
+        itens={itensCarrossel}
+        titulo={tituloCarrossel}
+        aberto={carrosselAberto}
+        onFechar={() => setCarrosselAberto(false)}
+        bloqueado={!!selectedEstudante}
+        extra={podeVerOcorrencias ? (item) => {
+          const i = itensCarrossel.findIndex((x) => x.id === item.id);
+          return (
+            <OcorrenciasSlide
+              estudanteId={item.id}
+              proximoId={itensCarrossel[i + 1]?.id}
+              onVer={() => {
+                const card = cardsPorId.get(item.id);
+                if (card) setSelectedEstudante(card);
+              }}
+            />
+          );
+        } : undefined}
+      />
 
       {selectedEstudante && (
         <EstudanteModal

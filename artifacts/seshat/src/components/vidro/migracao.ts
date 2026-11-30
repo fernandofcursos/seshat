@@ -106,6 +106,7 @@ export function rotaRegistrada(location: string): boolean {
 /** Componentes compartilhados que aparecem nas telas migradas e não podem ter cores neutras fixas. */
 export const COMPONENTES_COMPARTILHADOS: readonly string[] = [
   "src/components/instalar-app.tsx",
+  "src/components/carrossel-carometro.tsx",
   "src/components/acessibilidade-widget.tsx",
   "src/components/cardapio-widget.tsx",
   "src/components/status-rede.tsx",
