@@ -204,7 +204,7 @@ export function CameraCapture({ onCapture, onCancel, initialImage, aspectRatio =
 
   const retakePhoto = () => {
     setPreviewUrl(null);
-    startCamera();
+    void startCamera(); // startCamera trata os próprios erros (mensagem de câmera indisponível).
   };
 
   const triggerFileInput = () => {

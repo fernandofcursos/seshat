@@ -25,6 +25,7 @@ import { useAuth, useHasPermission, useHasRole } from "@/contexts/auth";
 import { BotaoCarrossel, CarrosselCarometro } from "@/components/carrossel-carometro";
 import { itensEstudantes, type GrupoEstudantes } from "@/lib/carrossel-carometro";
 import { OcorrenciasSlide } from "@/pages/carometro/ocorrencias-slide";
+import { porNome } from "@/lib/ordenar";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const hoje = new Date().toISOString().slice(0, 10);
@@ -646,9 +647,6 @@ function OcorrenciasList({
 
 /** Escopo decidido pelo servidor: o front só o reflete (a API aplica a regra de verdade). */
 type EscopoCarometro = { tipo: "total" | "coordenador" | "professor"; cursoIds: string[] };
-
-/** Ordem alfabética do português (acentos e maiúsculas); a mesma na grade e no carrossel. */
-const porNome = (a: string, b: string) => a.localeCompare(b, "pt-BR");
 
 const distintos = <T extends { id: string }>(lista: T[]): T[] => [...new Map(lista.map((x) => [x.id, x])).values()];
 

@@ -11,7 +11,8 @@ const estado = vi.hoisted(() => ({
   responder: (_p: Params): { data?: Resposta; isLoading: boolean; isError: boolean; isPlaceholderData?: boolean } => ({ isLoading: true, isError: false }),
 }));
 
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 vi.mock("@/components/camera-capture", () => ({ CameraCapture: () => null }));
 vi.mock("@workspace/api-client-react", () => {
   const mutacao = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false });
@@ -249,5 +250,47 @@ describe("UsuariosPage — e-mail pendente", () => {
     fireEvent.click(within(linha).getByTitle("Editar"));
     expect(screen.getByText(/envia por e-mail ao usuário/)).toBeInTheDocument();
     expect(screen.queryByText(/entregue o código de acesso/)).toBeNull();
+  });
+});
+
+describe("UsuariosPage — copiar código de acesso", () => {
+  const usuario = {
+    id: "n1", nome: "Servidor Normal", email: "normal@ex.com", emailPendente: false, codigoAcesso: "CN1", dataNascimento: null,
+    primeiroAcesso: true, fotoUrl: null, roles: [], disciplinas: [], cursosCoordenados: [], criadoEm: "2026-01-01",
+  };
+  const definirClipboard = (valor: unknown) =>
+    Object.defineProperty(navigator, "clipboard", { value: valor, configurable: true });
+
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    toast.mockClear();
+    estado.chamadas = [];
+    estado.responder = () => ({ data: { itens: [usuario], total: 1, pagina: 1, porPagina: 20 }, isLoading: false, isError: false });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); definirClipboard(undefined); });
+
+  it("copiou: copia o código e avisa 'Código copiado!'", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    definirClipboard({ writeText });
+    renderPagina();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "CN1" })); });
+    expect(writeText).toHaveBeenCalledWith("CN1");
+    expect(toast).toHaveBeenCalledWith({ title: "Código copiado!" });
+  });
+
+  it("não conseguiu copiar (sem área de transferência): não diz 'copiado' e orienta copiar à mão", async () => {
+    definirClipboard(undefined);
+    renderPagina();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "CN1" })); });
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).not.toHaveBeenCalledWith({ title: "Código copiado!" });
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
+  });
+
+  it("permissão negada (writeText rejeita): também avisa a falha", async () => {
+    definirClipboard({ writeText: vi.fn().mockRejectedValue(new DOMException("negado", "NotAllowedError")) });
+    renderPagina();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "CN1" })); });
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
   });
 });

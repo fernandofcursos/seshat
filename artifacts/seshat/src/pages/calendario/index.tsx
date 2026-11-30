@@ -649,7 +649,7 @@ export default function CalendarioPage() {
     onError: (err) => toast({ title: "Erro ao remover", description: apiMsg(err, "Tente novamente."), variant: "destructive" }),
   });
 
-  const datasArr = Array.from(selecionados).sort();
+  const datasArr = Array.from(selecionados).sort((a, b) => a.localeCompare(b)); // datas ISO: ordem do texto = ordem cronológica
 
   return (
     <div className="space-y-3.5" style={{ color: "var(--vd-texto)" }}>
