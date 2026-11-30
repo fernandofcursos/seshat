@@ -25,11 +25,8 @@ router.post("/teste", requireAuth, requirePermissao("usuarios:manage"), async (r
     // enviarEmailTeste já faz fallback para captura local em caso de erro de conexão SMTP
     const envio = await enviarEmailTeste(para);
     const info = await diagnosticoMailer();
-    const dica = envio.previewUrl
-      ? `Visualize em: ${envio.previewUrl}`
-      : envio.capturado && envio.conteudo
-      ? null  // conteudo é retornado diretamente
-      : null;
+    // Só há dica com prévia (Ethereal). Em captura local o conteúdo já vai direto no campo `conteudo`.
+    const dica = envio.previewUrl ? `Visualize em: ${envio.previewUrl}` : null;
     const resendSemDominio = (envio as { resendSemDominio?: boolean }).resendSemDominio ?? false;
     res.json({
       ok: true,

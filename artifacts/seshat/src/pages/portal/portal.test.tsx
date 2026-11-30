@@ -231,4 +231,34 @@ describe("Portal do Estudante — layout G", () => {
     }
     expect(screen.queryByText("Minhas ações")).toBeNull();
   });
+
+  describe("cartão de liberação diário sem cartão ativo", () => {
+    const MENSAGEM = "Nenhum cartão de liberação diário aprovado";
+    // O relógio do teste é 24/11/2026 10:00; um cartão de hoje às 09:00 já passou da janela de ±5 minutos.
+    const expiradoHoje = {
+      id: "c1", dataSaida: "2026-11-24", horarioSaida: "09:00", motivo: "Consulta", status: "aprovado",
+      aprovadoEm: null, observacaoAprovador: null, token: "tok.en", criadoEm: "2026-11-23T10:00:00.000Z",
+    };
+
+    async function abrirDiario(cartoes: unknown[]) {
+      servir({ ...cheio, "/api/portal/cartoes-saida": cartoes });
+      const user = userEvent.setup();
+      renderPortal();
+      await screen.findByRole("heading", { level: 1 });
+      await abrirAba(user, "Cartão de Liberação");
+      await user.click(await screen.findByRole("button", { name: "Diário" }));
+      return within(screen.getByRole("tabpanel"));
+    }
+
+    it("sem nenhum cartão diário: orienta a solicitar a liberação", async () => {
+      const painel = await abrirDiario([]);
+      expect(await painel.findByText(MENSAGEM)).toBeInTheDocument();
+    });
+
+    it("cartão de hoje que já expirou: mostra a mesma orientação (não há texto próprio para 'expirado')", async () => {
+      const painel = await abrirDiario([expiradoHoje]);
+      expect(await painel.findByText(MENSAGEM)).toBeInTheDocument();
+      expect(painel.queryByText(/expirou|expirado/i)).toBeNull();
+    });
+  });
 });
