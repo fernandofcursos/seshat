@@ -57,6 +57,15 @@ const TIPO_LABEL: Record<string, string> = {
   "cartao-diario": "Cartão de Liberação Diário",
 };
 
+/** `decodeURIComponent` lança com codificação malformada (ex.: %E0%A4%A); aqui vira null. */
+function decodificarToken(token: string): string | null {
+  try {
+    return decodeURIComponent(token);
+  } catch {
+    return null;
+  }
+}
+
 export default function VerificarPage() {
   const { token } = useParams<{ token: string }>();
   const [estado, setEstado] = useState<Estado>({ fase: "verificando" });
@@ -66,7 +75,13 @@ export default function VerificarPage() {
       setEstado({ fase: "invalido", motivo: "Token não informado." });
       return;
     }
-    verificar(decodeURIComponent(token));
+    const tk = decodificarToken(token);
+    if (tk === null) {
+      setEstado({ fase: "invalido", motivo: "Token malformado." });
+      return;
+    }
+    // verificar() trata os próprios erros (estados "invalido"/"erro"): não rejeita.
+    void verificar(tk);
   }, [token]);
 
   async function verificar(tk: string) {
@@ -181,7 +196,8 @@ export default function VerificarPage() {
                 className="text-sm text-primary underline"
                 onClick={() => {
                   setEstado({ fase: "verificando" });
-                  if (token) verificar(decodeURIComponent(token));
+                  const tk = token ? decodificarToken(token) : null;
+                  if (tk !== null) void verificar(tk);
                 }}
               >
                 Tentar novamente

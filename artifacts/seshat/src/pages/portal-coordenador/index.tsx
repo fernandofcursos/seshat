@@ -25,6 +25,7 @@ import {
 import { AvisosWidget } from "@/components/avisos-widget";
 import { CardapioWidget } from "@/components/cardapio-widget";
 import { cn } from "@/lib/utils";
+import { porNome } from "@/lib/ordenar";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const api = (path: string, opts?: RequestInit) =>
@@ -304,7 +305,7 @@ function OcorrenciasTab() {
     onError: (err) => toast({ variant: "destructive", title: apiMsg(err, "Erro ao registrar ciente.") }),
   });
 
-  const cursos = [...new Set(ocorrencias.map((o) => o.cursoNome))].sort();
+  const cursos = [...new Set(ocorrencias.map((o) => o.cursoNome))].sort(porNome);
   const lista = filtroCurso === "todos" ? ocorrencias : ocorrencias.filter((o) => o.cursoNome === filtroCurso);
 
   return (

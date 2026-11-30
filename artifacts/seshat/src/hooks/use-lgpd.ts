@@ -124,7 +124,8 @@ export function useLGPD(userId: string | null = null) {
         label: purpose.label,
       });
 
-      syncConsentToAPI({ purposeId, granted: true, userId });
+      // syncConsentToAPI trata os próprios erros (falha silenciosa, o consentimento já está no localStorage).
+      void syncConsentToAPI({ purposeId, granted: true, userId });
     },
     [consents, persistConsents, userId]
   );
@@ -145,7 +146,7 @@ export function useLGPD(userId: string | null = null) {
         label: purpose?.label,
       });
 
-      syncConsentToAPI({ purposeId, granted: false, userId });
+      void syncConsentToAPI({ purposeId, granted: false, userId });
     },
     [consents, persistConsents, userId]
   );

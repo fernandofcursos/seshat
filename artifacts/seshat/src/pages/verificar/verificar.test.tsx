@@ -97,4 +97,10 @@ describe("VerificarPage", () => {
     expect(container.querySelector(".vd-aurora")).not.toBeNull();
     await screen.findByText(/Documento Autêntico/);
   });
+
+  it("token com codificação malformada (%E0%A4%A) mostra 'Token malformado.' em vez de derrubar a página", async () => {
+    simularApi({ corpo: {} });
+    renderPagina("%E0%A4%A");
+    expect(await screen.findByText(/Token malformado\./)).toBeInTheDocument();
+  });
 });

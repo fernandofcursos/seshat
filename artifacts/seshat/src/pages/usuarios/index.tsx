@@ -24,6 +24,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CameraCapture } from "@/components/camera-capture";
+import { copiarTexto } from "@/lib/copiar-texto";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -613,7 +614,10 @@ function UsuarioRow({
   const isCoordenador = usuario.roles.some((r) => r.nome === "coordenador");
   const { toast } = useToast();
 
-  const copyCode = () => { navigator.clipboard.writeText(usuario.codigoAcesso); toast({ title: "Código copiado!" }); };
+  const copyCode = async () => {
+    const ok = await copiarTexto(usuario.codigoAcesso);
+    toast(ok ? { title: "Código copiado!" } : { title: "Não foi possível copiar. Selecione o código e copie manualmente.", variant: "destructive" });
+  };
 
   return (
     <div className="flex items-center gap-3 p-4 rounded-lg border bg-card hover:border-primary/30 transition-colors shadow-sm">

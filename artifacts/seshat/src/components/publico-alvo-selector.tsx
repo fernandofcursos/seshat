@@ -40,7 +40,6 @@ export function PublicoAlvoSelector({ value, onChange, className }: Props) {
     <div className={cn("grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2", className)}>
       {PERFIS.map(({ value: v, label }) => {
         const checked = value.includes(v);
-        const disabled = v !== "todos" && value.includes("todos") ? false : false;
         return (
           <label
             key={v}

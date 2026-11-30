@@ -47,7 +47,7 @@ for (let i = 0; i < operacoes.length; i++) {
   console.log(`      Operação: ${op.operacao}`);
 
   // Registrar auditoria (async, mas vamos aguardar)
-  registrarAuditoria({
+  await registrarAuditoria({
     tabela: op.tabela,
     operacao: op.operacao as any,
     usuarioId: op.usuarioId,
