@@ -39,15 +39,15 @@ const operacoes = [
   },
 ];
 
-// Registrar cada operação
+// Registrar cada operação (todas em paralelo; aguardamos o conjunto antes de verificar os logs)
+const pendentes: Promise<void>[] = [];
 for (let i = 0; i < operacoes.length; i++) {
   const op = operacoes[i];
   console.log(`   ${i + 1}. ${op.descricao}`);
   console.log(`      Tabela: ${op.tabela}`);
   console.log(`      Operação: ${op.operacao}`);
 
-  // Registrar auditoria (async, mas vamos aguardar)
-  await registrarAuditoria({
+  pendentes.push(registrarAuditoria({
     tabela: op.tabela,
     operacao: op.operacao as any,
     usuarioId: op.usuarioId,
@@ -55,10 +55,12 @@ for (let i = 0; i < operacoes.length; i++) {
     statusHttp: op.statusHttp,
     metodoHttp: op.endpoint.split(" ")[0],
     ipOrigem: "192.168.1.100",
-  });
+  }));
 
-  console.log(`      ✅ Registrado\n`);
+  console.log(`      ➡️  Enviado\n`);
 }
+await Promise.all(pendentes);
+console.log(`   ✅ ${pendentes.length} operações registradas\n`);
 
 console.log("2️⃣ Verificando logs em memória");
 console.log("");
