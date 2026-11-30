@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link } from "wouter";
-import { Check, LogOut, User } from "lucide-react";
+import { Check, LogOut, Palette, User } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -7,10 +8,12 @@ import {
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SecurityBar } from "@/components/security-bar";
+import { SeletorPaleta } from "./seletor-paleta";
 
 /** Menu do usuário na barra superior: perfil ativo, meu perfil, alternar perfil, sair. */
 export function MenuUsuario() {
   const { user, logout, switchRole } = useAuth();
+  const [paletaAberta, setPaletaAberta] = useState(false);
   if (!user) return null;
 
   const activeRole = user.allRoles?.find((r) => r.id === user.activeRoleId);
@@ -19,6 +22,7 @@ export function MenuUsuario() {
   const avatarFallback = displayName.substring(0, 2).toUpperCase();
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
@@ -50,6 +54,10 @@ export function MenuUsuario() {
             Meu perfil
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setPaletaAberta(true)} className="cursor-pointer">
+          <Palette className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+          Paleta de cores
+        </DropdownMenuItem>
         {hasMultipleRoles && (
           <>
             <DropdownMenuSeparator />
@@ -80,5 +88,7 @@ export function MenuUsuario() {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    <SeletorPaleta open={paletaAberta} onOpenChange={setPaletaAberta} />
+    </>
   );
 }
