@@ -5,6 +5,31 @@
 Página `/carometro` = galeria fotográfica de estudantes agrupados por turno → curso → turma.
 Cada cartão abre um modal com histórico de ocorrências e, conforme perfil, formulário de registro.
 
+## Quem vê o quê (escopo decidido no servidor)
+
+Spec: `docs/superpowers/specs/2026-11-29-carometro-escopo-por-papel-design.md`. A regra vive em
+`lib/escopo-carometro.ts` (`resolverEscopo`) e é aplicada por `routes/seshat.ts`; o front só reflete.
+
+| Perfil | Escopo | O que a API faz |
+|---|---|---|
+| Equipe gestora, SOE, AEE, SR, secretaria, supervisão, administração, educador, admin | `total` | Tudo da escola, com filtros |
+| Coordenador | `coordenador` | Tudo da escola; o front começa em **Meus cursos** (`coordenador_cursos`), com "Todos os cursos" e cada curso como opção |
+| Professor | `professor` | **Só** os pares turma/turno do vínculo (`servidor_vinculos`; legado: turmas do curso da oferta no turno da oferta). Sem vínculo = lista vazia |
+| Estudante, pai/responsável | `bloqueado` | **403** em `GET /api/carometro` e `/escopo`; o front redireciona para `/` |
+
+Prioridade: total > coordenador > professor > bloqueado. Papel personalizado com `carometro:view` segue como `total`.
+
+- `GET /api/carometro/escopo` → `{ tipo, cursoIds }`.
+- `GET /api/carometro?cursoId=a,b` aceita lista de UUIDs (inválido = 400). O filtro do professor é sempre **AND** dos filtros pedidos.
+- Professor não busca as listas globais de turnos/cursos/turmas: as opções vêm dos dados dele e os filtros rodam no cliente.
+- `estudante` e `pai_responsavel` não têm `carometro:view` (seed + `scripts/migrate-carometro-escopo.sql`, aplicar à mão).
+- Pendência: `GET /api/estudantes` e os endpoints de equipe do carômetro (`/equipe-gestora`, `/corpo-docente`…) não têm escopo por papel.
+
+## Carrossel
+
+Botão **Carrossel** na página: modo projeção em tela cheia sobre os estudantes recebidos (já com escopo). Linha de
+ocorrências e link "Ver ocorrências" só para quem tem `ocorrencias:view`. Spec: `docs/superpowers/specs/2026-11-28-carrossel-carometro-design.md`.
+
 ## Menu
 
 ```
