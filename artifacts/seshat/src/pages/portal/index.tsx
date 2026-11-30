@@ -483,9 +483,7 @@ function CartaoLiberacao({ me, cartaoSemestral }: { me: PortalMe; cartaoSemestra
   const proximoCartao = cartoesFuturos
     .sort((a, b) => a.dataSaida.localeCompare(b.dataSaida))[0] ?? null;
   // Havia cartão aprovado para hoje, mas a janela de ±5 min já terminou
-  const cartaoExpiradoHoje = cartoesDiarios.some(
-    (c) => c.dataSaida === hoje && horarioJaPassou(c.dataSaida, c.horarioSaida)
-  );
+  const cartaoExpiradoHoje = cartoesDiarios.some((c) => c.dataSaida === hoje && horarioJaPassou(c.dataSaida, c.horarioSaida));
 
   return (
     <div className="flex flex-col gap-4">
