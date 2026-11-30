@@ -337,6 +337,7 @@ router.post("/", requirePermissao("estudantes:manage"), async (req: Request, res
           usuarioId,
           roleId,
           concedidoPor: req.usuarioId,
+          escolaId: req.escolaId ?? null, // usuarios_roles.escola_id é obrigatório no banco multi-tenant
         });
       }
     }

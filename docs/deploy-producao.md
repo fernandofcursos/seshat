@@ -166,6 +166,23 @@ $C exec -T db psql -U postgres -d seshat -Atc "select count(*) from usuarios_rol
 Esperado: `1`. A pessoa precisa **sair e entrar de novo** para o menu aparecer. O uso da tela está em
 [`docs/importacao-dados.md`](./importacao-dados.md#acessar-a-escola-e-criar-o-administrador-da-escola).
 
+### 7c. Se o "Criar Admin" da escola já falhou com erro 500
+
+Antes da correção de 30/11/2026, a tela *Plataforma → Escolas → Criar Admin* gravava o usuário e depois falhava ao
+gravar o papel, deixando um **usuário órfão** (sem papel e sem e-mail enviado). Depois de atualizar o `api-server`
+(passo 8), remova o órfão **antes de tentar de novo**, senão a tela só vincula o papel e não gera senha. Confira
+primeiro (troque o e-mail pelo que foi digitado na tela):
+
+```bash
+$C exec -T db psql -U postgres -d seshat -Atc "select id, primeiro_acesso, (select count(*) from usuarios_roles ur where ur.usuario_id = u.id) as papeis from usuarios u where email_hash = encode(digest(lower('EMAIL_DO_ADMIN_DA_ESCOLA'), 'sha256'), 'hex')"
+```
+
+Se aparecer **uma linha com `primeiro_acesso = t` e `papeis = 0`**, é o órfão. Apague-o:
+
+```bash
+$C exec -T db psql -U postgres -d seshat -v ON_ERROR_STOP=1 -q -c "delete from usuarios u where email_hash = encode(digest(lower('EMAIL_DO_ADMIN_DA_ESCOLA'), 'sha256'), 'hex') and primeiro_acesso = true and not exists (select 1 from usuarios_roles ur where ur.usuario_id = u.id)"
+```
+
 ### 8. Subir a aplicação
 
 ```bash

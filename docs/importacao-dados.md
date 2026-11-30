@@ -111,7 +111,13 @@ com ele mesmo; o "Criar Admin" serve para ter uma conta separada, do tipo `admin
 | **Arquivos** | `importar_base_dados_alunos_seshat` (alunos) e `importar_professores_seshat` (professores e grade) | Um CSV por assunto, ou a planilha `.xlsx` de docentes |
 | **Cursos, turnos e turmas** | **Criados sozinhos** a partir dos alunos | Você cadastra antes |
 | **Esforço** | Baixo: 2 importações | Alto: até 5 importações |
-| **Recomendado** | **Sim** | Só se não houver o JSON |
+| **Recomendado** | **Sim** | **Limitado hoje**: veja o aviso abaixo |
+
+> **Aviso (estado em 30/11/2026):** neste banco, toda tabela da escola exige o campo `escola_id`, e os
+> importadores **CSV de Cursos, Disciplinas, Turmas e Professores** e a **planilha de docentes** ainda **não
+> o preenchem**: cada linha volta com erro (`null value in column "escola_id"`). Só o **CSV de Alunos** grava
+> o `escola_id`, mas ele exige turmas que já existam. **Use o Caminho A (JSON).** O Caminho B fica descrito
+> na [seção 6](#6-caminho-b-csv-e-planilha) para quando esses importadores forem corrigidos.
 
 O Caminho A exige o **contrato versão 1** do JSON. Outra versão é recusada com a mensagem
 "Versão do JSON não suportada (esperada: 1)".
@@ -213,7 +219,12 @@ aleatória, com troca obrigatória no primeiro acesso). Quem não tem e-mail apa
 
 ## 6. Caminho B: CSV e planilha
 
-Use só se não tiver os JSON. A ordem é **Turnos → Cursos → Disciplinas → Turmas → Alunos → Professores**.
+> **Não use este caminho por enquanto.** Os importadores de Cursos, Disciplinas, Turmas e Professores (CSV) e a
+> planilha de docentes não preenchem o `escola_id` obrigatório e falham em todas as linhas (veja o aviso da
+> [seção 3](#3-escolha-o-caminho-json-ou-csv)). Prefira o [Caminho A](#5-caminho-a-json-das-automações-recomendado).
+> O restante da seção descreve o funcionamento pretendido.
+
+A ordem seria **Turnos → Cursos → Disciplinas → Turmas → Alunos → Professores**.
 
 ### Regras de ouro dos CSV
 
@@ -378,6 +389,8 @@ Em caso de falha, **a senha anterior é restaurada**: quem já tinha uma senha v
 | `turma "X" não encontrada` | Alunos ainda não importados, ou sigla diferente | Importe os alunos antes; confira a sigla |
 | "sigla ambígua" | Duas turmas com a mesma sigla | Corrija o cadastro de turmas e importe de novo |
 | `curso "X" não encontrado` / `turno "X" não encontrado` | Nome diferente do cadastrado ou turno não criado | Cadastre o turno ([B0](#passo-b0-cadastrar-os-turnos-à-mão)) e confira os acentos |
+| Todas as linhas de um CSV voltam com erro citando `escola_id` | Os importadores CSV antigos não preenchem o `escola_id` obrigatório | Use o Caminho A (JSON); veja o aviso da [seção 3](#3-escolha-o-caminho-json-ou-csv) |
+| Erro 500 ao **criar o administrador da escola** (*Plataforma → Escolas → Criar Admin*) | Defeito corrigido em 30/11/2026: o papel era gravado sem `escola_id` | Atualize a EC2 (`git pull` e reconstruir o `api-server`) e veja o roteiro de deploy |
 | Acentos viraram `Ã©` | CSV salvo fora de UTF-8 | Salve de novo como **CSV UTF-8** |
 | Erro ao importar professores citando o papel `professor` ou `coordenador` | Papéis não foram criados | Peça à equipe técnica para rodar o `seed-admin` ([roteiro](./deploy-producao.md)) |
 | Servidor "com e-mail pendente" | Professor sem e-mail no arquivo | Preencha o e-mail e reimporte; só então ele entra na fila |
