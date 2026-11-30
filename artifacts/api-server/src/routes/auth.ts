@@ -15,6 +15,7 @@ import { enviarEmailRecuperacao } from "../lib/mailer.js";
 import { ehEmailFicticio, emailParaResposta } from "../lib/email-ficticio.js";
 import { invalidarCachePermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
+import { PALETA_IDS, paletaValida } from "../lib/paletas.js";
 
 const router = Router();
 
@@ -278,6 +279,7 @@ router.get("/me", requireAuth, async (req: Request, res: Response) => {
         emailEncrypted: usuariosTable.emailEncrypted, // necessário para descriptografar
         codigoAcesso:   usuariosTable.codigoAcesso,
         primeiroAcesso: usuariosTable.primeiroAcesso,
+        paleta:         usuariosTable.paleta,
       })
       .from(usuariosTable)
       .where(and(eq(usuariosTable.id, req.usuarioId!), isNull(usuariosTable.deletadoEm)));
@@ -302,10 +304,43 @@ router.get("/me", requireAuth, async (req: Request, res: Response) => {
       activeRoleId,
       permissions,
       primeiroAcesso: usuario.primeiroAcesso,
+      paleta:        paletaValida(usuario.paleta) ? usuario.paleta : null,
       disciplinas:   [],
     });
   } catch {
     res.status(500).json({ error: "Erro ao buscar usuário" });
+  }
+});
+
+// PUT /api/auth/me/paleta — salva a paleta de cores do usuário (null = padrão)
+router.put("/me/paleta", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const schema = z.object({
+      paleta: z.union([z.enum(PALETA_IDS), z.null()]),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: "Paleta inválida" });
+    }
+
+    await db
+      .update(usuariosTable)
+      .set({ paleta: parsed.data.paleta, atualizadoEm: new Date() })
+      .where(eq(usuariosTable.id, req.usuarioId!));
+
+    void registrarAuditoria({
+      tabela: "usuarios",
+      operacao: "UPDATE",
+      registroId: req.usuarioId,
+      usuarioId: req.usuarioId,
+      ipOrigem: req.ip,
+      endpoint: "PUT /api/auth/me/paleta",
+      metodoHttp: "PUT",
+      statusHttp: 204,
+    });
+    return res.status(204).send();
+  } catch {
+    res.status(500).json({ error: "Erro ao salvar paleta" });
   }
 });
 
