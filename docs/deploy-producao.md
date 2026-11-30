@@ -124,7 +124,7 @@ Rodam a partir dos arquivos do host, sem copiá-los para dentro do container:
 ```bash
 for f in migrate-multi-tenant migrate-importar-base-alunos migrate-importar-professores-seshat \
          migrate-envio-credenciais-iniciais migrate-carometro-escopo migrate-paleta migrate-admin-escola \
-         migrate-requerimentos seed-modulos; do
+         migrate-requerimentos seed-modulos migrate-escola-id-padrao; do
   echo "== $f"
   $C exec -T db psql -U postgres -d seshat -v ON_ERROR_STOP=1 -q < scripts/$f.sql || { echo "FALHOU: $f"; break; }
 done
@@ -135,6 +135,12 @@ Os dois últimos completam um banco novo: `migrate-requerimentos` semeia os tipo
 Recursos e SOE, concede-as aos papéis (o `administrador` recebe todas), cria o tipo de ocorrência `saida-antecipada`
 (sem ele a leitura de QR Code dá erro) e os tipos padrão de avisos. Os `migrate-*.sql` antigos que não estão na
 lista foram feitos para atualizar bancos já existentes e **falham ou criam tabelas obsoletas** num banco novo: não os rode.
+
+`migrate-escola-id-padrao` **deve ser o último da lista**. A migração multi-tenant torna `escola_id` obrigatório em 55
+tabelas, mas parte do código (turma↔turno, e-mails de estudantes, avisos, carteiras, fotos, requerimentos e os
+importadores CSV) grava sem informar a escola e falharia com `campo obrigatório vazio em <tabela>.escola_id`. O script
+define um valor padrão: a escola da sessão e, sem sessão, a **única** escola cadastrada. Com mais de uma escola e sem
+sessão ele **recusa** a gravação, em vez de atribuir à escola errada.
 
 Conferir: escola criada, RLS ativo e permissão de credenciais:
 
