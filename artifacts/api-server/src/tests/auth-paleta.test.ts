@@ -135,16 +135,27 @@ describe("PUT /api/auth/me/paleta", () => {
   beforeEach(async () => { vi.clearAllMocks(); app = await buildApp(); });
 
   it("aceita um id válido e grava (204)", async () => {
+    mockDb.update.mockReturnValueOnce(makeQuery([{ id: USUARIO.id }]));
     const res = await request(app).put("/api/auth/me/paleta")
       .set("Cookie", `token=${await tokenValido()}`).send({ paleta: "floresta" });
     expect(res.status).toBe(204);
     expect(mockDb.update).toHaveBeenCalledOnce();
   });
   it("aceita null para voltar ao padrão (204)", async () => {
+    mockDb.update.mockReturnValueOnce(makeQuery([{ id: USUARIO.id }]));
     const res = await request(app).put("/api/auth/me/paleta")
       .set("Cookie", `token=${await tokenValido()}`).send({ paleta: null });
     expect(res.status).toBe(204);
     expect(mockDb.update).toHaveBeenCalledOnce();
+  });
+
+  it("filtra usuário excluído (isNull deletadoEm) e devolve 401 quando nenhuma linha é atualizada", async () => {
+    const { isNull } = await import("@workspace/db");
+    mockDb.update.mockReturnValueOnce(makeQuery([]));
+    const res = await request(app).put("/api/auth/me/paleta")
+      .set("Cookie", `token=${await tokenValido()}`).send({ paleta: "rosa" });
+    expect(res.status).toBe(401);
+    expect(isNull).toHaveBeenCalledWith("deletadoEm");
   });
 
   const invalidos: [string, unknown][] = [
@@ -165,5 +176,54 @@ describe("PUT /api/auth/me/paleta", () => {
     const res = await request(app).put("/api/auth/me/paleta").send({ paleta: "rosa" });
     expect(res.status).toBe(401);
     expect(mockDb.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/auth/login e /switch-role — paleta", () => {
+  let app: express.Express;
+  beforeEach(async () => { vi.clearAllMocks(); app = await buildApp(); });
+
+  async function login(paleta: string | null) {
+    const bcrypt = (await import("bcryptjs")).default;
+    vi.mocked(bcrypt.compare).mockResolvedValueOnce(true as never);
+    mockDb.select.mockReturnValueOnce(makeQuery([{
+      ...USUARIO, senhaHash: "h", bloqueadoAte: null, tentativasLoginFalhas: 0, paleta,
+    }]));
+    mockDb.selectDistinct.mockReturnValueOnce(makeQuery([{ id: "escola-1", nome: "E", sigla: "E" }]));
+    mockDb.update.mockReturnValueOnce(makeQuery([]));
+    mockDb.select.mockReturnValueOnce(makeQuery([ROLE]));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERMS));
+    return request(app).post("/api/auth/login").send({ identificador: "ADM001", senha: "x" });
+  }
+
+  it("login devolve paleta salva", async () => {
+    const res = await login("grafite");
+    expect(res.status).toBe(200);
+    expect(res.body.paleta).toBe("grafite");
+  });
+  it("login devolve paleta null quando não há ou id é inválido", async () => {
+    for (const v of [null, "removida"]) {
+      const res = await login(v);
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveProperty("paleta", null);
+    }
+  });
+
+  async function switchRole(paleta: string | null) {
+    mockDb.select.mockReturnValueOnce(makeQuery([{ roleId: ROLE.id }]));
+    mockDb.select.mockReturnValueOnce(makeQuery([{ ...USUARIO, paleta }]));
+    mockDb.select.mockReturnValueOnce(makeQuery([ROLE]));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERMS));
+    return request(app).post("/api/auth/switch-role")
+      .set("Cookie", `token=${await tokenValido()}`).send({ roleId: ROLE.id });
+  }
+
+  it("switch-role devolve paleta salva e null", async () => {
+    const a = await switchRole("rosa");
+    expect(a.status).toBe(200);
+    expect(a.body.paleta).toBe("rosa");
+    const b = await switchRole(null);
+    expect(b.status).toBe(200);
+    expect(b.body).toHaveProperty("paleta", null);
   });
 });

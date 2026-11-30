@@ -15,7 +15,7 @@ import { enviarEmailRecuperacao } from "../lib/mailer.js";
 import { ehEmailFicticio, emailParaResposta } from "../lib/email-ficticio.js";
 import { invalidarCachePermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
-import { PALETA_IDS, paletaValida } from "../lib/paletas.js";
+import { PALETA_IDS, paletaDe } from "../lib/paletas.js";
 
 const router = Router();
 
@@ -200,6 +200,7 @@ router.post("/login", loginRateLimit, async (req: Request, res: Response) => {
       activeRoleId,                                        // adicionado: perfil ativo default
       permissions,                                         // adicionado: permissões para guards de menu
       primeiroAcesso: usuario.primeiroAcesso,
+      paleta:        paletaDe(usuario.paleta),
       disciplinas:   [],                                   // adicionado: placeholder (implementar na Fase 1e)
       escolaId: escolaId ?? null,                          // escola selecionada automaticamente (ou null)
     });
@@ -304,7 +305,7 @@ router.get("/me", requireAuth, async (req: Request, res: Response) => {
       activeRoleId,
       permissions,
       primeiroAcesso: usuario.primeiroAcesso,
-      paleta:        paletaValida(usuario.paleta) ? usuario.paleta : null,
+      paleta:        paletaDe(usuario.paleta),
       disciplinas:   [],
     });
   } catch {
@@ -323,10 +324,15 @@ router.put("/me/paleta", requireAuth, async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Paleta inválida" });
     }
 
-    await db
+    const atualizados = await db
       .update(usuariosTable)
       .set({ paleta: parsed.data.paleta, atualizadoEm: new Date() })
-      .where(eq(usuariosTable.id, req.usuarioId!));
+      .where(and(eq(usuariosTable.id, req.usuarioId!), isNull(usuariosTable.deletadoEm)))
+      .returning({ id: usuariosTable.id });
+
+    if (atualizados.length === 0) {
+      return res.status(401).json({ error: "Usuário não encontrado" });
+    }
 
     void registrarAuditoria({
       tabela: "usuarios",
@@ -366,7 +372,7 @@ router.post("/switch-role", requireAuth, async (req: Request, res: Response) => 
 
     // Retornar dados atualizados com nova role ativa
     const [usuario] = await db
-      .select({ id: usuariosTable.id, nome: usuariosTable.nome, emailEncrypted: usuariosTable.emailEncrypted, codigoAcesso: usuariosTable.codigoAcesso, primeiroAcesso: usuariosTable.primeiroAcesso })
+      .select({ id: usuariosTable.id, nome: usuariosTable.nome, emailEncrypted: usuariosTable.emailEncrypted, codigoAcesso: usuariosTable.codigoAcesso, primeiroAcesso: usuariosTable.primeiroAcesso, paleta: usuariosTable.paleta })
       .from(usuariosTable)
       .where(eq(usuariosTable.id, req.usuarioId!));
 
@@ -380,7 +386,7 @@ router.post("/switch-role", requireAuth, async (req: Request, res: Response) => 
       codigoAcesso: usuario.codigoAcesso,
       roles, allRoles,
       activeRoleId: roleId,       // role explicitamente trocada
-      permissions, primeiroAcesso: usuario.primeiroAcesso, disciplinas: [],
+      permissions, primeiroAcesso: usuario.primeiroAcesso, paleta: paletaDe(usuario.paleta), disciplinas: [],
     });
   } catch {
     res.status(500).json({ error: "Erro ao trocar perfil" });

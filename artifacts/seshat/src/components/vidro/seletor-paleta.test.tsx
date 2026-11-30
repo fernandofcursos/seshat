@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
@@ -85,6 +85,8 @@ describe("MenuUsuario com paleta", () => {
     await userEvent.click(screen.getByRole("button", { name: "Menu do usuário" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Paleta de cores" }));
     expect(await screen.findByRole("dialog", { name: "Paleta de cores" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("menuitem", { name: "Paleta de cores" })).toBeNull());
+    expect(screen.getByRole("dialog", { name: "Paleta de cores" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Violeta" })).toBeInTheDocument();
   });
 });

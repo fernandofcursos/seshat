@@ -44,10 +44,11 @@ Cada pessoa escolhe uma paleta de cores de destaque; a escolha fica na conta e v
 
 ## Como adicionar uma paleta
 
-1. `src/styles/paletas.css`: dois blocos `html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="<id>"][data-vd-tema="escuro"|"claro"]` definindo `--vd-aurora-1..4`, `--vd-destaque`, `--primary`.
-2. Adicionar o id a `PALETA_IDS` nos **dois** lugares (`artifacts/seshat/src/lib/paleta-ids.ts` e `artifacts/api-server/src/lib/paletas.ts`).
-3. Adicionar a entrada em `PALETAS` (`src/lib/paleta-vidro.ts`: id, nome, amostra).
-4. Rodar `paletas.test.ts` (contraste) e `paletas-paridade.test.ts`; ambos devem passar.
+1. `artifacts/seshat/src/styles/paletas.css`: dois blocos `html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="<id>"][data-vd-tema="escuro"|"claro"]` definindo `--vd-aurora-1..4`, `--vd-destaque`, `--primary`.
+2. Adicionar o id a `PALETA_IDS` em `artifacts/seshat/src/lib/paleta-ids.ts` **e** em `artifacts/api-server/src/lib/paletas.ts`.
+3. Adicionar a entrada em `PALETAS` (`artifacts/seshat/src/lib/paleta-vidro.ts`: id, nome, amostra).
+4. Adicionar o id aos dois enums de `lib/api-spec/openapi.yaml` (`AuthMe.paleta` e `UpdatePaletaInput.paleta`) e rodar `pnpm --filter @workspace/api-spec run codegen` (o passo final `typecheck:libs` falhar é problema conhecido e pré-existente).
+5. Rodar `paletas.test.ts` (contraste) e `paletas-paridade.test.ts` (cobre front x API e os enums do openapi); ambos devem passar.
 
 ## Arquivos-chave
 

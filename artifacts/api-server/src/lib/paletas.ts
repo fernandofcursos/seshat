@@ -7,3 +7,8 @@ export type PaletaId = (typeof PALETA_IDS)[number];
 export function paletaValida(v: unknown): v is PaletaId {
   return typeof v === "string" && (PALETA_IDS as readonly string[]).includes(v);
 }
+
+/** Normaliza o valor vindo do banco: id conhecido ou null (padrão). */
+export function paletaDe(valor: unknown): PaletaId | null {
+  return paletaValida(valor) ? valor : null;
+}
