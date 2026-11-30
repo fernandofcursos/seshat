@@ -123,11 +123,18 @@ Rodam a partir dos arquivos do host, sem copiá-los para dentro do container:
 
 ```bash
 for f in migrate-multi-tenant migrate-importar-base-alunos migrate-importar-professores-seshat \
-         migrate-envio-credenciais-iniciais migrate-carometro-escopo migrate-paleta migrate-admin-escola; do
+         migrate-envio-credenciais-iniciais migrate-carometro-escopo migrate-paleta migrate-admin-escola \
+         migrate-requerimentos seed-modulos; do
   echo "== $f"
   $C exec -T db psql -U postgres -d seshat -v ON_ERROR_STOP=1 -q < scripts/$f.sql || { echo "FALHOU: $f"; break; }
 done
 ```
+
+Os dois últimos completam um banco novo: `migrate-requerimentos` semeia os tipos e assuntos de requerimento, e
+`seed-modulos` cria as permissões de Almoxarifado, Avisos, Calendário, Horários, Leitura de QR Code, EEAA, Sala de
+Recursos e SOE, concede-as aos papéis (o `administrador` recebe todas), cria o tipo de ocorrência `saida-antecipada`
+(sem ele a leitura de QR Code dá erro) e os tipos padrão de avisos. Os `migrate-*.sql` antigos que não estão na
+lista foram feitos para atualizar bancos já existentes e **falham ou criam tabelas obsoletas** num banco novo: não os rode.
 
 Conferir: escola criada, RLS ativo e permissão de credenciais:
 
@@ -173,6 +180,7 @@ curl -s http://localhost/api/healthz
 - [ ] `https://seshat.app.br/api/healthz` responde OK.
 - [ ] Login do administrador com o código e a senha provisória do passo 6, e a troca obrigatória de senha.
 - [ ] Depois de sair e entrar de novo, aparece **Plataforma → Escolas** com a escola ETSM (passo 7b).
+- [ ] Os menus dos módulos aparecem para o administrador: Almoxarifado, Calendário Escolar, Quadro de Horários, SOE, EEAA e Sala de Recursos.
 - [ ] Abre em **modo escuro**; menu do usuário → **Paleta de cores** salva e volta após sair e entrar.
 - [ ] Página `mailer-diagnostico`: modo **Resend** ativo (não "captura local").
 - [ ] Rota `mailer-test`: e-mail real chega na caixa de entrada.
