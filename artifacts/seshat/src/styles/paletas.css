@@ -7,8 +7,8 @@ html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="floresta"][d
   --vd-aurora-2: #0f9d8a;
   --vd-aurora-3: #9acd32;
   --vd-aurora-4: #0e8a6a;
-  --vd-destaque: #8df0b4;
-  --primary: 145 80% 78%;
+  --vd-destaque: #cef9df;
+  --primary: 145 80% 88.5%;
 }
 
 html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="floresta"][data-vd-tema="claro"] {
@@ -25,8 +25,8 @@ html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="por-do-sol"]
   --vd-aurora-2: #f59e0b;
   --vd-aurora-3: #ef4444;
   --vd-aurora-4: #ec4899;
-  --vd-destaque: #ffc08a;
-  --primary: 28 100% 77%;
+  --vd-destaque: #ffe0c5;
+  --primary: 28 100% 88.5%;
 }
 
 html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="por-do-sol"][data-vd-tema="claro"] {
@@ -43,8 +43,8 @@ html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="violeta"][da
   --vd-aurora-2: #a855f7;
   --vd-aurora-3: #6366f1;
   --vd-aurora-4: #d946ef;
-  --vd-destaque: #d4bcff;
-  --primary: 265 100% 87%;
+  --vd-destaque: #dbc6ff;
+  --primary: 265 100% 88.5%;
 }
 
 html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="violeta"][data-vd-tema="claro"] {
@@ -61,8 +61,8 @@ html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="rosa"][data-
   --vd-aurora-2: #f472b6;
   --vd-aurora-3: #fb7185;
   --vd-aurora-4: #c026d3;
-  --vd-destaque: #ffb3d6;
-  --primary: 330 100% 85%;
+  --vd-destaque: #ffcfe5;
+  --primary: 330 100% 90.5%;
 }
 
 html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="rosa"][data-vd-tema="claro"] {
@@ -79,8 +79,8 @@ html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="grafite"][da
   --vd-aurora-2: #94a3b8;
   --vd-aurora-3: #475569;
   --vd-aurora-4: #78909c;
-  --vd-destaque: #cbd5e1;
-  --primary: 215 25% 84%;
+  --vd-destaque: #dde3eb;
+  --primary: 215 25% 89.5%;
 }
 
 html[data-vd-area="vidro"]:not(.a11y-high-contrast)[data-vd-paleta="grafite"][data-vd-tema="claro"] {
