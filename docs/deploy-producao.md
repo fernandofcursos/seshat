@@ -160,7 +160,10 @@ curl -s http://localhost/api/healthz
 - [ ] Portal do estudante/responsável → Cartão de Liberação → Diário: com cartão de hoje fora da janela de ±5 min,
       aparece "Seu cartão expirou. Solicite novo cartão, caso necessário."
 
-### 10. Envio dos e-mails iniciais
+### 10. Importar os dados e enviar os e-mails iniciais
+
+O passo a passo completo, para iniciantes (ordem das importações, formatos dos arquivos, conferências e
+problemas comuns), está em [`docs/importacao-dados.md`](./importacao-dados.md). O resumo do envio:
 
 Só depois de importar os dados e de o `mailer-test` chegar na caixa de entrada.
 
