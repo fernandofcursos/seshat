@@ -105,7 +105,8 @@ Restaurado e aplicado no `useEffect` de montagem do componente.
 
 ### Tema de vidro (`data-vd-tema`)
 O tema de vidro (`src/styles/vidro.css`, `src/lib/tema-vidro.ts`) é resolvido pelo hook `useTemaVidro()` e gravado em `<html data-vd-tema="escuro|claro">`; o hook nunca adiciona/remove a classe `dark`.
-- **Modo claro/escuro sobre a preferência do aparelho**: por padrão segue `prefers-color-scheme`; `html.dark` (`modo-escuro`) força escuro e `html.a11y-light` (`modo-claro`) força claro (claro vence se ambas). Mudanças refletem sem recarregar (`matchMedia` + `MutationObserver` no `class` de `<html>`).
+- **Tema padrão escuro**: o tema abre sempre escuro e **ignora `prefers-color-scheme`**. Só `html.a11y-light` (`modo-claro`) leva ao tema claro; `html.dark` (`modo-escuro`) continua escuro. Mudanças na classe refletem sem recarregar (`MutationObserver` no `class` de `<html>`). Substitui a regra anterior de seguir a preferência do aparelho (`2026-11-30-paleta-de-cores-design.md`).
+- **Paleta de cores** (`data-vd-paleta`, ver `paleta-de-cores.md`): só troca destaques (`--vd-aurora-1..4`, `--vd-destaque`, `--primary`). **Alto contraste e modo claro vencem a paleta**: os blocos de `styles/paletas.css` têm `:not(.a11y-high-contrast)`, e o `a11y-light` leva ao tema claro, que tem seu próprio par de cores de cada paleta.
 - **Alto contraste** (`html.a11y-high-contrast`): `.vd-glass` sem `backdrop-filter`, com fundo/borda/texto sólidos de `--card`; `.vd-aurora` oculta.
 - **Pausar animações** (`html.a11y-pause-animations`) e `prefers-reduced-motion: reduce`: animação da aurora desligada (`movimentoPermitido()` / `useMovimentoPermitido()` para animações em JS).
 - **Sem suporte a `backdrop-filter`**: `@supports not` aplica fundo sólido.
@@ -146,5 +147,6 @@ Adicionados listeners `focusin` e `touchmove` além do `mousemove` para funciona
 | `artifacts/seshat/src/components/acessibilidade-estrutura.tsx` | Dialog de estrutura da página |
 | `artifacts/seshat/src/components/controle-fonte.tsx` | Widget A+/A− independente |
 | `artifacts/seshat/src/components/audio-descricao.tsx` | Audiodescrição via Web Speech API |
+| `artifacts/seshat/src/lib/tema-vidro.ts` | `resolverTema`: `a11y-light` → claro, senão escuro |
 | `artifacts/seshat/src/index.css` | Todas as classes `a11y-*` + `.a11y-skip-link` |
 | `artifacts/seshat/src/components/layout.tsx` | `<main id="conteudo-principal">` + botão de acessibilidade no header |

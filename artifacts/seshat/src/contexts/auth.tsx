@@ -1,6 +1,8 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { useLocation } from "wouter";
 import { setAuthErrorCallback } from "@workspace/api-client-react";
+import { ehPaletaId, type PaletaId } from "@/lib/paleta-ids";
+import { aplicarPaleta, gravarEspelho, limparEspelho } from "@/lib/paleta-vidro";
 
 export type UsuarioDisciplina = {
   ofertaId: string;
@@ -24,6 +26,7 @@ export type AuthUser = {
   activeRoleId: string | null;
   permissions: string[];
   disciplinas: UsuarioDisciplina[];
+  paleta: PaletaId | null;
 };
 
 type AuthCtx = {
@@ -32,6 +35,7 @@ type AuthCtx = {
   refetch: () => Promise<void>;
   logout: () => Promise<void>;
   switchRole: (roleId: string) => Promise<void>;
+  escolherPaleta: (id: PaletaId | null) => Promise<boolean>;
 };
 
 const AuthContext = createContext<AuthCtx>({
@@ -40,14 +44,29 @@ const AuthContext = createContext<AuthCtx>({
   refetch: async () => {},
   logout: async () => {},
   switchRole: async () => {},
+  escolherPaleta: async () => false,
 });
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+function limparPaleta() {
+  aplicarPaleta(null);
+  limparEspelho();
+}
+
+// Normaliza o que veio do servidor: id desconhecido/ausente vira null.
+function normalizarUsuario(u: AuthUser): AuthUser {
+  return { ...u, paleta: ehPaletaId(u.paleta) ? u.paleta : null };
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [, setLocation] = useLocation();
+  // Contador de escolhas: só a escolha mais recente pode fazer rollback.
+  const escolhaSeq = useRef(0);
+  const userRef = useRef<AuthUser | null>(null);
+  userRef.current = user;
 
   const refetch = useCallback(async () => {
     try {
@@ -59,17 +78,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       clearTimeout(timeout);
       if (res.ok) {
-        setUser(await res.json());
+        setUser(normalizarUsuario(await res.json()));
       } else {
+        limparPaleta();
         setUser(null);
       }
     } catch {
+      limparPaleta();
       setUser(null);
     }
   }, []);
 
   const logout = useCallback(async () => {
     await fetch(`${BASE}/api/auth/logout`, { method: "POST", credentials: "include" });
+    limparPaleta();
     setUser(null);
     setLocation("/login");
   }, [setLocation]);
@@ -82,9 +104,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify({ roleId }),
     });
     if (res.ok) {
-      setUser(await res.json());
+      const dados: AuthUser = await res.json();
+      // a resposta de switch-role não traz a paleta: mantém a atual
+      setUser((prev) => normalizarUsuario({ ...dados, paleta: prev?.paleta ?? null }));
     }
   }, []);
+
+  const escolherPaleta = useCallback(
+    async (id: PaletaId | null): Promise<boolean> => {
+      const atual = userRef.current;
+      if (!atual) return false;
+      const usuarioId = atual.id;
+      const anterior = atual.paleta;
+      const seq = ++escolhaSeq.current;
+      const definir = (paleta: PaletaId | null) =>
+        setUser((u) => (u && u.id === usuarioId ? { ...u, paleta } : u));
+      definir(id);
+      let ok = false;
+      try {
+        const res = await fetch(`${BASE}/api/auth/me/paleta`, {
+          method: "PUT",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ paleta: id }),
+        });
+        ok = res.ok;
+      } catch {
+        ok = false;
+      }
+      if (!ok && seq === escolhaSeq.current) definir(anterior);
+      return ok;
+    },
+    [],
+  );
+
+  // Aplica a paleta (e o espelho) sempre que o usuário logado/paleta muda.
+  const usuarioId = user?.id;
+  const paletaUsuario = user?.paleta ?? null;
+  useEffect(() => {
+    if (!usuarioId) return;
+    aplicarPaleta(paletaUsuario);
+    gravarEspelho(usuarioId, paletaUsuario);
+  }, [usuarioId, paletaUsuario]);
 
   useEffect(() => {
     refetch().finally(() => setLoading(false));
@@ -92,6 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setAuthErrorCallback(() => {
+      limparPaleta();
       setUser(null);
       setLocation("/login");
     });
@@ -99,7 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [setLocation]);
 
   return (
-    <AuthContext.Provider value={{ user, loading, refetch, logout, switchRole }}>
+    <AuthContext.Provider value={{ user, loading, refetch, logout, switchRole, escolherPaleta }}>
       {children}
     </AuthContext.Provider>
   );

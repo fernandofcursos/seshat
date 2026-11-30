@@ -3,10 +3,16 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { resolverTema, movimentoPermitido, useTemaVidro } from "./tema-vidro";
 
 describe("resolverTema", () => {
-  it("segue o aparelho escuro", () => expect(resolverTema({ aparelhoEscuro: true, classesHtml: [] })).toBe("escuro"));
-  it("segue o aparelho claro", () => expect(resolverTema({ aparelhoEscuro: false, classesHtml: [] })).toBe("claro"));
-  it("modo-claro vence aparelho escuro", () => expect(resolverTema({ aparelhoEscuro: true, classesHtml: ["a11y-light"] })).toBe("claro"));
-  it("modo-escuro vence aparelho claro", () => expect(resolverTema({ aparelhoEscuro: false, classesHtml: ["dark"] })).toBe("escuro"));
+  it("sem classes → escuro, mesmo com aparelho claro", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as MediaQueryList,
+    );
+    expect(resolverTema({ classesHtml: [] })).toBe("escuro");
+    vi.restoreAllMocks();
+  });
+  it("a11y-light → claro", () => expect(resolverTema({ classesHtml: ["a11y-light"] })).toBe("claro"));
+  it("dark → escuro", () => expect(resolverTema({ classesHtml: ["dark"] })).toBe("escuro"));
+  it("a11y-light e dark juntos → claro", () => expect(resolverTema({ classesHtml: ["dark", "a11y-light"] })).toBe("claro"));
 });
 
 describe("movimentoPermitido", () => {
@@ -33,13 +39,13 @@ describe("useTemaVidro", () => {
         }) as unknown as MediaQueryList,
     );
     const { result } = renderHook(() => useTemaVidro());
-    expect(result.current).toBe("claro");
-    expect(document.documentElement.dataset.vdTema).toBe("claro");
+    expect(result.current).toBe("escuro");
+    expect(document.documentElement.dataset.vdTema).toBe("escuro");
 
-    document.documentElement.classList.add("dark");
+    document.documentElement.classList.add("a11y-light");
     // Espera o valor do próprio hook: o renderHook só atribui result.current num efeito passivo, que roda
     // depois do layout effect que grava data-vd-tema. Esperar só pelo atributo deixava uma janela de corrida.
-    await waitFor(() => expect(result.current).toBe("escuro"));
-    expect(document.documentElement.dataset.vdTema).toBe("escuro");
+    await waitFor(() => expect(result.current).toBe("claro"));
+    expect(document.documentElement.dataset.vdTema).toBe("claro");
   });
 });

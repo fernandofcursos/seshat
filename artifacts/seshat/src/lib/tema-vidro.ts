@@ -2,13 +2,9 @@ import { useEffect, useLayoutEffect, useState } from "react";
 
 export type TemaVidro = "escuro" | "claro";
 
-export function resolverTema(input: {
-  aparelhoEscuro: boolean;
-  classesHtml: string[];
-}): TemaVidro {
-  if (input.classesHtml.includes("a11y-light")) return "claro";
-  if (input.classesHtml.includes("dark")) return "escuro";
-  return input.aparelhoEscuro ? "escuro" : "claro";
+/** Padrão escuro: só a classe `a11y-light` em <html> leva ao claro (a preferência do aparelho é ignorada). */
+export function resolverTema(input: { classesHtml: string[] }): TemaVidro {
+  return input.classesHtml.includes("a11y-light") ? "claro" : "escuro";
 }
 
 export function movimentoPermitido(input: {
@@ -31,11 +27,11 @@ function consultaMedia(query: string): boolean {
   }
 }
 
-/** Observa a media query e as classes de <html>; chama `atualizar` a cada mudança. */
-function observar(query: string, atualizar: () => void): () => void {
+/** Observa as classes de <html> (e a media query, se houver); chama `atualizar` a cada mudança. */
+function observar(query: string | null, atualizar: () => void): () => void {
   let mql: MediaQueryList | null = null;
   try {
-    mql = typeof window.matchMedia === "function" ? window.matchMedia(query) : null;
+    mql = query !== null && typeof window.matchMedia === "function" ? window.matchMedia(query) : null;
   } catch {
     mql = null;
   }
@@ -48,14 +44,10 @@ function observar(query: string, atualizar: () => void): () => void {
   };
 }
 
-const QUERY_ESCURO = "(prefers-color-scheme: dark)";
 const QUERY_MOVIMENTO = "(prefers-reduced-motion: reduce)";
 
 function temaAtual(): TemaVidro {
-  return resolverTema({
-    aparelhoEscuro: consultaMedia(QUERY_ESCURO),
-    classesHtml: classesDoHtml(),
-  });
+  return resolverTema({ classesHtml: classesDoHtml() });
 }
 
 /** Resolve o tema e grava `data-vd-tema` em <html>. Nunca mexe na classe `dark`. */
@@ -65,7 +57,7 @@ export function useTemaVidro(): TemaVidro {
   useEffect(() => {
     const atualizar = () => setTema(temaAtual());
     atualizar();
-    return observar(QUERY_ESCURO, atualizar);
+    return observar(null, atualizar);
   }, []);
 
   // Layout effect: grava o tema antes da primeira pintura (sem quadro sem tema).
