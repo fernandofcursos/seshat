@@ -1,127 +1,194 @@
-# Roteiro de atualização em produção
+# Roteiro de atualização em produção (recriação do zero)
 
-Produção: EC2 com docker-compose (`docker-compose.aws.yml`), Cloudflare Named Tunnel e systemd, em
-`https://seshat.app.br`. Todos os comandos abaixo rodam **na EC2** (sessão SSM), nunca no Mac.
+Produção: EC2 com docker-compose (`docker-compose.aws.yml`), banco em container `pgvector/pgvector:pg18` e
+Cloudflare Named Tunnel em `https://seshat.app.br`. Todos os comandos rodam **na EC2**, pelo Session Manager do
+console AWS (EC2 → Instances → Connect → Session Manager). Nunca no Mac.
 
-Esta atualização leva a `main` até o commit `c7ee0b8` (PRs #114 a #119).
+Este roteiro **apaga o banco e recria tudo** a partir da `main`. Só vale enquanto não houver dados reais.
+Se já existirem dados, pare e peça um roteiro de migração incremental.
 
-## O que muda
+A EC2 chegou a este ponto rodando a branch `claude/wonderful-feynman-Klc3C` (base do PR #88), com alterações
+locais não commitadas. As que ainda faziam falta (banco em container, polyfill de `DOMMatrix`, volume de uploads)
+agora estão no `docker-compose.aws.yml` da `main`; o resto a `main` já incorporou.
 
-| PR | Mudança | Exige no servidor |
-|---|---|---|
-| #114 | Carga de Dados: envio de e-mails iniciais sem guardar senha | `scripts/migrate-envio-credenciais-iniciais.sql` |
-| #115 | Carômetro: escopo por papel | `scripts/migrate-carometro-escopo.sql` |
-| #116 a #118 | Correções do Sonar | nada |
-| #119 | Paleta de cores por perfil e abertura em modo escuro | `scripts/migrate-paleta.sql` (coluna `usuarios.paleta`) |
-| — | Mensagem "Seu cartão expirou. Solicite novo cartão, caso necessário." nos portais do estudante e do responsável | nada |
+## Pré-requisitos (uma vez)
 
-Sem a migração da paleta, o login e o `GET /api/auth/me` falham. Aplique **antes** de subir os containers novos.
-
-## Antes de começar (uma vez)
-
-1. **Revogar a senha de app do Gmail** da conta `noreplay.seshat.etsm@gmail.com`. Ela está no histórico do git
-   (commit `53a64bb` só a ocultou no arquivo atual). Revogar no Google é o que resolve.
-2. **Resend:** criar uma chave com permissão "Sending access" restrita ao domínio `seshat.app.br`
-   (resend.com → API Keys). Conferir que o domínio está verificado (SPF e DKIM no DNS do Cloudflare).
-3. **Descobrir onde está o banco.** O `docker-compose.aws.yml` fala em RDS; o chat de implantação fala em
-   container PostgreSQL. Veja o `DATABASE_URL` em `.env.aws` e use o mesmo nos comandos `psql` abaixo.
+1. Senha de app do Gmail revogada (feito).
+2. Resend: domínio `seshat.app.br` **Verified** (SPF e DKIM) e uma API Key com permissão "Sending access"
+   restrita a esse domínio. **Não cole a chave em chat, e-mail ou commit.** Ela entra no passo 3, digitada sem eco.
+3. Decidir o e-mail do administrador inicial (`ADMIN`), usado no passo 6.
 
 ## Passo a passo
 
-### 1. Backup
+### 1. Conferir o ambiente e guardar o que existe
 
 ```bash
-cd ~/seshat
-set -a; source .env.aws; set +a
-pg_dump "$DATABASE_URL" -Fc -f ~/seshat-backup-$(date +%Y%m%d-%H%M).dump
-ls -lh ~/seshat-backup-*.dump
+whoami && cd ~/seshat && git status -sb | head -3
+docker exec seshat-db-1 psql -U postgres seshat -c "select count(*) as usuarios from usuarios"
 ```
 
-Se o banco for um container e o `pg_dump` não existir no host, rode-o dentro do container do banco.
+```bash
+cp .env.aws ~/env.aws.bak
+git diff > ~/ec2-local-antes-do-reset.patch
+docker exec seshat-db-1 pg_dump -U postgres seshat | gzip > ~/seshat-antes-do-reset.sql.gz
+ls -lh ~/env.aws.bak ~/ec2-local-antes-do-reset.patch ~/seshat-antes-do-reset.sql.gz
+```
 
-### 2. Atualizar o código
+### 2. Parar e apagar o banco antigo (DESTRUTIVO)
+
+Use ainda o compose antigo, para derrubar os containers e o volume do banco:
 
 ```bash
-cd ~/seshat
+docker compose -f docker-compose.aws.yml --env-file .env.aws down -v
+docker ps -a --format '{{.Names}}' | grep seshat || echo "nenhum container seshat"
+docker volume ls | grep -E 'pgdata' || echo "volume removido"
+docker network inspect seshat-aws-net >/dev/null 2>&1 && echo "rede ok" || docker network create seshat-aws-net
+```
+
+O cloudflared (systemd) continua rodando e aponta para `localhost:80`; não mexa nele.
+
+### 3. Trazer a `main` e ajustar o `.env.aws`
+
+```bash
+git stash push -m "ec2-antes-do-reset"
 git fetch origin main
-git log --oneline HEAD..origin/main | head -20
-git pull origin main
+git checkout -B main origin/main
+git log --oneline -1
 ```
 
-### 3. Ajustar o `.env.aws`
+Senha nova do banco e variáveis de e-mail. O banco é novo, então a senha pode mudar:
 
 ```bash
-nano .env.aws
+SENHA=$(openssl rand -hex 24)
+sed -i '/^POSTGRES_PASSWORD=/d' .env.aws
+sed -i "s#^DATABASE_URL=.*#DATABASE_URL=postgresql://postgres:${SENHA}@db:5432/seshat#" .env.aws
+echo "POSTGRES_PASSWORD=${SENHA}" >> .env.aws
+unset SENHA
+sed -i -E '/^(SMTP_|RESEND_FROM|RESEND_API_KEY=)/d' .env.aws
 ```
 
-- Incluir `RESEND_API_KEY=re_...` (modo recomendado: HTTPS/443, prioridade sobre o SMTP).
-- Remover `RESEND_FROM` e `SMTP_FROM`. Foram removidas e são ignoradas; o remetente é fixo:
-  `Seshat <noreply@seshat.app.br>`.
-- Se mantiver SMTP como reserva, o servidor precisa aceitar esse remetente. Não reutilize a senha do Gmail revogada.
-- Manter `FRONTEND_URL=https://seshat.app.br`.
-
-### 4. Migrações (idempotentes, nesta ordem)
+Chave do Resend, digitada sem aparecer na tela:
 
 ```bash
-psql "$DATABASE_URL" -f scripts/migrate-envio-credenciais-iniciais.sql
-psql "$DATABASE_URL" -f scripts/migrate-carometro-escopo.sql
-psql "$DATABASE_URL" -f scripts/migrate-paleta.sql
+read -rsp "Cole a RESEND_API_KEY e tecle Enter: " CHAVE; echo
+echo "RESEND_API_KEY=${CHAVE}" >> .env.aws
+unset CHAVE
+chmod 600 .env.aws
 ```
 
-Conferir:
+Conferir (valores mascarados). Devem existir `DATABASE_URL`, `POSTGRES_PASSWORD`, `SESSION_SECRET`, `ENCRYPTION_KEY`,
+`FRONTEND_URL=https://seshat.app.br` e `RESEND_API_KEY`:
 
 ```bash
-psql "$DATABASE_URL" -c "\d usuarios" | grep paleta
-psql "$DATABASE_URL" -c "SELECT recurso, acao FROM permissoes WHERE recurso = 'credenciais'"
-psql "$DATABASE_URL" -c "SELECT count(*) FROM envios_credenciais_iniciais"
+sed -E 's/=(.{3}).*/=\1****/' .env.aws
 ```
 
-### 5. Subir a versão nova
+### 4. Construir as imagens e subir só o banco
 
 ```bash
-docker compose -f docker-compose.aws.yml --env-file .env.aws up -d --build
-docker compose -f docker-compose.aws.yml --env-file .env.aws ps
-docker compose -f docker-compose.aws.yml --env-file .env.aws logs --tail=50 api-server
+docker compose -f docker-compose.aws.yml --env-file .env.aws build
+docker compose -f docker-compose.aws.yml --env-file .env.aws up -d db
+docker compose -f docker-compose.aws.yml --env-file .env.aws ps db
 ```
 
-O `frontend` só sobe quando o healthcheck do `api-server` passa.
+Aguarde `healthy`. Se o build falhar por falta de memória (t3.micro), crie swap e repita:
+`sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`.
 
-### 6. Verificação
+### 5. Criar o schema (Drizzle) e as extensões
 
-- [ ] `curl -s https://seshat.app.br/api/healthz` responde OK.
-- [ ] Login funciona e abre em **modo escuro**.
-- [ ] Menu do usuário → **Paleta de cores**: escolher outra, sair, entrar de novo e conferir que a escolha voltou.
-- [ ] Carômetro: um perfil de **estudante** e um de **responsável** não conseguem acessar; coordenação e gestão continuam acessando.
-- [ ] Portais do estudante e do responsável → Cartão de Liberação → Diário: com um cartão de hoje já fora da janela de ±5 min,
-      aparece "Seu cartão expirou. Solicite novo cartão, caso necessário."
-- [ ] Manutenção → Carga de Dados → **Enviar e-mails iniciais** aparece para quem tinha `import:execute`.
+Os comandos rodam dentro da imagem do `api-server`, que já tem Node, pnpm e drizzle-kit:
+
+```bash
+C="docker compose -f docker-compose.aws.yml --env-file .env.aws"
+$C exec -T db psql -U postgres -d seshat -c 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp"; CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS unaccent;'
+$C run --rm --no-deps -T api-server pnpm --filter @workspace/db run push-force
+$C exec -T db psql -U postgres -d seshat -Atc "select count(*) from information_schema.tables where table_schema='public'"
+```
+
+O último comando deve imprimir **87**. Não use `scripts/init-schema.sql`: está desatualizado.
+
+### 6. Administrador inicial
+
+```bash
+ADMIN="e-mail-do-administrador@exemplo.com"
+$C run --rm --no-deps -T api-server pnpm --filter @workspace/api-server run seed-admin "$ADMIN"
+```
+
+A saída mostra o **código de acesso e a senha provisória uma única vez**. Anote-os agora; o primeiro login exige
+trocar a senha. Não é enviado e-mail nesta etapa.
+
+### 7. Migrações SQL (ordem importa)
+
+Rodam a partir dos arquivos do host, sem copiá-los para dentro do container:
+
+```bash
+for f in migrate-multi-tenant migrate-importar-base-alunos migrate-importar-professores-seshat \
+         migrate-envio-credenciais-iniciais migrate-carometro-escopo migrate-paleta; do
+  echo "== $f"
+  $C exec -T db psql -U postgres -d seshat -v ON_ERROR_STOP=1 -q < scripts/$f.sql || { echo "FALHOU: $f"; break; }
+done
+```
+
+Conferir: escola criada, RLS ativo e permissão de credenciais:
+
+```bash
+$C exec -T db psql -U postgres -d seshat -Atc "select sigla from escolas"
+$C exec -T db psql -U postgres -d seshat -Atc "select count(*) filter (where relrowsecurity) as com_rls from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r'"
+$C exec -T db psql -U postgres -d seshat -Atc "select count(*) from permissoes where recurso='credenciais'"
+```
+
+Esperado: `ETSM`, um número de tabelas com RLS maior que zero e `1`.
+
+### 8. Subir a aplicação
+
+```bash
+$C up -d --build
+$C ps
+$C logs --tail=40 api-server
+curl -s http://localhost/api/healthz
+```
+
+### 9. Verificação
+
+- [ ] `https://seshat.app.br/api/healthz` responde OK.
+- [ ] Login do administrador com o código e a senha provisória do passo 6, e a troca obrigatória de senha.
+- [ ] Abre em **modo escuro**; menu do usuário → **Paleta de cores** salva e volta após sair e entrar.
 - [ ] Página `mailer-diagnostico`: modo **Resend** ativo (não "captura local").
-- [ ] Rota `mailer-test`: enviar um e-mail real para um endereço seu e receber na caixa de entrada.
+- [ ] Rota `mailer-test`: e-mail real chega na caixa de entrada.
+- [ ] Manutenção → Carga de Dados → **Importar dados** e **Enviar e-mails iniciais** aparecem.
+- [ ] Estudante e responsável (quando existirem) não acessam o Carômetro.
+- [ ] Portal do estudante/responsável → Cartão de Liberação → Diário: com cartão de hoje fora da janela de ±5 min,
+      aparece "Seu cartão expirou. Solicite novo cartão, caso necessário."
 
-### 7. Envio dos e-mails iniciais
+### 10. Envio dos e-mails iniciais
+
+Só depois de importar os dados e de o `mailer-test` chegar na caixa de entrada.
 
 1. Enviar primeiro para **um perfil pequeno** (ex.: equipe gestora) e confirmar o recebimento.
-2. Depois seguir perfil por perfil. O limite é de 500 por chamada, com pausa de 200 ms entre e-mails; a tela mostra quantos restam.
+2. Seguir perfil por perfil. O limite é de 500 por chamada, com pausa de 200 ms; a tela mostra quantos restam.
 3. Cada envio gera uma senha provisória nova e invalida a anterior. Quem já definiu a própria senha nunca é alterado.
-4. Falhas voltam ao estado anterior (a senha antiga é restaurada). Códigos de falha: `email_invalido` e `envio_falhou`.
-   Com captura local (sem Resend) todo envio conta como falha — por isso confira o item de diagnóstico acima antes.
+4. Em falha, a senha anterior é restaurada. Códigos: `email_invalido` e `envio_falhou`.
+   Com captura local (sem Resend) todo envio conta como falha.
 
 ## Rollback
 
+Os arquivos guardados no passo 1 permitem voltar ao estado anterior:
+
 ```bash
-cd ~/seshat
-git log --oneline -8                  # anote o commit anterior ao pull
-git checkout <commit-anterior>
-docker compose -f docker-compose.aws.yml --env-file .env.aws up -d --build
+$C down
+git checkout -f claude/wonderful-feynman-Klc3C
+git stash pop
+cp ~/env.aws.bak .env.aws
 ```
 
-As migrações são aditivas (tabela e coluna novas) e o código antigo as ignora, então não precisam ser desfeitas.
-Só a `migrate-carometro-escopo.sql` remove permissões (estudante e responsável perdem `carometro:view`); para reverter,
-restaure do backup do passo 1 ou reconceda a permissão à mão.
+O banco antigo está em `~/seshat-antes-do-reset.sql.gz` (restaurar com `gunzip -c ... | docker exec -i <db> psql -U postgres seshat`
+depois de subir um banco vazio). Como o volume antigo foi apagado, o rollback devolve o código, não os dados vivos.
 
 ## Riscos conhecidos
 
-- **Flash de carregamento:** quem usa "Modo claro" na acessibilidade vê escuro e depois claro a cada carga.
+- **`migrate-multi-tenant` precisa do `pgvector`.** A imagem `pgvector/pgvector:pg18` já o tem. Em outra imagem, o passo 7 falha na etapa 9.
+- **Passos 5 a 7 não foram testados na EC2.** A sequência foi validada num Postgres 16 descartável (sem a parte do `vector`).
+- **Flash de carregamento:** quem usa "Modo claro" vê escuro e depois claro a cada carga.
 - **Oceano claro:** o realce `#0e7490` marca 4,12:1 de contraste no pior caso, abaixo dos 4,5 exigidos para texto.
-- **Seletor de paleta:** o diálogo foi testado só de forma automatizada, sem clique real no navegador.
-  Se algo estiver estranho, o passo de verificação da paleta é o primeiro a olhar.
+- **Seletor de paleta:** testado só de forma automatizada, sem clique real no navegador.
+- **Backups:** não há rotina automática. Agende um `pg_dump` diário antes de importar dados reais.

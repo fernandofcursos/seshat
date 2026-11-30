@@ -1,26 +1,40 @@
 # =============================================================================
-# docker-compose.aws.yml — PoC AWS Free Tier (HTTP, banco no RDS)
+# docker-compose.aws.yml — produção na EC2 (HTTP interno; HTTPS pelo Cloudflare Tunnel)
 #
-# Uso na EC2:
-#   cp .env.example .env.aws && nano .env.aws   # preencher vars abaixo
+# Uso na EC2 (roteiro completo em docs/deploy-producao.md):
 #   docker compose -f docker-compose.aws.yml --env-file .env.aws up -d --build
-#   docker compose -f docker-compose.aws.yml --env-file .env.aws logs -f
 #
 # Variáveis obrigatórias em .env.aws:
-#   DATABASE_URL    — postgres://seshat:<senha>@<endpoint-rds>:5432/seshat
-#   SESSION_SECRET  — string aleatória >= 64 chars
-#   ENCRYPTION_KEY  — string aleatória >= 32 chars
-#   FRONTEND_URL    — http://<IP-público-da-EC2> (sem barra final)
+#   POSTGRES_PASSWORD — senha do banco (a mesma usada em DATABASE_URL)
+#   DATABASE_URL      — postgresql://postgres:<POSTGRES_PASSWORD>@db:5432/seshat
+#   SESSION_SECRET    — aleatória, >= 64 caracteres
+#   ENCRYPTION_KEY    — aleatória, 64 caracteres hex (32 bytes)
+#   FRONTEND_URL      — https://seshat.app.br (sem barra final)
+#   RESEND_API_KEY    — envio de e-mails (remetente fixo noreply@seshat.app.br)
 #
 # Notas:
-#   - Banco no RDS (sem container db local)
-#   - HTTP na porta 80 (sem TLS) — adequado para PoC sem domínio
-#   - Para adicionar TLS: trocar nginx.prod.conf por nginx.conf + certbot
+#   - Banco em container (pgvector/pgvector:pg18). A porta 5432 NÃO é publicada no host.
+#   - A rede seshat-aws-net é externa: docker network create seshat-aws-net
+#   - O api-server sobe com um polyfill de DOMMatrix (exigido pelo pdf-parse).
+#   - Os anexos de avisos ficam no volume "uploads" (sobrevivem a novos builds).
 # =============================================================================
 
-name: seshat-aws
-
 services:
+
+  db:
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env.aws}
+      POSTGRES_DB: seshat
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d seshat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   api-server:
     build:
@@ -31,8 +45,17 @@ services:
       - .env.aws
     environment:
       NODE_ENV: production
+    command:
+      - node
+      - --eval
+      - "if(typeof globalThis.DOMMatrix==='undefined'){globalThis.DOMMatrix=class DOMMatrix{}}; require('/app/artifacts/api-server/dist/server.cjs')"
+    volumes:
+      - uploads:/app/artifacts/api-server/uploads
     expose:
       - "8080"
+    depends_on:
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/healthz || exit 1"]
       interval: 30s
@@ -51,6 +74,11 @@ services:
       api-server:
         condition: service_healthy
 
+volumes:
+  pgdata:
+  uploads:
+
 networks:
   default:
     name: seshat-aws-net
+    external: true
