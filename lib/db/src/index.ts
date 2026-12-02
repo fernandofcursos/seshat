@@ -19,3 +19,6 @@ export * from "./schema";
 export { eq, and, or, isNull, isNotNull, gt, gte, lt, lte, ne, inArray, notInArray, like, ilike, sql } from "drizzle-orm";
 export { desc, asc, count } from "drizzle-orm"; // Fase 9: ordenação e agregação para auditoria
 export { alias } from "drizzle-orm/pg-core";
+// Introspecção do esquema (testes de cobertura de FKs, como o da limpeza da importação)
+export { getTableConfig, PgTable } from "drizzle-orm/pg-core";
+export { is } from "drizzle-orm";
