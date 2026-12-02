@@ -63,6 +63,7 @@ describe("limpeza da importação de alunos", () => {
     expect(s.contagens).toEqual({
       vinculosProfessor: 1, horariosProfessor: 1, estudantes: 2, estudanteTurmas: 2,
       responsavelVinculos: 2, responsaveis: 1, turmas: 1, turmaTurnos: 1,
+      vinculosOutrosSemestres: 0, horariosOutrosSemestres: 0,
     });
     expect(s.bloqueios).toEqual([]);
     expect(s.turmasMantidas).toBe(0);
@@ -78,6 +79,7 @@ describe("limpeza da importação de alunos", () => {
     const c: Contagens = {
       vinculosProfessor: 1, horariosProfessor: 1, estudantes: 2, estudanteTurmas: 2,
       responsavelVinculos: 2, responsaveis: 1, turmas: 1, turmaTurnos: 1,
+      vinculosOutrosSemestres: 0, horariosOutrosSemestres: 0,
     };
     const invertida = Object.fromEntries(Object.entries(c).reverse()) as Contagens;
     expect(codigoConfirmacao(invertida)).toBe(codigoConfirmacao(c));
@@ -136,10 +138,15 @@ describe("limpeza da importação de alunos", () => {
       r.dados.usuarios.push({ id: "u-aluno" });
       r.dados.estudantes.find((e) => e.id === "e-2")!.usuarioId = "u-aluno";
     },
+    vinculoPortal: (r) => {
+      // vínculo do portal criado à mão, sem contato (responsaveis) com conta
+      r.dados.usuarios.push({ id: "u-pai" });
+      r.dados.vinculosPortal.push({ usuarioId: "u-pai", estudanteId: "e-1" });
+    },
   };
 
   it.each(["ocorrencias", "cartoesSaida", "atestados", "requerimentos", "matriculas", "carteiras", "avisoDaTurma",
-    "horarioManual", "responsavelComConta", "fotoDoAluno", "contaDoAluno"])("bloqueia com %s", async (tipo) => {
+    "horarioManual", "responsavelComConta", "fotoDoAluno", "contaDoAluno", "vinculoPortal"])("bloqueia com %s", async (tipo) => {
     const repo = memoriaComCenarioBasico();
     bloqueios[tipo](repo);
     const s = await simularLimpeza(repo, P);
@@ -255,6 +262,32 @@ describe("limpeza da importação de alunos", () => {
     expect(s.cursosSemTurma).toEqual(["Curso Fictício FIC", "Curso Fictício TDS"]);
     await executarLimpeza(repo, p, s.codigo);
     expect(repo.dados.cursos).toHaveLength(4);
+  });
+
+  it("conta e apaga vínculos e horários de professor de outro semestre na turma apagada", async () => {
+    const repo = memoriaComCenarioBasico();
+    repo.dados.vinculos.push({ id: "v-alvo-2025", servidorId: "s-1", turmaId: "t-alvo", disciplinaOfertaId: "of-1", ano: 2025, semestre: 2 });
+    repo.dados.horarios.push({ id: "h-alvo-2026-1", turmaId: "t-alvo", servidorId: "s-1", ano: 2026, semestre: 1 });
+    const s = await simularLimpeza(repo, P);
+    expect(s.bloqueios).toEqual([]);
+    expect(s.contagens).toMatchObject({
+      vinculosProfessor: 1, horariosProfessor: 1, vinculosOutrosSemestres: 1, horariosOutrosSemestres: 1,
+    });
+    await executarLimpeza(repo, P, s.codigo);
+    expect(repo.dados.vinculos.map((v) => v.id)).toEqual(["v-antigo"]);
+    expect(repo.dados.horarios.map((h) => h.id)).toEqual(["h-manual"]);
+  });
+
+  it("outros semestres em turma mantida ou fora da lista não contam nem saem", async () => {
+    const repo = memoriaComCenarioBasico();
+    // v-antigo (2026/1) já está em t-manual, fora da lista
+    repo.dados.horarios.push({ id: "h-manual-2026-1", turmaId: "t-manual", servidorId: "s-1", ano: 2026, semestre: 1 });
+    const s = await simularLimpeza(repo, P);
+    expect(s.contagens.vinculosOutrosSemestres).toBe(0);
+    expect(s.contagens.horariosOutrosSemestres).toBe(0);
+    await executarLimpeza(repo, P, s.codigo);
+    expect(repo.dados.vinculos.map((v) => v.id)).toEqual(["v-antigo"]);
+    expect(repo.dados.horarios.map((h) => h.id)).toEqual(["h-manual", "h-manual-2026-1"]);
   });
 
   it("vínculos e horários de professor de outro semestre ficam", async () => {

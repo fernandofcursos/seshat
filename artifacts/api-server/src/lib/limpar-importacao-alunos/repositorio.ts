@@ -8,6 +8,8 @@
 //  4. turmas cuja sigla (sem espaços nas pontas, sem diferenciar maiúsculas) está na
 //     lista importada e que ficaram sem estudante (e as cascatas, como turma_turnos).
 // Turma da lista que ainda tem estudante manual (sem chave_importacao) é mantida.
+// Bloqueia também o vínculo do portal (responsaveis_estudantes) de aluno alvo, que pode
+// ser criado à mão e sumiria em cascata.
 
 export type ParametrosLimpeza = { siglasImportadas: string[]; ano: number; semestre: number };
 
@@ -15,12 +17,16 @@ export type Contagens = {
   vinculosProfessor: number; horariosProfessor: number; estudantes: number;
   estudanteTurmas: number; responsavelVinculos: number; responsaveis: number;
   turmas: number; turmaTurnos: number;
+  /** Cascata da turma apagada: servidor_vinculos fora do ano/semestre dos parâmetros. */
+  vinculosOutrosSemestres: number;
+  /** Cascata da turma apagada: horarios_aulas com servidor_id fora do ano/semestre dos parâmetros. */
+  horariosOutrosSemestres: number;
 };
 
 /** Tipos possíveis, sempre nesta grafia. */
 export const TIPOS_BLOQUEIO = [
   "atestados", "avisoDaTurma", "carteiras", "cartoesSaida", "contaDoAluno", "fotoDoAluno",
-  "horarioManual", "matriculas", "ocorrencias", "requerimentos", "responsavelComConta",
+  "horarioManual", "matriculas", "ocorrencias", "requerimentos", "responsavelComConta", "vinculoPortal",
 ] as const;
 export type TipoBloqueio = (typeof TIPOS_BLOQUEIO)[number];
 

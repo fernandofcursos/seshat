@@ -16,6 +16,8 @@ export type DadosLimpezaMemoria = {
   estudanteTurmas: { estudanteId: string; turmaId: string }[];
   responsaveis: { id: string; usuarioId: string | null }[];
   responsavelEstudantes: { responsavelId: string; estudanteId: string }[];
+  /** responsaveis_estudantes: vínculo do portal usuário ↔ estudante */
+  vinculosPortal: { usuarioId: string; estudanteId: string }[];
   servidores: { id: string; usuarioId: string | null }[];
   usuarios: { id: string }[];
   disciplinaOfertas: { id: string }[];
@@ -44,7 +46,7 @@ type Alvos = {
 export function criarRepositorioLimpezaMemoria(): RepositorioLimpeza & { dados: DadosLimpezaMemoria } {
   let dados: DadosLimpezaMemoria = {
     cursos: [], turnos: [], turmas: [], turmaTurnos: [], estudantes: [], estudanteTurmas: [],
-    responsaveis: [], responsavelEstudantes: [], servidores: [], usuarios: [], disciplinaOfertas: [],
+    responsaveis: [], responsavelEstudantes: [], vinculosPortal: [], servidores: [], usuarios: [], disciplinaOfertas: [],
     vinculos: [], horarios: [], avisos: [], ocorrencias: [], cartoesSaida: [], atestados: [],
     requerimentos: [], matriculas: [], carteiras: [], auditoria: [],
   };
@@ -98,6 +100,9 @@ export function criarRepositorioLimpezaMemoria(): RepositorioLimpeza & { dados: 
         responsaveis: a.responsaveis.size,
         turmas: a.turmas.size,
         turmaTurnos: dados.turmaTurnos.filter((v) => a.turmas.has(v.turmaId)).length,
+        vinculosOutrosSemestres: dados.vinculos.filter((v) => a.turmas.has(v.turmaId) && !doProfessor(p)(v)).length,
+        horariosOutrosSemestres: dados.horarios
+          .filter((h) => a.turmas.has(h.turmaId) && h.servidorId !== null && !doProfessor(p)(h)).length,
       };
 
       const doAlvo = (x: { estudanteId: string }) => a.estudantes.has(x.estudanteId);
@@ -121,6 +126,7 @@ export function criarRepositorioLimpezaMemoria(): RepositorioLimpeza & { dados: 
         responsavelComConta: dados.responsaveis.filter((r) => r.usuarioId !== null && responsaveisComConta.has(r.id)).length,
         fotoDoAluno: dados.estudantes.filter((e) => a.estudantes.has(e.id) && e.fotoId !== null).length,
         contaDoAluno: usuariosAlvo.size,
+        vinculoPortal: dados.vinculosPortal.filter(doAlvo).length,
       });
 
       // Cursos que tinham turma alvo e ficariam sem nenhuma turma ativa.
@@ -147,6 +153,7 @@ export function criarRepositorioLimpezaMemoria(): RepositorioLimpeza & { dados: 
       const doAlvo = (x: { estudanteId: string }) => a.estudantes.has(x.estudanteId);
       dados.estudanteTurmas = dados.estudanteTurmas.filter((x) => !doAlvo(x));
       dados.responsavelEstudantes = dados.responsavelEstudantes.filter((x) => !doAlvo(x));
+      dados.vinculosPortal = dados.vinculosPortal.filter((x) => !doAlvo(x));
       dados.ocorrencias = dados.ocorrencias.filter((x) => !doAlvo(x));
       dados.cartoesSaida = dados.cartoesSaida.filter((x) => !doAlvo(x));
       dados.atestados = dados.atestados.filter((x) => !doAlvo(x));
