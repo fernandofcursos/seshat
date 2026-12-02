@@ -1,0 +1,59 @@
+// Operações de banco usadas pela limpeza do que a importação de alunos e de
+// professores gravou. Todas já restritas ao tenant (escola) do repositório.
+//
+// Alvos (por escola), na ordem em que `apagar` executa:
+//  1. servidor_vinculos e horarios_aulas com servidor_id preenchido no ano/semestre;
+//  2. estudantes com chave_importacao preenchida (e as cascatas);
+//  3. responsaveis ligados a esses estudantes que ficaram sem estudante e sem usuario_id;
+//  4. turmas cuja sigla (sem espaços nas pontas, sem diferenciar maiúsculas) está na
+//     lista importada e que ficaram sem estudante (e as cascatas, como turma_turnos).
+// Turma da lista que ainda tem estudante manual (sem chave_importacao) é mantida.
+
+export type ParametrosLimpeza = { siglasImportadas: string[]; ano: number; semestre: number };
+
+export type Contagens = {
+  vinculosProfessor: number; horariosProfessor: number; estudantes: number;
+  estudanteTurmas: number; responsavelVinculos: number; responsaveis: number;
+  turmas: number; turmaTurnos: number;
+};
+
+/** Tipos possíveis, sempre nesta grafia. */
+export const TIPOS_BLOQUEIO = [
+  "atestados", "avisoDaTurma", "carteiras", "cartoesSaida", "contaDoAluno", "fotoDoAluno",
+  "horarioManual", "matriculas", "ocorrencias", "requerimentos", "responsavelComConta",
+] as const;
+export type TipoBloqueio = (typeof TIPOS_BLOQUEIO)[number];
+
+export type Bloqueio = { tipo: string; quantidade: number };
+
+export type Levantamento = {
+  contagens: Contagens;
+  /** Só os tipos com quantidade > 0, ordenados por tipo. */
+  bloqueios: Bloqueio[];
+  /** Turmas da lista que não serão apagadas porque ainda têm estudante manual. */
+  turmasMantidas: number;
+  /** Nomes de cursos que ficariam sem turma ativa (ordenados). */
+  cursosSemTurma: string[];
+};
+
+export interface RepositorioLimpeza {
+  transacao<T>(fn: (tx: RepositorioLimpeza) => Promise<T>): Promise<T>;
+  levantar(p: ParametrosLimpeza): Promise<Levantamento>;
+  /** Executa os 4 passos acima com DELETE de verdade. */
+  apagar(p: ParametrosLimpeza): Promise<void>;
+  /** Só contagens: nunca nomes, CPF ou e-mail. */
+  registrarAuditoria(contagens: Contagens): Promise<void>;
+}
+
+/** Normaliza a sigla para comparação: sem espaços nas pontas e em minúsculas. */
+export function normalizarSigla(sigla: string): string {
+  return sigla.trim().toLowerCase();
+}
+
+/** Monta a lista de bloqueios a partir das quantidades: só > 0, ordenada por tipo. */
+export function montarBloqueios(q: Record<TipoBloqueio, number>): Bloqueio[] {
+  return TIPOS_BLOQUEIO
+    .filter((tipo) => q[tipo] > 0)
+    .map((tipo) => ({ tipo, quantidade: q[tipo] }))
+    .sort((a, b) => (a.tipo < b.tipo ? -1 : a.tipo > b.tipo ? 1 : 0));
+}
