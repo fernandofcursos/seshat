@@ -195,8 +195,21 @@ describe("importarBaseAlunos", () => {
   it("JSON sem ano/semestre continua válido", () => {
     const c = parse(contratoBruto());
     expect(c.turmas[0].ano).toBeUndefined();
+    expect(c.turmas[0].semestre).toBeUndefined();
     expect(parse({ versao: 1, turmas: [{ sigla: T_A, ano: null, semestre: null }], estudantes: [] }).turmas[0].ano).toBeNull();
+    expect(parse({ versao: 1, turmas: [{ sigla: T_A, ano: null, semestre: null }], estudantes: [] }).turmas[0].semestre).toBeNull();
     expect(() => parse({ versao: 1, turmas: [{ sigla: T_A, ano: "x" }], estudantes: [] })).toThrow();
+  });
+
+  it("contrato rejeita ano/semestre fora da faixa ou não inteiros", () => {
+    const com = (extra: Bruto) => () => parse({ versao: 1, turmas: [{ sigla: T_A, ...extra }], estudantes: [] });
+    expect(com({ semestre: 3 })).toThrow();
+    expect(com({ semestre: 0 })).toThrow();
+    expect(com({ semestre: 1.5 })).toThrow();
+    expect(com({ semestre: 40000 })).toThrow();
+    expect(com({ ano: 1 })).toThrow();
+    expect(com({ ano: 2101 })).toThrow();
+    expect(com({ ano: 2026, semestre: 2 })).not.toThrow();
   });
 
   it("turma ambígua vira erro só dos alunos dela", async () => {

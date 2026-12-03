@@ -13,8 +13,8 @@ const turmaSchema = z.object({
   periodo: textoOpcional,
   programa: textoOpcional,
   turno: textoOpcional,
-  ano: z.number().int().nullish(),
-  semestre: z.number().int().nullish(),
+  ano: z.number().int().min(2000).max(2100).nullish(),
+  semestre: z.number().int().min(1).max(2).nullish(),
 });
 
 const responsavelSchema = z.object({
