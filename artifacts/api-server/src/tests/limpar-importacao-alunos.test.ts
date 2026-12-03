@@ -3,9 +3,11 @@
  * sobre o repositório em memória. Dados 100% fictícios.
  */
 import { describe, it, expect } from "vitest";
-import { criarRepositorioLimpezaMemoria } from "./helpers/repositorio-limpeza-memoria.js";
-import { codigoConfirmacao, ErroLimpeza, executarLimpeza, simularLimpeza } from "../lib/limpar-importacao-alunos/plano.js";
-import type { Contagens, ParametrosLimpeza } from "../lib/limpar-importacao-alunos/repositorio.js";
+import { criarRepositorioLimpezaMemoria, ESCOLA_MEMORIA } from "./helpers/repositorio-limpeza-memoria.js";
+import {
+  codigoConfirmacao, conferirApagadas, ErroLimpeza, executarLimpeza, simularLimpeza,
+} from "../lib/limpar-importacao-alunos/plano.js";
+import type { Contagens, ParametrosLimpeza, RepositorioLimpeza } from "../lib/limpar-importacao-alunos/repositorio.js";
 
 const SIGLA = "TDS_A_Mód_1_Matutino";
 const P: ParametrosLimpeza = { siglasImportadas: [SIGLA], ano: 2026, semestre: 2 };
@@ -68,7 +70,7 @@ describe("limpeza da importação de alunos", () => {
     expect(s.bloqueios).toEqual([]);
     expect(s.turmasMantidas).toBe(0);
     expect(s.codigo).toMatch(/^[0-9a-f]{8}$/);
-    expect(s.codigo).toBe(codigoConfirmacao(s.contagens));
+    expect(s.codigo).toBe(codigoConfirmacao(s.contagens, { ...P, escolaId: ESCOLA_MEMORIA }));
     expect(repo.dados.estudantes).toHaveLength(3);
     expect(repo.dados.estudantes.filter((e) => e.chaveImportacao)).toHaveLength(2);
     expect(repo.dados).toEqual(antes);
@@ -81,9 +83,94 @@ describe("limpeza da importação de alunos", () => {
       responsavelVinculos: 2, responsaveis: 1, turmas: 1, turmaTurnos: 1,
       vinculosOutrosSemestres: 0, horariosOutrosSemestres: 0,
     };
+    const alvo = { ...P, escolaId: ESCOLA_MEMORIA };
     const invertida = Object.fromEntries(Object.entries(c).reverse()) as Contagens;
-    expect(codigoConfirmacao(invertida)).toBe(codigoConfirmacao(c));
-    expect(codigoConfirmacao({ ...c, estudantes: 3 })).not.toBe(codigoConfirmacao(c));
+    expect(codigoConfirmacao(invertida, alvo)).toBe(codigoConfirmacao(c, alvo));
+    expect(codigoConfirmacao({ ...c, estudantes: 3 }, alvo)).not.toBe(codigoConfirmacao(c, alvo));
+  });
+
+  it("código amarra escola, ano, semestre e a lista de siglas (normalizada, sem ordem nem repetição)", () => {
+    const c: Contagens = {
+      vinculosProfessor: 1, horariosProfessor: 1, estudantes: 2, estudanteTurmas: 2,
+      responsavelVinculos: 2, responsaveis: 1, turmas: 1, turmaTurnos: 1,
+      vinculosOutrosSemestres: 0, horariosOutrosSemestres: 0,
+    };
+    const alvo = { siglasImportadas: ["TDS_A", "ADM_B"], ano: 2026, semestre: 2, escolaId: ESCOLA_MEMORIA };
+    const base = codigoConfirmacao(c, alvo);
+    expect(base).toMatch(/^[0-9a-f]{8}$/);
+    // mesma lista: outra ordem, caixa, espaços e repetição → mesmo código
+    expect(codigoConfirmacao(c, { ...alvo, siglasImportadas: [" adm_b", "tds_a ", "TDS_A"] })).toBe(base);
+    expect(codigoConfirmacao(c, { ...alvo, escolaId: ESCOLA_MEMORIA.toUpperCase() })).toBe(base);
+    // qualquer parâmetro diferente → outro código
+    expect(codigoConfirmacao(c, { ...alvo, escolaId: "00000000-0000-4000-8000-000000000002" })).not.toBe(base);
+    expect(codigoConfirmacao(c, { ...alvo, ano: 2025 })).not.toBe(base);
+    expect(codigoConfirmacao(c, { ...alvo, semestre: 1 })).not.toBe(base);
+    expect(codigoConfirmacao(c, { ...alvo, siglasImportadas: ["TDS_A"] })).not.toBe(base);
+    expect(codigoConfirmacao(c, { ...alvo, siglasImportadas: ["TDS_A", "ADM_B", "ENF_C"] })).not.toBe(base);
+  });
+
+  it("código da simulação numa escola não serve para outra escola nem para outra lista de siglas", async () => {
+    const s = await simularLimpeza(memoriaComCenarioBasico(), P);
+    const outraEscola = criarRepositorioLimpezaMemoria("00000000-0000-4000-8000-000000000002");
+    Object.assign(outraEscola.dados, structuredClone(memoriaComCenarioBasico().dados));
+    const antes = structuredClone(outraEscola.dados);
+    await expect(executarLimpeza(outraEscola, P, s.codigo)).rejects.toThrow("código não confere; simule de novo");
+    expect(outraEscola.dados).toEqual(antes);
+
+    // Sigla extra que não casa com nada: contagens iguais, mas o código muda.
+    const repo = memoriaComCenarioBasico();
+    const p2 = { ...P, siglasImportadas: [SIGLA, "SIGLA_SEM_TURMA"] };
+    expect((await simularLimpeza(repo, p2)).contagens).toEqual(s.contagens);
+    await expect(executarLimpeza(repo, p2, s.codigo)).rejects.toThrow("código não confere; simule de novo");
+  });
+
+  it("apagar só existe dentro da transação", async () => {
+    const repo = memoriaComCenarioBasico();
+    // @ts-expect-error apagar não faz parte do repositório fora da transação
+    expect(repo.apagar).toBeUndefined();
+    // @ts-expect-error registrarAuditoria também não
+    expect(repo.registrarAuditoria).toBeUndefined();
+    await repo.transacao(async (tx) => { expect(typeof tx.apagar).toBe("function"); });
+  });
+
+  it("dados que mudam entre o levantar e o apagar da execução fazem a execução falhar e desfazer tudo", async () => {
+    const repo = memoriaComCenarioBasico();
+    const s = await simularLimpeza(repo, P);
+    const antes = structuredClone(repo.dados);
+    // Dentro da transação, logo depois do levantar, surge mais um aluno importado.
+    const comCorrida: RepositorioLimpeza = {
+      escolaId: repo.escolaId,
+      levantar: repo.levantar,
+      transacao: (fn) => repo.transacao((tx) => fn({
+        ...tx,
+        async levantar(p) {
+          const l = await tx.levantar(p);
+          repo.dados.estudantes.push({ id: "e-intruso", turmaId: "t-alvo", chaveImportacao: "FICTICIO|2010-01-01|X", fotoId: null, usuarioId: null });
+          return l;
+        },
+      })),
+    };
+    await expect(executarLimpeza(comCorrida, P, s.codigo))
+      .rejects.toThrow(new ErroLimpeza("contagem divergiu durante a execução; nada foi apagado"));
+    await expect(executarLimpeza(comCorrida, P, s.codigo)).rejects.toBeInstanceOf(ErroLimpeza);
+    expect(repo.dados).toEqual(antes);
+    expect(repo.dados.auditoria).toEqual([]);
+  });
+
+  it("conferirApagadas compara cada DELETE direto com a contagem", () => {
+    const c: Contagens = {
+      vinculosProfessor: 1, horariosProfessor: 2, estudantes: 3, estudanteTurmas: 9,
+      responsavelVinculos: 9, responsaveis: 4, turmas: 5, turmaTurnos: 9,
+      vinculosOutrosSemestres: 9, horariosOutrosSemestres: 9,
+    };
+    const certas = { vinculosProfessor: 1, horariosProfessor: 2, estudantes: 3, responsaveis: 4, turmas: 5 };
+    expect(() => conferirApagadas(c, certas)).not.toThrow();
+    for (const campo of Object.keys(certas) as (keyof typeof certas)[]) {
+      for (const delta of [-1, 1]) {
+        expect(() => conferirApagadas(c, { ...certas, [campo]: certas[campo] + delta }))
+          .toThrow(new ErroLimpeza("contagem divergiu durante a execução; nada foi apagado"));
+      }
+    }
   });
 
   it("executa com o código e preserva curso, oferta, servidor, usuário, aviso para todos e turma manual", async () => {
@@ -189,7 +276,7 @@ describe("limpeza da importação de alunos", () => {
     const repo = memoriaComCenarioBasico();
     const antes = structuredClone(repo.dados);
     await expect(repo.transacao(async (tx) => {
-      await tx.apagar(P);
+      await tx.apagar(P, (await tx.levantar(P)).contagens);
       throw new Error("falha simulada");
     })).rejects.toThrow("falha simulada");
     expect(repo.dados).toEqual(antes);

@@ -14,15 +14,29 @@ import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 const h = vi.hoisted(() => {
   const url = process.env.LIMPEZA_TEST_DATABASE_URL;
   if (url) process.env.DATABASE_URL = url;
-  return { url, txFalsa: null as unknown };
+  return {
+    url, txFalsa: null as unknown,
+    /** Opções de transação recebidas por withTenant, na ordem das chamadas. */
+    opcoes: [] as unknown[],
+    /** Nível de isolamento visto dentro de cada transação real (SHOW transaction_isolation). */
+    isolamentos: [] as string[],
+  };
 });
 
 vi.mock("../middleware/tenant.js", async (importOriginal) => {
   const real = await importOriginal<typeof import("../middleware/tenant.js")>();
   return {
     ...real,
-    withTenant: (escolaId: string, fn: (tx: unknown) => Promise<unknown>) =>
-      h.txFalsa ? fn(h.txFalsa) : real.withTenant(escolaId, fn),
+    withTenant: (escolaId: string, fn: (tx: unknown) => Promise<unknown>, opcoes?: Parameters<typeof real.withTenant>[2]) => {
+      h.opcoes.push(opcoes);
+      if (h.txFalsa) return fn(h.txFalsa);
+      return real.withTenant(escolaId, async (tx) => {
+        const { sql: s } = await import("@workspace/db");
+        const r = await tx.execute(s`SHOW transaction_isolation`);
+        h.isolamentos.push((r.rows[0] as { transaction_isolation: string }).transaction_isolation);
+        return fn(tx);
+      }, opcoes);
+    },
   };
 });
 
@@ -36,7 +50,7 @@ import {
 } from "@workspace/db";
 import { criarRepositorioLimpezaDrizzle } from "../lib/limpar-importacao-alunos/repositorio-drizzle.js";
 import { simularLimpeza, executarLimpeza, ErroLimpeza } from "../lib/limpar-importacao-alunos/plano.js";
-import { TIPOS_BLOQUEIO, type ParametrosLimpeza } from "../lib/limpar-importacao-alunos/repositorio.js";
+import { TIPOS_BLOQUEIO, type Contagens, type ParametrosLimpeza } from "../lib/limpar-importacao-alunos/repositorio.js";
 import { criarRepositorioLimpezaMemoria } from "./helpers/repositorio-limpeza-memoria.js";
 
 type Consulta = { sql: string; params: unknown[] };
@@ -53,8 +67,8 @@ describe("repositório Drizzle da limpeza: escola em toda consulta (sem banco)",
       async execute(q: unknown) {
         const { sql: texto, params } = dialeto.sqlToQuery(q);
         consultas.push({ sql: texto, params });
-        // um id de cada alvo, para que todos os DELETE sejam emitidos
-        return { rows: ["e", "r", "t"].map((k) => ({ k, id: randomUUID(), nome: "Curso Fictício" })) };
+        // um id de cada alvo, para que todos os DELETE sejam emitidos; cada DELETE "apaga" 1 linha
+        return { rows: ["e", "r", "t"].map((k) => ({ k, id: randomUUID(), nome: "Curso Fictício" })), rowCount: 1 };
       },
     };
   });
@@ -66,11 +80,17 @@ describe("repositório Drizzle da limpeza: escola em toda consulta (sem banco)",
     expect(() => criarRepositorioLimpezaDrizzle(undefined as unknown as string)).toThrow(/escolaId/);
   });
 
+  /** Contagens com 1 em cada DELETE direto (o que a transação falsa devolve). */
+  const umDeCada: Contagens = {
+    vinculosProfessor: 1, horariosProfessor: 1, estudantes: 1, estudanteTurmas: 0, responsavelVinculos: 0,
+    responsaveis: 1, turmas: 1, turmaTurnos: 0, vinculosOutrosSemestres: 0, horariosOutrosSemestres: 0,
+  };
+
   it("levantar e apagar só emitem consultas com escola_id = escola", async () => {
     consultas = [];
     const repo = criarRepositorioLimpezaDrizzle(ESCOLA);
     await repo.levantar(p);
-    await repo.transacao((tx) => tx.apagar(p));
+    await repo.transacao((tx) => tx.apagar(p, umDeCada));
     // 2 do levantar + 2 deletes do professor + 1 de ids + 3 deletes
     expect(consultas).toHaveLength(8);
     const filtrosPorConsulta = consultas.map((c) => {
@@ -91,6 +111,27 @@ describe("repositório Drizzle da limpeza: escola em toda consulta (sem banco)",
     const deletes = consultas.filter((c) => /^\s*DELETE/i.test(c.sql));
     expect(deletes.map((c) => c.sql.match(/DELETE FROM (\w+)/)![1]))
       .toEqual(["servidor_vinculos", "horarios_aulas", "estudantes", "responsaveis", "turmas"]);
+  });
+
+  it("apagar compara o rowCount de cada DELETE direto com as contagens e lança ErroLimpeza se divergir", async () => {
+    const repo = criarRepositorioLimpezaDrizzle(ESCOLA);
+    for (const campo of ["vinculosProfessor", "horariosProfessor", "estudantes", "responsaveis", "turmas"] as const) {
+      await expect(repo.transacao((tx) => tx.apagar(p, { ...umDeCada, [campo]: 2 })))
+        .rejects.toThrow(new ErroLimpeza("contagem divergiu durante a execução; nada foi apagado"));
+    }
+    // campos de cascata não são conferidos pelo rowCount
+    await expect(repo.transacao((tx) => tx.apagar(p, { ...umDeCada, turmaTurnos: 7 }))).resolves.toBeUndefined();
+  });
+
+  it("transação da limpeza pede REPEATABLE READ; fora dela só há levantar", async () => {
+    h.opcoes = [];
+    const repo = criarRepositorioLimpezaDrizzle(ESCOLA);
+    await repo.transacao(async () => null);
+    expect(h.opcoes).toEqual([{ isolationLevel: "repeatable read" }]);
+    expect(Object.keys(repo).sort()).toEqual(["escolaId", "levantar", "transacao"]);
+    // @ts-expect-error apagar não existe fora da transação
+    expect(repo.apagar).toBeUndefined();
+    expect(repo.escolaId).toBe(ESCOLA);
   });
 
   it("auditoria vai pela transação da limpeza, só com contagens, e falha propaga", async () => {
@@ -329,6 +370,39 @@ comBanco("repositório Drizzle da limpeza contra Postgres descartável", () => {
     expect(depois.contagens).toEqual({ ...esperadas, ...Object.fromEntries(Object.keys(esperadas).map((k) => [k, 0])) });
     expect(depois.turmasMantidas).toBe(1);
   });
+  it("a execução roda em REPEATABLE READ no Postgres", async () => {
+    h.isolamentos = [];
+    await criarRepositorioLimpezaDrizzle(ids.escolaA).transacao(async (tx) => tx.levantar(P));
+    expect(h.isolamentos).toEqual(["repeatable read"]);
+  });
+
+  it("rowCount diferente da contagem desfaz os DELETE já feitos no Postgres", async () => {
+    // Escola nova com 1 aluno importado em turma alvo (o resto da suíte já apagou a escola A).
+    const id = async (q: ReturnType<typeof sql>) => ((await db.execute(q)).rows[0] as { id: string }).id;
+    const [e] = await db.insert(escolasTable).values({ nome: `Escola Fictícia D ${sufixo}`, sigla: `EFD${sufixo}` }).returning();
+    const D = e.id;
+    const curso = await id(sql`INSERT INTO cursos (escola_id, sigla, nome) VALUES (${D}, ${`CD${sufixo}`.toUpperCase()}, ${`Curso Fictício D ${sufixo}`}) RETURNING id`);
+    const turma = await id(sql`INSERT INTO turmas (escola_id, sigla, descricao, curso_id) VALUES (${D}, 'TDS_B', 'Turma fictícia', ${curso}) RETURNING id`);
+    await db.execute(sql`INSERT INTO estudantes (escola_id, nome, registro, turma_id, chave_importacao)
+      VALUES (${D}, 'Aluno Fictício D', ${`RD${sufixo}`}, ${turma}, ${`chave-D-${sufixo}`})`);
+
+    const repo = criarRepositorioLimpezaDrizzle(D);
+    const s = await simularLimpeza(repo, P);
+    expect(s.contagens).toMatchObject({ estudantes: 1, turmas: 1 });
+    const antes = await retratoEscola(D);
+    // Contagem "esperada" adulterada: os DELETE de estudantes e turmas rodam, a conferência falha.
+    await expect(repo.transacao(async (tx) => {
+      const { contagens } = await tx.levantar(P);
+      await tx.apagar(P, { ...contagens, turmas: contagens.turmas + 1 });
+    })).rejects.toThrow(new ErroLimpeza("contagem divergiu durante a execução; nada foi apagado"));
+    expect(await retratoEscola(D)).toEqual(antes);
+    expect(antes).toMatchObject({ estudantes: 1, turmas: 1 });
+
+    // Com as contagens certas, a execução apaga.
+    await executarLimpeza(repo, P, s.codigo);
+    expect(await retratoEscola(D)).toMatchObject({ estudantes: 0, turmas: 0 });
+  });
+
   it("cada um dos 13 tipos de bloqueio, no Postgres, bate com o oráculo e impede a execução", async () => {
     const id = async (q: ReturnType<typeof sql>) => ((await db.execute(q)).rows[0] as { id: string }).id;
     const u = (rotulo: string) => id(sql`INSERT INTO usuarios (email_encrypted, email_hash, senha_hash, codigo_acesso)

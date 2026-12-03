@@ -10,9 +10,10 @@
 // ON DELETE CASCADE apaga e bloquear de forma conservadora.
 import { sql, auditoriaLogsTable } from "@workspace/db";
 import { withTenant } from "../../middleware/tenant.js";
+import { conferirApagadas } from "./plano.js";
 import {
   montarBloqueios, normalizarSigla,
-  type Contagens, type Levantamento, type ParametrosLimpeza, type RepositorioLimpeza,
+  type Contagens, type Levantamento, type ParametrosLimpeza, type RepositorioLimpeza, type RepositorioLimpezaTx,
 } from "./repositorio.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -66,7 +67,7 @@ type IdsAlvo = { estudantes: string[]; responsaveis: string[]; turmas: string[] 
 /** Lista JSON de uuids para usar como `IN (SELECT ...)` sem montar array no SQL. */
 const listaIds = (ids: string[]) => sql`(SELECT x::uuid FROM jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb) AS x)`;
 
-function operacoes(tx: Tx, escolaId: string): Omit<RepositorioLimpeza, "transacao"> {
+function operacoes(tx: Tx, escolaId: string): RepositorioLimpezaTx {
   // Único jeito de filtrar por escola: o escolaId já validado no construtor.
   const daEscola = (coluna: string): SQL => sql`${sql.raw(coluna)} = ${escolaId}::uuid`;
   const doSemestre = (p: ParametrosLimpeza, alias: string): SQL =>
@@ -172,31 +173,31 @@ function operacoes(tx: Tx, escolaId: string): Omit<RepositorioLimpeza, "transaca
       return { contagens, bloqueios, turmasMantidas: n("candidatas") - n("turmas"), cursosSemTurma };
     },
 
-    async apagar(p) {
+    async apagar(p, esperadas) {
+      // Linhas apagadas por cada DELETE direto (rowCount do node-postgres).
+      const apagou = async (q: SQL): Promise<number> => Number((await tx.execute(q))?.rowCount ?? 0);
+
       // 1. vínculos e horários do professor no semestre
-      await tx.execute(sql`DELETE FROM servidor_vinculos sv
+      const vinculosProfessor = await apagou(sql`DELETE FROM servidor_vinculos sv
         WHERE ${daEscola("sv.escola_id")} AND sv.servidor_id IS NOT NULL AND ${doSemestre(p, "sv")}`);
-      await tx.execute(sql`DELETE FROM horarios_aulas h
+      const horariosProfessor = await apagou(sql`DELETE FROM horarios_aulas h
         WHERE ${daEscola("h.escola_id")} AND h.servidor_id IS NOT NULL AND ${doSemestre(p, "h")}`);
 
       // Alvos calculados antes de apagar os estudantes (os responsáveis dependem dos vínculos).
       const ids = await idsAlvo(p);
 
       // 2. estudantes importados (cascatas: estudante_turmas, responsavel_estudantes, e-mails…)
-      if (ids.estudantes.length > 0) {
-        await tx.execute(sql`DELETE FROM estudantes es
-          WHERE ${daEscola("es.escola_id")} AND es.chave_importacao IS NOT NULL AND es.id IN ${listaIds(ids.estudantes)}`);
-      }
+      const estudantes = ids.estudantes.length === 0 ? 0 : await apagou(sql`DELETE FROM estudantes es
+        WHERE ${daEscola("es.escola_id")} AND es.chave_importacao IS NOT NULL AND es.id IN ${listaIds(ids.estudantes)}`);
       // 3. contatos sem estudante restante e sem conta
-      if (ids.responsaveis.length > 0) {
-        await tx.execute(sql`DELETE FROM responsaveis rp
-          WHERE ${daEscola("rp.escola_id")} AND rp.usuario_id IS NULL AND rp.id IN ${listaIds(ids.responsaveis)}`);
-      }
+      const responsaveis = ids.responsaveis.length === 0 ? 0 : await apagou(sql`DELETE FROM responsaveis rp
+        WHERE ${daEscola("rp.escola_id")} AND rp.usuario_id IS NULL AND rp.id IN ${listaIds(ids.responsaveis)}`);
       // 4. turmas da lista que ficaram sem estudante (cascatas: turma_turnos, vínculos, horários)
-      if (ids.turmas.length > 0) {
-        await tx.execute(sql`DELETE FROM turmas tu
-          WHERE ${daEscola("tu.escola_id")} AND tu.id IN ${listaIds(ids.turmas)}`);
-      }
+      const turmas = ids.turmas.length === 0 ? 0 : await apagou(sql`DELETE FROM turmas tu
+        WHERE ${daEscola("tu.escola_id")} AND tu.id IN ${listaIds(ids.turmas)}`);
+
+      // Diverge do que foi contado nesta mesma transação → ErroLimpeza e rollback.
+      conferirApagadas(esperadas, { vinculosProfessor, horariosProfessor, estudantes, responsaveis, turmas });
     },
 
     async registrarAuditoria(contagens) {
@@ -217,19 +218,12 @@ export function criarRepositorioLimpezaDrizzle(escolaId: string): RepositorioLim
   if (typeof escolaId !== "string" || !UUID.test(escolaId)) {
     throw new Error("escolaId inválido para a limpeza da importação");
   }
-  const naTransacao = (tx: Tx): RepositorioLimpeza => ({
-    ...operacoes(tx, escolaId),
-    transacao: (fn) => fn(naTransacao(tx)),
-  });
-  // Fora de uma transação explícita, cada operação roda em seu próprio withTenant.
-  const avulso = Object.fromEntries(
-    Object.keys(operacoes(null, escolaId)).map((nome) => [
-      nome,
-      (...args: unknown[]) => withTenant(escolaId, (tx) => (operacoes(tx, escolaId) as Record<string, (...a: unknown[]) => Promise<unknown>>)[nome](...args)),
-    ]),
-  ) as Omit<RepositorioLimpeza, "transacao">;
   return {
-    ...avulso,
-    transacao: (fn) => withTenant(escolaId, (tx) => fn(naTransacao(tx))),
+    escolaId,
+    // Fora da transação só se levanta (conta); apagar e auditar só existem em `transacao`.
+    levantar: (p) => withTenant(escolaId, (tx) => operacoes(tx, escolaId).levantar(p)),
+    // REPEATABLE READ: levantar e apagar enxergam o mesmo retrato do banco; uma escrita
+    // concorrente numa linha alvo faz a transação falhar em vez de apagar algo não contado.
+    transacao: (fn) => withTenant(escolaId, (tx) => fn(operacoes(tx, escolaId)), { isolationLevel: "repeatable read" }),
   };
 }

@@ -6,6 +6,7 @@ import { describe, it, expect, vi } from "vitest";
 
 type Consulta = { texto: string; params: unknown[] };
 const executadas: Consulta[] = [];
+const opcoesRecebidas: unknown[] = [];
 
 vi.mock("@workspace/db", () => ({
   // sql`...` simulado: guarda o texto com $n no lugar de cada parâmetro
@@ -14,8 +15,10 @@ vi.mock("@workspace/db", () => ({
     params,
   }),
   db: {
-    transaction: async (fn: (tx: unknown) => unknown) =>
-      fn({ execute: async (q: Consulta) => { executadas.push(q); } }),
+    transaction: async (fn: (tx: unknown) => unknown, opcoes?: unknown) => {
+      opcoesRecebidas.push(opcoes);
+      return fn({ execute: async (q: Consulta) => { executadas.push(q); } });
+    },
   },
 }));
 
@@ -25,5 +28,13 @@ describe("withTenant", () => {
     await withTenant("escola-1", async () => null);
     expect(executadas.some((q) => /set_config\('app\.current_escola_id', \$1, true\)/.test(q.texto) && q.params[0] === "escola-1")).toBe(true);
     expect(executadas.every((q) => !/^\s*SET\b.*\$\d/i.test(q.texto))).toBe(true);
+  });
+
+  it("repassa as opções de transação (nível de isolamento) ao db.transaction", async () => {
+    const { withTenant } = await import("../middleware/tenant.js");
+    opcoesRecebidas.length = 0;
+    await withTenant("escola-1", async () => null);
+    await withTenant("escola-1", async () => null, { isolationLevel: "repeatable read" });
+    expect(opcoesRecebidas).toEqual([undefined, { isolationLevel: "repeatable read" }]);
   });
 });

@@ -1,13 +1,16 @@
 import { Request, Response, NextFunction } from "express";
 import { db, sql } from "@workspace/db";
 
-export async function withTenant<T>(escolaId: string, fn: (tx: any) => Promise<T>): Promise<T> {
+/** Opções do BEGIN (ex.: `{ isolationLevel: "repeatable read" }`), repassadas ao db.transaction. */
+export type OpcoesTransacao = Parameters<typeof db.transaction>[1];
+
+export async function withTenant<T>(escolaId: string, fn: (tx: any) => Promise<T>, opcoes?: OpcoesTransacao): Promise<T> {
   return await db.transaction(async (tx) => {
     // SET não aceita parâmetro ($1) no Postgres; set_config(..., true) equivale a SET LOCAL
     await tx.execute(sql`select set_config('app.current_escola_id', ${escolaId}, true)`);
     await tx.execute(sql`select set_config('app.is_super_admin', 'false', true)`);
     return await fn(tx);
-  });
+  }, opcoes);
 }
 
 export async function withSuperAdmin<T>(fn: (tx: any) => Promise<T>): Promise<T> {

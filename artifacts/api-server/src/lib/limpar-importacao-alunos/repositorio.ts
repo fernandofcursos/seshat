@@ -43,13 +43,31 @@ export type Levantamento = {
   cursosSemTurma: string[];
 };
 
-export interface RepositorioLimpeza {
-  transacao<T>(fn: (tx: RepositorioLimpeza) => Promise<T>): Promise<T>;
+/** Campos de `Contagens` que são linhas apagadas diretamente por um DELETE (não cascata). */
+export const CONTAGENS_DIRETAS = ["vinculosProfessor", "horariosProfessor", "estudantes", "responsaveis", "turmas"] as const;
+export type ContagensDiretas = Pick<Contagens, (typeof CONTAGENS_DIRETAS)[number]>;
+
+/**
+ * Operações dentro da transação da limpeza. `apagar` só existe aqui: fora de uma
+ * transação não há como apagar.
+ */
+export interface RepositorioLimpezaTx {
   levantar(p: ParametrosLimpeza): Promise<Levantamento>;
-  /** Executa os 4 passos acima com DELETE de verdade. */
-  apagar(p: ParametrosLimpeza): Promise<void>;
+  /**
+   * Executa os 4 passos acima com DELETE de verdade e confere quantas linhas cada DELETE
+   * direto apagou. Lança ErroLimpeza (e a transação é desfeita) se alguma quantidade
+   * divergir de `esperadas` (as contagens do levantar da mesma transação).
+   */
+  apagar(p: ParametrosLimpeza, esperadas: Contagens): Promise<void>;
   /** Só contagens: nunca nomes, CPF ou e-mail. */
   registrarAuditoria(contagens: Contagens): Promise<void>;
+}
+
+export interface RepositorioLimpeza {
+  /** Escola (tenant) a que todas as operações se restringem. Entra no código de confirmação. */
+  readonly escolaId: string;
+  levantar(p: ParametrosLimpeza): Promise<Levantamento>;
+  transacao<T>(fn: (tx: RepositorioLimpezaTx) => Promise<T>): Promise<T>;
 }
 
 /** Normaliza a sigla para comparação: sem espaços nas pontas e em minúsculas. */

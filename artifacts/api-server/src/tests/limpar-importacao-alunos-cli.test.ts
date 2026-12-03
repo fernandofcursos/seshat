@@ -1,9 +1,9 @@
 /** Script de limpeza: argumentos, siglas dos JSONs e códigos de saída (repositório em memória). Dados fictícios. */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, symlinkSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { executarCli, lerArgumentos, siglasDosJsons } from "../scripts/limpar-importacao-alunos.js";
+import { decidirExecucaoDireta, executarCli, lerArgumentos, siglasDosJsons } from "../scripts/limpar-importacao-alunos.js";
 import { criarRepositorioLimpezaMemoria } from "./helpers/repositorio-limpeza-memoria.js";
 
 const ESCOLA = "11111111-2222-3333-4444-555555555555";
@@ -90,10 +90,47 @@ describe("executarCli (códigos de saída)", () => {
     const codigo = JSON.parse(sim.out[0]).codigo as string;
     const ok = await rodar([...args(), "--executar", "--confirmar", codigo]);
     expect(ok.codigo).toBe(0);
+    expect(JSON.parse(ok.out[0]).modo).toBe("execucao");
+    expect(JSON.parse(sim.out[0]).modo).toBe("simulacao");
   });
   it("argumento inválido sai 1 com mensagem em stderr", async () => {
     const r = await rodar(["--escola", "x"]);
     expect(r.codigo).toBe(1);
     expect(r.err.length).toBe(1);
+  });
+});
+
+describe("decidirExecucaoDireta (guarda de execução direta)", () => {
+  let dir: string;
+  let script: string;
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "limpeza-guarda-"));
+    mkdirSync(join(dir, "real"));
+    mkdirSync(join(dir, "outra"));
+    script = join(dir, "real", "limpar-importacao-alunos.ts");
+    writeFileSync(script, "// fictício");
+    writeFileSync(join(dir, "outra", "limpar-importacao-alunos.ts"), "// cópia fictícia");
+    writeFileSync(join(dir, "real", "vitest.mjs"), "// fictício");
+    symlinkSync(join(dir, "real"), join(dir, "link"));
+    symlinkSync(script, join(dir, "atalho.ts"));
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("executa pelo próprio caminho e através de link simbólico (pasta ou arquivo)", () => {
+    expect(decidirExecucaoDireta(script, script)).toBe("executar");
+    expect(decidirExecucaoDireta(join(dir, "link", "limpar-importacao-alunos.ts"), script)).toBe("executar");
+    expect(decidirExecucaoDireta(join(dir, "atalho.ts"), script)).toBe("executar");
+    expect(decidirExecucaoDireta(join(dir, "real", "..", "real", "limpar-importacao-alunos.ts"), script)).toBe("executar");
+  });
+
+  it("ignora quando importado por outro programa (ex.: vitest) ou sem argv[1]", () => {
+    expect(decidirExecucaoDireta(join(dir, "real", "vitest.mjs"), script)).toBe("ignorar");
+    expect(decidirExecucaoDireta(undefined, script)).toBe("ignorar");
+  });
+
+  it("dá erro quando argv[1] tem o nome do script mas não é este arquivo (em vez de sair 0 calado)", () => {
+    expect(decidirExecucaoDireta(join(dir, "outra", "limpar-importacao-alunos.ts"), script)).toBe("erro");
+    expect(decidirExecucaoDireta(join(dir, "nao-existe", "limpar-importacao-alunos.ts"), script)).toBe("erro");
+    expect(decidirExecucaoDireta(join(dir, "outra", "limpar-importacao-alunos.js"), script)).toBe("erro");
   });
 });

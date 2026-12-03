@@ -2,9 +2,11 @@
 // Uso:
 //   DATABASE_URL=... npx tsx src/scripts/limpar-importacao-alunos.ts --escola <uuid> --json <a.json> [--json <b.json>] \
 //     --ano 2026 --semestre 2 [--executar --confirmar <código>]
-// Saída: um objeto JSON em stdout, só com contagens e nomes de cursos (nunca nome, CPF ou e-mail de pessoa).
+// Saída: um objeto JSON em stdout, só com contagens e nomes de cursos (nunca nome, CPF ou e-mail de pessoa);
+// `"modo":"execucao"` só aparece quando a limpeza foi de fato executada.
 // Códigos de saída: 0 ok; 2 bloqueada; 3 código não confere; 1 argumento inválido ou outro erro.
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
+import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { contratoV1Schema } from "../lib/importar-base-alunos/contrato.js";
 import { ErroLimpeza, executarLimpeza, simularLimpeza } from "../lib/limpar-importacao-alunos/plano.js";
@@ -129,6 +131,29 @@ async function main() {
   process.exit(codigo);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+/** Nome do arquivo sem extensão .ts/.js/.mts/.cjs… */
+const semExtensao = (caminho: string) => basename(caminho).replace(/\.[cm]?[jt]s$/, "");
+
+const caminhoReal = (caminho: string): string | undefined => {
+  try { return realpathSync(caminho); } catch { return undefined; }
+};
+
+/**
+ * Decide se o módulo foi chamado como script. Compara os caminhos reais (resolve links
+ * simbólicos). "erro" quando argv[1] tem o nome deste script mas não é este arquivo: rodar
+ * em silêncio e sair 0 esconderia que nada foi feito.
+ */
+export function decidirExecucaoDireta(argv1: string | undefined, arquivoModulo: string): "executar" | "ignorar" | "erro" {
+  if (!argv1) return "ignorar";
+  const real = caminhoReal(argv1);
+  if (real !== undefined && real === caminhoReal(arquivoModulo)) return "executar";
+  return semExtensao(argv1) === semExtensao(arquivoModulo) ? "erro" : "ignorar";
+}
+
+const decisao = decidirExecucaoDireta(process.argv[1], fileURLToPath(import.meta.url));
+if (decisao === "executar") {
   main().catch(() => { console.error("falhou"); process.exit(1); });
+} else if (decisao === "erro") {
+  console.error("limpar-importacao-alunos: não foi possível confirmar o caminho do script; nada foi feito");
+  process.exit(1);
 }

@@ -4,8 +4,12 @@
 // Campos espelham as colunas reais (lib/db/src/schema), em camelCase.
 import {
   montarBloqueios, normalizarSigla,
-  type Contagens, type Levantamento, type ParametrosLimpeza, type RepositorioLimpeza,
+  type Contagens, type Levantamento, type ParametrosLimpeza, type RepositorioLimpeza, type RepositorioLimpezaTx,
 } from "../../lib/limpar-importacao-alunos/repositorio.js";
+import { conferirApagadas } from "../../lib/limpar-importacao-alunos/plano.js";
+
+/** Escola fictícia padrão do oráculo (entra no código de confirmação). */
+export const ESCOLA_MEMORIA = "00000000-0000-4000-8000-000000000001";
 
 export type DadosLimpezaMemoria = {
   cursos: { id: string; nome: string; sigla: string }[];
@@ -45,7 +49,7 @@ type Alvos = {
   turmasMantidas: number;
 };
 
-export function criarRepositorioLimpezaMemoria(): RepositorioLimpeza & { dados: DadosLimpezaMemoria } {
+export function criarRepositorioLimpezaMemoria(escolaId = ESCOLA_MEMORIA): RepositorioLimpeza & { dados: DadosLimpezaMemoria } {
   let dados: DadosLimpezaMemoria = {
     cursos: [], turnos: [], turmas: [], turmaTurnos: [], estudantes: [], estudanteTurmas: [],
     responsaveis: [], responsavelEstudantes: [], vinculosPortal: [], servidores: [], usuarios: [], disciplinaOfertas: [],
@@ -78,19 +82,8 @@ export function criarRepositorioLimpezaMemoria(): RepositorioLimpeza & { dados: 
     return { estudantes, responsaveis, turmas, turmasMantidas: candidatas.length - turmas.size };
   }
 
-  const repo: RepositorioLimpeza & { dados: DadosLimpezaMemoria } = {
-    get dados() { return dados; },
-
-    async transacao(fn) {
-      const copia = structuredClone(dados);
-      try {
-        return await fn(repo);
-      } catch (e) {
-        dados = copia;
-        throw e;
-      }
-    },
-
+  // apagar/registrarAuditoria só existem dentro de `transacao` (como no Drizzle).
+  const tx: RepositorioLimpezaTx = {
     async levantar(p): Promise<Levantamento> {
       const a = calcularAlvos(p);
       const contagens: Contagens = {
@@ -143,11 +136,15 @@ export function criarRepositorioLimpezaMemoria(): RepositorioLimpeza & { dados: 
       return { contagens, bloqueios, turmasMantidas: a.turmasMantidas, cursosSemTurma };
     },
 
-    async apagar(p) {
+    async apagar(p, esperadas) {
       // 1. vínculos e horários do professor no semestre
       const prof = doProfessor(p);
+      const vinculosAntes = dados.vinculos.length;
+      const horariosAntes = dados.horarios.length;
       dados.vinculos = dados.vinculos.filter((x) => !prof(x));
       dados.horarios = dados.horarios.filter((x) => !prof(x));
+      const vinculosProfessor = vinculosAntes - dados.vinculos.length;
+      const horariosProfessor = horariosAntes - dados.horarios.length;
 
       // Alvos calculados depois do passo 1, como no banco (não dependem dele).
       const a = calcularAlvos(p);
@@ -161,10 +158,14 @@ export function criarRepositorioLimpezaMemoria(): RepositorioLimpeza & { dados: 
       dados.cartoesSaida = dados.cartoesSaida.filter((x) => !doAlvo(x));
       dados.atestados = dados.atestados.filter((x) => !doAlvo(x));
       dados.necessidadesEspeciais = dados.necessidadesEspeciais.filter((x) => !doAlvo(x));
+      const estudantesAntes = dados.estudantes.length;
       dados.estudantes = dados.estudantes.filter((e) => !a.estudantes.has(e.id));
+      const estudantes = estudantesAntes - dados.estudantes.length;
 
       // 3. contatos sem estudante restante e sem conta
+      const responsaveisAntes = dados.responsaveis.length;
       dados.responsaveis = dados.responsaveis.filter((r) => !a.responsaveis.has(r.id));
+      const responsaveis = responsaveisAntes - dados.responsaveis.length;
 
       // 4. turmas da lista que ficaram sem estudante, e cascatas
       const daTurma = (x: { turmaId: string }) => a.turmas.has(x.turmaId);
@@ -172,11 +173,32 @@ export function criarRepositorioLimpezaMemoria(): RepositorioLimpeza & { dados: 
       dados.horarios = dados.horarios.filter((x) => !daTurma(x));
       dados.vinculos = dados.vinculos.filter((x) => !daTurma(x));
       dados.avisos = dados.avisos.map((x) => (x.turmaId !== null && a.turmas.has(x.turmaId) ? { ...x, turmaId: null } : x));
+      const turmasAntes = dados.turmas.length;
       dados.turmas = dados.turmas.filter((t) => !a.turmas.has(t.id));
+      const turmas = turmasAntes - dados.turmas.length;
+
+      // Mesma conferência do Drizzle: diverge → ErroLimpeza e a transação desfaz.
+      conferirApagadas(esperadas, { vinculosProfessor, horariosProfessor, estudantes, responsaveis, turmas });
     },
 
     async registrarAuditoria(contagens) {
       dados.auditoria.push({ ...contagens });
+    },
+  };
+
+  const repo: RepositorioLimpeza & { dados: DadosLimpezaMemoria } = {
+    escolaId,
+    get dados() { return dados; },
+    levantar: tx.levantar,
+
+    async transacao(fn) {
+      const copia = structuredClone(dados);
+      try {
+        return await fn(tx);
+      } catch (e) {
+        dados = copia;
+        throw e;
+      }
     },
   };
   return repo;
