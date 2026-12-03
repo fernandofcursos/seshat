@@ -198,6 +198,8 @@ ofertas e a grade de horários. Detalhes: [especificação](../.specs/features/i
 
 **Pré-requisito:** o passo A1 já concluído, porque as turmas são procuradas pela sigla.
 
+Para reimportar o semestre do zero, veja o [roteiro de limpeza e reimportação](../.specs/features/limpar-importacao-alunos.md) (faça o `pg_dump` antes).
+
 1. Faça o [backup](#faça-um-backup-antes-de-cada-importação).
 2. No cartão **Professores**, arraste o `.json` da grade.
 3. Confira o **"✓ Reconhecido: JSON da grade — …"**.

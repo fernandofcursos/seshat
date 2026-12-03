@@ -2,6 +2,7 @@
 
 > Design: `docs/superpowers/specs/2026-11-22-importar-base-alunos-json-design.md`
 > Origem do JSON: automação `importar_base_dados_alunos_seshat` (repositório `automacao_etsm`), contrato versão 1.
+> Reimportar o semestre do zero (limpar o que foi importado e importar de novo): [Limpar a importação de alunos e professores](limpar-importacao-alunos.md), com roteiro e `pg_dump` antes.
 
 ## Endpoint
 
