@@ -165,6 +165,40 @@ describe("importarBaseAlunos", () => {
     expect(r.cursos.criados).toBe(0);
   });
 
+  it("turma nova grava ano e semestre do JSON", async () => {
+    const b = contratoBruto();
+    Object.assign(b.turmas[0], { ano: 2026, semestre: 2 });
+    const r = await importarBaseAlunos(repo, parse(b));
+    expect(r.erros).toEqual([]);
+    const turmaA = repo.dados.turmas.find((t) => t.sigla === T_A)!;
+    const turmaB = repo.dados.turmas.find((t) => t.sigla === T_B)!;
+    expect(turmaA.ano).toBe(2026);
+    expect(turmaA.semestre).toBe(2);
+    expect(turmaB.ano).toBeNull();
+    expect(turmaB.semestre).toBeNull();
+  });
+
+  it("turma existente não muda ano/semestre", async () => {
+    const cursoId = await repo.criarCurso({ sigla: "TDS", nome: "Técnico em Desenvolvimento de Sistemas" });
+    await repo.criarTurma({ sigla: T_A, descricao: "manual", cursoId, modulo: "I", ano: 2024, semestre: 1 });
+    await repo.criarTurma({ sigla: T_B, descricao: "manual", cursoId, modulo: "II" });
+    const b = contratoBruto();
+    for (const t of b.turmas) Object.assign(t, { ano: 2026, semestre: 2 });
+    const r = await importarBaseAlunos(repo, parse(b));
+    expect(r.turmas).toEqual({ criadas: 0, existentes: 2 });
+    const turmaA = repo.dados.turmas.find((t) => t.sigla === T_A)!;
+    const turmaB = repo.dados.turmas.find((t) => t.sigla === T_B)!;
+    expect([turmaA.ano, turmaA.semestre]).toEqual([2024, 1]);
+    expect([turmaB.ano ?? null, turmaB.semestre ?? null]).toEqual([null, null]);
+  });
+
+  it("JSON sem ano/semestre continua válido", () => {
+    const c = parse(contratoBruto());
+    expect(c.turmas[0].ano).toBeUndefined();
+    expect(parse({ versao: 1, turmas: [{ sigla: T_A, ano: null, semestre: null }], estudantes: [] }).turmas[0].ano).toBeNull();
+    expect(() => parse({ versao: 1, turmas: [{ sigla: T_A, ano: "x" }], estudantes: [] })).toThrow();
+  });
+
   it("turma ambígua vira erro só dos alunos dela", async () => {
     const cursoId = await repo.criarCurso({ sigla: "OC", nome: "Operador de Computador" });
     const outro = await repo.criarCurso({ sigla: "OC2", nome: "Outro" });

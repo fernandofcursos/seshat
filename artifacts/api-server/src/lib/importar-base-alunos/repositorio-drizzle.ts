@@ -54,7 +54,7 @@ function operacoes(tx: Tx, escolaId: string): Omit<RepositorioImportacao, "trans
         .where(and(isNull(turmasTable.deletadoEm), eq(turmasTable.escolaId, escolaId), igual(turmasTable.sigla, sigla)));
     },
     async criarTurma(d) {
-      const [t] = await tx.insert(turmasTable).values({ ...d, escolaId }).returning({ id: turmasTable.id });
+      const [t] = await tx.insert(turmasTable).values({ ...d, ano: d.ano ?? null, semestre: d.semestre ?? null, escolaId }).returning({ id: turmasTable.id });
       return t.id;
     },
     async definirModuloTurma(turmaId, modulo) {
