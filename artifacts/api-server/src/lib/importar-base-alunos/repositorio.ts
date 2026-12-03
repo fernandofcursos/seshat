@@ -53,7 +53,7 @@ export interface RepositorioImportacao {
   criarCurso(d: { sigla: string; nome: string }): Promise<string>;
   /** Sem diferenciar maiúsculas e minúsculas. */
   buscarTurmasPorSigla(sigla: string): Promise<{ id: string; modulo: string | null }[]>;
-  criarTurma(d: { sigla: string; descricao: string; cursoId: string; modulo: string | null }): Promise<string>;
+  criarTurma(d: { sigla: string; descricao: string; cursoId: string; modulo: string | null; ano?: number | null; semestre?: number | null }): Promise<string>;
   definirModuloTurma(turmaId: string, modulo: string): Promise<void>;
   garantirTurmaTurno(turmaId: string, turnoId: string): Promise<void>;
 

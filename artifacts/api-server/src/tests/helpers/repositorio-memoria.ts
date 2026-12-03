@@ -10,7 +10,7 @@ import {
 export type DadosMemoria = {
   turnos: { id: string; nome: string }[];
   cursos: { id: string; sigla: string; nome: string }[];
-  turmas: { id: string; sigla: string; descricao: string; cursoId: string; modulo: string | null }[];
+  turmas: { id: string; sigla: string; descricao: string; cursoId: string; modulo: string | null; ano?: number | null; semestre?: number | null }[];
   turmaTurnos: { turmaId: string; turnoId: string }[];
   estudantes: (EstudanteRegistro & { chaveImportacao: string; registro: string; turmaId: string })[];
   estudanteTurmas: { estudanteId: string; turmaId: string }[];
@@ -49,7 +49,7 @@ export function criarRepositorioMemoria(): RepositorioImportacao & { dados: Dado
     async buscarTurmasPorSigla(sigla) {
       return dados.turmas.filter((t) => lower(t.sigla) === lower(sigla)).map((t) => ({ id: t.id, modulo: t.modulo }));
     },
-    async criarTurma(d) { const id = randomUUID(); dados.turmas.push({ id, ...d }); return id; },
+    async criarTurma(d) { const id = randomUUID(); dados.turmas.push({ id, ...d, ano: d.ano ?? null, semestre: d.semestre ?? null }); return id; },
     async definirModuloTurma(turmaId, modulo) { dados.turmas.find((t) => t.id === turmaId)!.modulo = modulo; },
     async garantirTurmaTurno(turmaId, turnoId) {
       if (!dados.turmaTurnos.some((x) => x.turmaId === turmaId && x.turnoId === turnoId)) dados.turmaTurnos.push({ turmaId, turnoId });

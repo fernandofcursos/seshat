@@ -151,7 +151,7 @@ async function resolverTurma(tx: RepositorioImportacao, t: TurmaJson, d: Delta):
     if (!siglaCurso || !nomeCurso) throw new ErroImportacao("curso não informado");
     let cursoId = await tx.buscarCurso(siglaCurso, nomeCurso);
     if (!cursoId) { cursoId = await tx.criarCurso({ sigla: siglaCurso, nome: nomeCurso }); d.cursosCriados++; }
-    turmaId = await tx.criarTurma({ sigla: t.sigla, descricao: t.sigla, cursoId, modulo });
+    turmaId = await tx.criarTurma({ sigla: t.sigla, descricao: t.sigla, cursoId, modulo, ano: t.ano ?? null, semestre: t.semestre ?? null });
     d.turmasCriadas++;
   }
   if (turnoId) await tx.garantirTurmaTurno(turmaId, turnoId);
