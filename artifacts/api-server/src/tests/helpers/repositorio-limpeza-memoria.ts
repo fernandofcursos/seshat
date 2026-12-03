@@ -28,6 +28,8 @@ export type DadosLimpezaMemoria = {
   avisos: { id: string; turmaId: string | null }[];
   ocorrencias: { id: string; estudanteId: string }[];
   cartoesSaida: { id: string; estudanteId: string }[];
+  /** estudante_necessidades_especiais (dado de saúde registrado à mão) */
+  necessidadesEspeciais: { id: string; estudanteId: string }[];
   /** atestados_medicos */
   atestados: { id: string; estudanteId: string }[];
   requerimentos: { id: string; estudanteId: string }[];
@@ -47,7 +49,7 @@ export function criarRepositorioLimpezaMemoria(): RepositorioLimpeza & { dados: 
   let dados: DadosLimpezaMemoria = {
     cursos: [], turnos: [], turmas: [], turmaTurnos: [], estudantes: [], estudanteTurmas: [],
     responsaveis: [], responsavelEstudantes: [], vinculosPortal: [], servidores: [], usuarios: [], disciplinaOfertas: [],
-    vinculos: [], horarios: [], avisos: [], ocorrencias: [], cartoesSaida: [], atestados: [],
+    vinculos: [], horarios: [], avisos: [], ocorrencias: [], cartoesSaida: [], necessidadesEspeciais: [], atestados: [],
     requerimentos: [], matriculas: [], carteiras: [], auditoria: [],
   };
 
@@ -127,6 +129,7 @@ export function criarRepositorioLimpezaMemoria(): RepositorioLimpeza & { dados: 
         fotoDoAluno: dados.estudantes.filter((e) => a.estudantes.has(e.id) && e.fotoId !== null).length,
         contaDoAluno: usuariosAlvo.size,
         vinculoPortal: dados.vinculosPortal.filter(doAlvo).length,
+        necessidadesEspeciais: dados.necessidadesEspeciais.filter(doAlvo).length,
       });
 
       // Cursos que tinham turma alvo e ficariam sem nenhuma turma ativa.
@@ -157,6 +160,7 @@ export function criarRepositorioLimpezaMemoria(): RepositorioLimpeza & { dados: 
       dados.ocorrencias = dados.ocorrencias.filter((x) => !doAlvo(x));
       dados.cartoesSaida = dados.cartoesSaida.filter((x) => !doAlvo(x));
       dados.atestados = dados.atestados.filter((x) => !doAlvo(x));
+      dados.necessidadesEspeciais = dados.necessidadesEspeciais.filter((x) => !doAlvo(x));
       dados.estudantes = dados.estudantes.filter((e) => !a.estudantes.has(e.id));
 
       // 3. contatos sem estudante restante e sem conta

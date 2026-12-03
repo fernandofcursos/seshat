@@ -8,9 +8,8 @@
 // exige o escolaId validado no construtor. Cascatas e bloqueios são contados pela ligação
 // com esses alvos (não pelo escola_id da própria linha), para contar exatamente o que o
 // ON DELETE CASCADE apaga e bloquear de forma conservadora.
-import { sql } from "@workspace/db";
+import { sql, auditoriaLogsTable } from "@workspace/db";
 import { withTenant } from "../../middleware/tenant.js";
-import { registrarAuditoria } from "../audit.js";
 import {
   montarBloqueios, normalizarSigla,
   type Contagens, type Levantamento, type ParametrosLimpeza, type RepositorioLimpeza,
@@ -39,13 +38,13 @@ export const TRATAMENTO_FK: Record<string, "alvo" | "cascata" | "bloqueio" | "fo
   "estudante_turmas.estudante_id": "cascata",
   "responsavel_estudantes.estudante_id": "cascata",
   "estudante_emails.estudante_id": "cascata",
-  "estudante_necessidades_especiais.estudante_id": "cascata",
   "turma_turnos.turma_id": "cascata",
   // professor: do semestre = alvo do passo 1; de outros semestres = cascata contada
   "servidor_vinculos.turma_id": "cascata",
   // professor: idem; sem servidor_id (horário manual) = bloqueio horarioManual
   "horarios_aulas.turma_id": "cascata",
   "responsaveis_estudantes.estudante_id": "bloqueio", // vinculoPortal
+  "estudante_necessidades_especiais.estudante_id": "bloqueio", // necessidadesEspeciais (dado de saúde)
   "ocorrencias.estudante_id": "bloqueio",
   "cartoes_saida.estudante_id": "bloqueio",
   "atestados_medicos.estudante_id": "bloqueio",
@@ -140,7 +139,8 @@ function operacoes(tx: Tx, escolaId: string): Omit<RepositorioLimpeza, "transaca
              AND rp.id IN (SELECT v.responsavel_id FROM responsavel_estudantes v WHERE v.estudante_id IN (SELECT id FROM e))) AS responsavel_com_conta,
           (SELECT count(*) FROM e WHERE foto_id IS NOT NULL) AS foto_do_aluno,
           (SELECT count(*) FROM u) AS conta_do_aluno,
-          (SELECT count(*) FROM responsaveis_estudantes x WHERE x.estudante_id IN (SELECT id FROM e)) AS vinculo_portal`);
+          (SELECT count(*) FROM responsaveis_estudantes x WHERE x.estudante_id IN (SELECT id FROM e)) AS vinculo_portal,
+          (SELECT count(*) FROM estudante_necessidades_especiais x WHERE x.estudante_id IN (SELECT id FROM e)) AS necessidades_especiais`);
       const row = (res.rows?.[0] ?? {}) as Record<string, unknown>;
       const n = (k: string) => Number(row[k] ?? 0);
 
@@ -156,6 +156,7 @@ function operacoes(tx: Tx, escolaId: string): Omit<RepositorioLimpeza, "transaca
         cartoesSaida: n("cartoes_saida"), contaDoAluno: n("conta_do_aluno"), fotoDoAluno: n("foto_do_aluno"),
         horarioManual: n("horario_manual"), matriculas: n("matriculas"), ocorrencias: n("ocorrencias"),
         requerimentos: n("requerimentos"), responsavelComConta: n("responsavel_com_conta"), vinculoPortal: n("vinculo_portal"),
+        necessidadesEspeciais: n("necessidades_especiais"),
       });
 
       // Cursos que tinham turma alvo e ficariam sem nenhuma turma ativa.
@@ -199,11 +200,14 @@ function operacoes(tx: Tx, escolaId: string): Omit<RepositorioLimpeza, "transaca
     },
 
     async registrarAuditoria(contagens) {
-      // Só contagens: nunca nomes, CPF ou e-mail.
-      await registrarAuditoria({
+      // Só contagens: nunca nomes, CPF ou e-mail. Grava pela própria transação da limpeza
+      // (mesmos campos de lib/audit.ts), e uma falha aqui desfaz a limpeza inteira.
+      await tx.insert(auditoriaLogsTable).values({
         tabela: "estudantes",
         operacao: "DELETE",
         dadosDepois: { acao: "limpeza_importacao", escolaId, contagens: { ...contagens } },
+        ambiente: process.env.NODE_ENV ?? "development",
+        versaoApp: process.env.npm_package_version ?? "0.0.0",
       });
     },
   };

@@ -32,10 +32,11 @@ import {
   escolasTable, cursosTable, turnosTable, turmasTable, turmaTurnosTable, estudantesTable,
   estudanteTurmasTable, responsaveisTable, responsavelEstudantesTable, servidoresTable,
   disciplinasTable, disciplinaOfertasTable, servidorVinculosTable, horariosAulasTable, avisosTable,
+  auditoriaLogsTable,
 } from "@workspace/db";
 import { criarRepositorioLimpezaDrizzle } from "../lib/limpar-importacao-alunos/repositorio-drizzle.js";
 import { simularLimpeza, executarLimpeza, ErroLimpeza } from "../lib/limpar-importacao-alunos/plano.js";
-import type { ParametrosLimpeza } from "../lib/limpar-importacao-alunos/repositorio.js";
+import { TIPOS_BLOQUEIO, type ParametrosLimpeza } from "../lib/limpar-importacao-alunos/repositorio.js";
 import { criarRepositorioLimpezaMemoria } from "./helpers/repositorio-limpeza-memoria.js";
 
 type Consulta = { sql: string; params: unknown[] };
@@ -92,6 +93,40 @@ describe("repositório Drizzle da limpeza: escola em toda consulta (sem banco)",
       .toEqual(["servidor_vinculos", "horarios_aulas", "estudantes", "responsaveis", "turmas"]);
   });
 
+  it("auditoria vai pela transação da limpeza, só com contagens, e falha propaga", async () => {
+    const c = {
+      vinculosProfessor: 1, horariosProfessor: 1, estudantes: 2, estudanteTurmas: 2, responsavelVinculos: 2,
+      responsaveis: 1, turmas: 1, turmaTurnos: 1, vinculosOutrosSemestres: 0, horariosOutrosSemestres: 0,
+    };
+    const gravados: { tabela: unknown; valores: Record<string, unknown> }[] = [];
+    let falhar = false;
+    const anterior = h.txFalsa as Record<string, unknown>;
+    h.txFalsa = {
+      ...anterior,
+      insert: (tabela: unknown) => ({
+        values: async (valores: Record<string, unknown>) => {
+          if (falhar) throw new Error("falha fictícia de auditoria");
+          gravados.push({ tabela, valores });
+        },
+      }),
+    };
+    try {
+      const repo = criarRepositorioLimpezaDrizzle(ESCOLA);
+      await repo.transacao((tx) => tx.registrarAuditoria(c));
+      expect(gravados).toHaveLength(1);
+      expect(gravados[0].tabela).toBe(auditoriaLogsTable);
+      expect(gravados[0].valores).toMatchObject({
+        tabela: "estudantes", operacao: "DELETE",
+        dadosDepois: { acao: "limpeza_importacao", escolaId: ESCOLA, contagens: c },
+      });
+      expect(Object.keys(gravados[0].valores.dadosDepois as object).sort()).toEqual(["acao", "contagens", "escolaId"]);
+      falhar = true;
+      await expect(repo.transacao((tx) => tx.registrarAuditoria(c))).rejects.toThrow("falha fictícia de auditoria");
+    } finally {
+      h.txFalsa = anterior;
+    }
+  });
+
   it("siglas vão como parâmetro JSON já normalizadas, e o SQL compara com lower(trim(...))", async () => {
     consultas = [];
     const repo = criarRepositorioLimpezaDrizzle(ESCOLA);
@@ -101,6 +136,40 @@ describe("repositório Drizzle da limpeza: escola em toda consulta (sem banco)",
     expect(consultas[0].params).toContain(JSON.stringify(["tds_a_mód_1", "x'); drop table turmas; --"]));
   });
 });
+
+/** Lê do Postgres as linhas ligadas à escola e monta o oráculo em memória com elas. */
+async function oraculoDaEscola(escola: string) {
+  const linhas = async <T,>(q: ReturnType<typeof sql>) => (await db.execute(q)).rows as T[];
+  const turmas = sql`(SELECT id FROM turmas WHERE escola_id = ${escola}::uuid)`;
+  const alunos = sql`(SELECT id FROM estudantes WHERE escola_id = ${escola}::uuid)`;
+  const contasAlunos = sql`(SELECT usuario_id FROM estudantes WHERE escola_id = ${escola}::uuid AND usuario_id IS NOT NULL)`;
+  const doAluno = (tabela: string) =>
+    linhas(sql`SELECT id, estudante_id AS "estudanteId" FROM ${sql.raw(tabela)} WHERE estudante_id IN ${alunos}`);
+  const matriculas = sql`(SELECT id FROM matriculas WHERE turma_id IN ${turmas} OR usuario_id IN ${contasAlunos})`;
+  const mem = criarRepositorioLimpezaMemoria();
+  Object.assign(mem.dados, {
+    cursos: await linhas(sql`SELECT id, nome, sigla FROM cursos WHERE escola_id = ${escola}::uuid`),
+    turmas: await linhas(sql`SELECT id, sigla, curso_id AS "cursoId", ativo, deletado_em AS "deletadoEm" FROM turmas WHERE escola_id = ${escola}::uuid`),
+    turmaTurnos: await linhas(sql`SELECT turma_id AS "turmaId", turno_id AS "turnoId" FROM turma_turnos WHERE turma_id IN ${turmas}`),
+    estudantes: await linhas(sql`SELECT id, turma_id AS "turmaId", chave_importacao AS "chaveImportacao", foto_id AS "fotoId", usuario_id AS "usuarioId" FROM estudantes WHERE escola_id = ${escola}::uuid`),
+    estudanteTurmas: await linhas(sql`SELECT estudante_id AS "estudanteId", turma_id AS "turmaId" FROM estudante_turmas WHERE escola_id = ${escola}::uuid`),
+    responsaveis: await linhas(sql`SELECT id, usuario_id AS "usuarioId" FROM responsaveis WHERE escola_id = ${escola}::uuid`),
+    responsavelEstudantes: await linhas(sql`SELECT responsavel_id AS "responsavelId", estudante_id AS "estudanteId" FROM responsavel_estudantes WHERE escola_id = ${escola}::uuid`),
+    vinculosPortal: await linhas(sql`SELECT usuario_id AS "usuarioId", estudante_id AS "estudanteId" FROM responsaveis_estudantes WHERE estudante_id IN ${alunos}`),
+    vinculos: await linhas(sql`SELECT id, servidor_id AS "servidorId", turma_id AS "turmaId", disciplina_oferta_id AS "disciplinaOfertaId", ano, semestre FROM servidor_vinculos WHERE escola_id = ${escola}::uuid`),
+    horarios: await linhas(sql`SELECT id, turma_id AS "turmaId", servidor_id AS "servidorId", ano, semestre FROM horarios_aulas WHERE escola_id = ${escola}::uuid`),
+    avisos: await linhas(sql`SELECT id, turma_id AS "turmaId" FROM avisos WHERE turma_id IN ${turmas}`),
+    ocorrencias: await doAluno("ocorrencias"),
+    cartoesSaida: await doAluno("cartoes_saida"),
+    atestados: await doAluno("atestados_medicos"),
+    requerimentos: await doAluno("requerimentos"),
+    necessidadesEspeciais: await doAluno("estudante_necessidades_especiais"),
+    matriculas: await linhas(sql`SELECT id, usuario_id AS "usuarioId", turma_id AS "turmaId" FROM matriculas WHERE id IN ${matriculas}`),
+    carteiras: await linhas(sql`SELECT id, usuario_id AS "usuarioId", matricula_id AS "matriculaId" FROM carteiras
+      WHERE matricula_id IN ${matriculas} OR usuario_id IN ${contasAlunos}`),
+  });
+  return mem;
+}
 
 const comBanco = describe.skipIf(!h.url);
 
@@ -210,24 +279,8 @@ comBanco("repositório Drizzle da limpeza contra Postgres descartável", () => {
   });
 
   it("dá o mesmo levantamento que o oráculo em memória com as linhas da escola A", async () => {
-    const A = ids.escolaA;
-    const linhas = async <T,>(q: ReturnType<typeof sql>) => (await db.execute(q)).rows as T[];
-    const turmasA = sql`(SELECT id FROM turmas WHERE escola_id = ${A}::uuid)`;
-    const mem = criarRepositorioLimpezaMemoria();
-    Object.assign(mem.dados, {
-      cursos: await linhas(sql`SELECT id, nome, sigla FROM cursos WHERE escola_id = ${A}::uuid`),
-      turmas: await linhas(sql`SELECT id, sigla, curso_id AS "cursoId", ativo, deletado_em AS "deletadoEm" FROM turmas WHERE escola_id = ${A}::uuid`),
-      turmaTurnos: await linhas(sql`SELECT turma_id AS "turmaId", turno_id AS "turnoId" FROM turma_turnos WHERE turma_id IN ${turmasA}`),
-      estudantes: await linhas(sql`SELECT id, turma_id AS "turmaId", chave_importacao AS "chaveImportacao", foto_id AS "fotoId", usuario_id AS "usuarioId" FROM estudantes WHERE escola_id = ${A}::uuid`),
-      estudanteTurmas: await linhas(sql`SELECT estudante_id AS "estudanteId", turma_id AS "turmaId" FROM estudante_turmas WHERE escola_id = ${A}::uuid`),
-      responsaveis: await linhas(sql`SELECT id, usuario_id AS "usuarioId" FROM responsaveis WHERE escola_id = ${A}::uuid`),
-      responsavelEstudantes: await linhas(sql`SELECT responsavel_id AS "responsavelId", estudante_id AS "estudanteId" FROM responsavel_estudantes WHERE escola_id = ${A}::uuid`),
-      vinculos: await linhas(sql`SELECT id, servidor_id AS "servidorId", turma_id AS "turmaId", disciplina_oferta_id AS "disciplinaOfertaId", ano, semestre FROM servidor_vinculos WHERE escola_id = ${A}::uuid`),
-      horarios: await linhas(sql`SELECT id, turma_id AS "turmaId", servidor_id AS "servidorId", ano, semestre FROM horarios_aulas WHERE escola_id = ${A}::uuid`),
-      avisos: await linhas(sql`SELECT id, turma_id AS "turmaId" FROM avisos WHERE turma_id IN ${turmasA}`),
-    });
-    const real = await criarRepositorioLimpezaDrizzle(A).levantar(P);
-    expect(real).toEqual(await mem.levantar(P));
+    const real = await criarRepositorioLimpezaDrizzle(ids.escolaA).levantar(P);
+    expect(real).toEqual(await (await oraculoDaEscola(ids.escolaA)).levantar(P));
   });
 
   it("aviso na turma alvo bloqueia e a execução não apaga nada", async () => {
@@ -275,5 +328,59 @@ comBanco("repositório Drizzle da limpeza contra Postgres descartável", () => {
     const depois = await simularLimpeza(repo, P);
     expect(depois.contagens).toEqual({ ...esperadas, ...Object.fromEntries(Object.keys(esperadas).map((k) => [k, 0])) });
     expect(depois.turmasMantidas).toBe(1);
+  });
+  it("cada um dos 13 tipos de bloqueio, no Postgres, bate com o oráculo e impede a execução", async () => {
+    const id = async (q: ReturnType<typeof sql>) => ((await db.execute(q)).rows[0] as { id: string }).id;
+    const u = (rotulo: string) => id(sql`INSERT INTO usuarios (email_encrypted, email_hash, senha_hash, codigo_acesso)
+      VALUES (decode('00', 'hex'), ${hex64()}, 'x', ${`cod-${rotulo}-${sufixo}`}) RETURNING id`);
+    const [e] = await db.insert(escolasTable).values({ nome: `Escola Fictícia C ${sufixo}`, sigla: `EFC${sufixo}` }).returning();
+    const C = e.id;
+    const curso = await id(sql`INSERT INTO cursos (escola_id, sigla, nome) VALUES (${C}, ${`CC${sufixo}`.toUpperCase()}, ${`Curso Fictício C ${sufixo}`}) RETURNING id`);
+    const turma = await id(sql`INSERT INTO turmas (escola_id, sigla, descricao, curso_id) VALUES (${C}, 'TDS_A_Mód_1_Matutino', 'Turma fictícia', ${curso}) RETURNING id`);
+    const aluno = (r: string) => id(sql`INSERT INTO estudantes (escola_id, nome, registro, turma_id, chave_importacao)
+      VALUES (${C}, ${`Aluno Fictício ${r}`}, ${`RC${r}${sufixo}`}, ${turma}, ${`chave-C-${r}-${sufixo}`}) RETURNING id`);
+    const e1 = await aluno("1");
+    const e2 = await aluno("2");
+    const [uPai, uOutro, uResp, uAluno, uStaff] = [await u("pai"), await u("outro"), await u("resp"), await u("aluno"), await u("staff")];
+
+    const tipoOc = await id(sql`INSERT INTO tipos_ocorrencias (descricao) VALUES (${`Tipo fictício ${sufixo}`}) RETURNING id`);
+    await db.execute(sql`INSERT INTO ocorrencias (escola_id, estudante_id, tipo_ocorrencia_id, data_ocorrencia) VALUES (${C}, ${e1}, ${tipoOc}, '2026-03-01')`);
+    await db.execute(sql`INSERT INTO cartoes_saida (estudante_id, responsavel_id, data_saida) VALUES (${e2}, ${uPai}, '2026-03-02')`);
+    await db.execute(sql`INSERT INTO atestados_medicos (estudante_id, responsavel_id, data_inicio, nome_arquivo, tamanho_bytes, iv, hash_integridade, dados)
+      VALUES (${e1}, ${uPai}, '2026-03-03', 'ficticio.pdf', 1, ${"0".repeat(24)}, ${hex64()}, decode('00', 'hex'))`);
+    const tipoRq = await id(sql`INSERT INTO requerimento_tipos (nome) VALUES ('Tipo fictício') RETURNING id`);
+    const assunto = await id(sql`INSERT INTO requerimento_assuntos (tipo_id, nome) VALUES (${tipoRq}, 'Assunto fictício') RETURNING id`);
+    await db.execute(sql`INSERT INTO requerimentos (numero, estudante_id, requerente_id, tipo_requerente, assunto_id)
+      VALUES (${`REQ-${sufixo}`}, ${e1}, ${uPai}, 'pai_responsavel', ${assunto})`);
+    const mat = await id(sql`INSERT INTO matriculas (escola_id, usuario_id, turma_id, registro, ano, semestre)
+      VALUES (${C}, ${uOutro}, ${turma}, ${`M${sufixo}`}, 2026, 2) RETURNING id`);
+    await db.execute(sql`INSERT INTO carteiras (usuario_id, matricula_id, ano, semestre, token) VALUES (${uOutro}, ${mat}, 2026, 2, 'token-ficticio')`);
+    await db.insert(avisosTable).values({ titulo: "Aviso fictício", conteudo: "x", turmaId: turma });
+    await db.execute(sql`INSERT INTO horarios_aulas (escola_id, turma_id, dia_semana, hora_inicio, hora_fim, ano, semestre)
+      VALUES (${C}, ${turma}, 2, '07:30', '08:20', 2025, 1)`);
+    const resp = await id(sql`INSERT INTO responsaveis (escola_id, chave_hash, usuario_id) VALUES (${C}, ${hex64()}, ${uResp}) RETURNING id`);
+    await db.execute(sql`INSERT INTO responsavel_estudantes (escola_id, responsavel_id, estudante_id) VALUES (${C}, ${resp}, ${e2})`);
+    const foto = await id(sql`INSERT INTO fotos (entidade_tipo, entidade_id, tamanho_bytes, iv, hash_integridade, dados)
+      VALUES ('estudante', ${e1}, 1, ${"0".repeat(24)}, ${hex64()}, decode('00', 'hex')) RETURNING id`);
+    await db.execute(sql`UPDATE estudantes SET foto_id = ${foto} WHERE id = ${e1}`);
+    await db.execute(sql`UPDATE estudantes SET usuario_id = ${uAluno} WHERE id = ${e2}`);
+    await db.execute(sql`INSERT INTO responsaveis_estudantes (usuario_id, estudante_id) VALUES (${uPai}, ${e1})`);
+    await db.execute(sql`INSERT INTO estudante_necessidades_especiais (estudante_id, tipo, registrado_por) VALUES (${e2}, 'tipo fictício', ${uStaff})`);
+
+    const repo = criarRepositorioLimpezaDrizzle(C);
+    const s = await simularLimpeza(repo, P);
+    expect(s.bloqueios).toEqual(TIPOS_BLOQUEIO.map((tipo) => ({ tipo, quantidade: 1 })));
+    expect(s.bloqueios).toEqual((await (await oraculoDaEscola(C)).levantar(P)).bloqueios);
+
+    const antes = await retratoEscola(C);
+    const blocos = sql`SELECT
+      (SELECT count(*) FROM ocorrencias WHERE estudante_id IN (${e1}, ${e2}))
+      + (SELECT count(*) FROM estudante_necessidades_especiais WHERE estudante_id IN (${e1}, ${e2}))
+      + (SELECT count(*) FROM responsaveis_estudantes WHERE estudante_id IN (${e1}, ${e2})) AS n`;
+    const nAntes = Number(((await db.execute(blocos)).rows[0] as { n: string }).n);
+    await expect(executarLimpeza(repo, P, s.codigo)).rejects.toBeInstanceOf(ErroLimpeza);
+    expect(await retratoEscola(C)).toEqual(antes);
+    expect(Number(((await db.execute(blocos)).rows[0] as { n: string }).n)).toBe(nAntes);
+    expect(nAntes).toBe(3);
   });
 });

@@ -143,10 +143,11 @@ describe("limpeza da importação de alunos", () => {
       r.dados.usuarios.push({ id: "u-pai" });
       r.dados.vinculosPortal.push({ usuarioId: "u-pai", estudanteId: "e-1" });
     },
+    necessidadesEspeciais: (r) => { r.dados.necessidadesEspeciais.push({ id: "ne-1", estudanteId: "e-2" }); },
   };
 
   it.each(["ocorrencias", "cartoesSaida", "atestados", "requerimentos", "matriculas", "carteiras", "avisoDaTurma",
-    "horarioManual", "responsavelComConta", "fotoDoAluno", "contaDoAluno", "vinculoPortal"])("bloqueia com %s", async (tipo) => {
+    "horarioManual", "responsavelComConta", "fotoDoAluno", "contaDoAluno", "vinculoPortal", "necessidadesEspeciais"])("bloqueia com %s", async (tipo) => {
     const repo = memoriaComCenarioBasico();
     bloqueios[tipo](repo);
     const s = await simularLimpeza(repo, P);
