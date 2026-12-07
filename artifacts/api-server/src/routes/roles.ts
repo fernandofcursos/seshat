@@ -1,15 +1,36 @@
 import { Router, Request, Response } from "express";
-import { db, rolesTable, permissoesTable, rolesPermissoesTable, usuariosRolesTable, eq, and } from "@workspace/db";
+import { db, rolesTable, permissoesTable, rolesPermissoesTable, rolesPermissoesEscolaTable, usuariosRolesTable, eq, and } from "@workspace/db";
 import { z } from "zod";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
+import { requirePermissao, buscarPermissoes, limparCachePermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 
 const ROLES_PRIVILEGIADOS = ["super_admin", "administrador_escola"];
 
 // Roles que um administrador de escola não pode editar (apenas neste guard; roles são globais).
 // Inclui "administrador", role de sistema com todas as permissões exceto admin-escolas:manage.
-const ROLES_NAO_EDITAVEIS_POR_ADMIN_ESCOLA = [...ROLES_PRIVILEGIADOS, "administrador"];
+const ROLES_NAO_EDITAVEIS_POR_ADMIN_ESCOLA = new Set([...ROLES_PRIVILEGIADOS, "administrador"]);
+
+/** Permissões da role: base global e conjunto efetivo (base + ajustes da escola, se houver). */
+async function permissoesDaRole(roleId: string, escolaId: string | undefined): Promise<{ base: string[]; efetivas: string[] }> {
+  const baseRows = await db
+    .select({ recurso: permissoesTable.recurso, acao: permissoesTable.acao })
+    .from(rolesPermissoesTable)
+    .innerJoin(permissoesTable, eq(rolesPermissoesTable.permissaoId, permissoesTable.id))
+    .where(eq(rolesPermissoesTable.roleId, roleId));
+  const base = baseRows.map((p) => `${p.recurso}:${p.acao}`);
+  if (!escolaId) return { base, efetivas: base };
+
+  const ajustes = await db
+    .select({ recurso: permissoesTable.recurso, acao: permissoesTable.acao, efeito: rolesPermissoesEscolaTable.efeito })
+    .from(rolesPermissoesEscolaTable)
+    .innerJoin(permissoesTable, eq(rolesPermissoesEscolaTable.permissaoId, permissoesTable.id))
+    .where(and(eq(rolesPermissoesEscolaTable.escolaId, escolaId), eq(rolesPermissoesEscolaTable.roleId, roleId)));
+  const set = new Set(base);
+  for (const a of ajustes) if (a.efeito === "conceder") set.add(`${a.recurso}:${a.acao}`);
+  for (const a of ajustes) if (a.efeito === "revogar") set.delete(`${a.recurso}:${a.acao}`);
+  return { base, efetivas: [...set] };
+}
 
 const router = Router();
 router.use(requireAuth);
@@ -73,23 +94,13 @@ router.get("/", requirePermissao("roles:manage"), async (req: Request, res: Resp
     const todos = await db.select().from(rolesTable).orderBy(rolesTable.nome);
     const roles = isSuperAdmin ? todos : todos.filter((r) => !ROLES_PRIVILEGIADOS.includes(r.nome));
 
-    const rolesComPermissoes = await Promise.all(
-      roles.map(async (role) => {
-        const permissoes = await db
-          .select({
-            recurso:  permissoesTable.recurso,
-            acao:     permissoesTable.acao,
-          })
-          .from(rolesPermissoesTable)
-          .innerJoin(permissoesTable, eq(rolesPermissoesTable.permissaoId, permissoesTable.id))
-          .where(eq(rolesPermissoesTable.roleId, role.id));
-
-        return {
-          ...role,
-          permissoes: permissoes.map((p) => `${p.recurso}:${p.acao}`),
-        };
-      })
-    );
+    // Super admin vê a base; administrador da escola vê o efetivo da escola do token.
+    const escolaDoCalculo = isSuperAdmin ? undefined : req.escolaId;
+    const rolesComPermissoes = [];
+    for (const role of roles) {
+      const { efetivas } = await permissoesDaRole(role.id, escolaDoCalculo);
+      rolesComPermissoes.push({ ...role, permissoes: efetivas });
+    }
 
     res.json(rolesComPermissoes);
   } catch (err) {
@@ -103,13 +114,11 @@ router.get("/:id", requirePermissao("roles:manage"), async (req: Request, res: R
     const [role] = await db.select().from(rolesTable).where(eq(rolesTable.id, String(req.params.id)));
     if (!role) return res.status(404).json({ error: "Role não encontrado" });
 
-    const permissoes = await db
-      .select({ recurso: permissoesTable.recurso, acao: permissoesTable.acao })
-      .from(rolesPermissoesTable)
-      .innerJoin(permissoesTable, eq(rolesPermissoesTable.permissaoId, permissoesTable.id))
-      .where(eq(rolesPermissoesTable.roleId, role.id));
+    const permissoesChamador = await buscarPermissoes(req.usuarioId!, req.escolaId);
+    const isSuperAdmin = permissoesChamador.includes("admin-escolas:manage");
+    const { efetivas } = await permissoesDaRole(role.id, isSuperAdmin ? undefined : req.escolaId);
 
-    res.json({ ...role, permissoes: permissoes.map((p) => `${p.recurso}:${p.acao}`) });
+    res.json({ ...role, permissoes: efetivas });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao buscar role" });
   }
@@ -164,37 +173,35 @@ router.put("/:id", requirePermissao("roles:manage"), requirePermissao("admin-esc
 /**
  * Validação (pura, sem I/O) da edição de permissões de um role por quem NÃO é super admin.
  * Retorna o erro 403 a aplicar, ou null se a edição é permitida.
- * Só contam as permissões ADICIONADAS (pedidas e ausentes no role) e as REMOVIDAS (presentes
- * no role e ausentes do pedido): ambas devem estar entre as permissões do chamador. Manter
- * uma permissão que ele não possui é permitido, pois a tela reenvia o conjunto completo.
+ * Só a CONCESSÃO é restrita: permissões pedidas que a role ainda não tem efetivamente na escola
+ * (`permissoesEfetivasDaRole`, padrão = base) devem estar entre as do chamador e nunca podem ser
+ * `admin-escolas:manage`. Revogar é livre, pois o efeito fica confinado à escola do token.
  */
 export function validarEdicaoPorAdminEscola(params: {
   role: { nome: string };
-  permissoesAtuaisDaRole: string[];
+  permissoesBaseDaRole: string[];
+  permissoesEfetivasDaRole?: string[];
   chavesPedidas: string[];
   permissoesChamador: string[];
 }): { status: 403; error: string } | null {
-  const { role, permissoesAtuaisDaRole, chavesPedidas, permissoesChamador } = params;
+  const { role, permissoesBaseDaRole, chavesPedidas, permissoesChamador } = params;
+  const efetivas = params.permissoesEfetivasDaRole ?? permissoesBaseDaRole;
 
-  if (ROLES_NAO_EDITAVEIS_POR_ADMIN_ESCOLA.includes(role.nome) || permissoesAtuaisDaRole.includes("admin-escolas:manage")) {
+  if (ROLES_NAO_EDITAVEIS_POR_ADMIN_ESCOLA.has(role.nome) || permissoesBaseDaRole.includes("admin-escolas:manage")) {
     return { status: 403, error: "Role privilegiada: somente o super admin pode alterar suas permissões" };
   }
 
-  const adicionadas = chavesPedidas.filter((c) => !permissoesAtuaisDaRole.includes(c));
-  const negada = adicionadas.find((c) => c === "admin-escolas:manage" || !permissoesChamador.includes(c));
+  const concedidas = chavesPedidas.filter((c) => !efetivas.includes(c));
+  const negada = concedidas.find((c) => c === "admin-escolas:manage" || !permissoesChamador.includes(c));
   if (negada !== undefined) {
     return { status: 403, error: `Você não pode conceder a permissão: ${negada}` };
-  }
-  const removida = permissoesAtuaisDaRole.find((c) => !chavesPedidas.includes(c) && !permissoesChamador.includes(c));
-  if (removida !== undefined) {
-    return { status: 403, error: `Você não pode remover a permissão: ${removida}` };
   }
   return null;
 }
 
 // PUT /api/roles/:id/permissoes — substituir permissões do role
-// Super admin (admin-escolas:manage): qualquer role. Demais: só roles não privilegiadas e
-// apenas permissões que eles próprios possuem (ver validarEdicaoPorAdminEscola).
+// Super admin (admin-escolas:manage): grava a base global. Administrador da escola: grava só os
+// ajustes (conceder/revogar) da escola do token em roles_permissoes_escola; nunca a base.
 router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
   try {
     const { permissoes: chaves } = z.object({
@@ -205,19 +212,19 @@ router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Requ
     const permissoesChamador = await buscarPermissoes(req.usuarioId!, req.escolaId);
     const ehSuperAdmin = permissoesChamador.includes("admin-escolas:manage");
 
+    let ajustes: { base: string[]; efetivas: string[] } | undefined;
     if (!ehSuperAdmin) {
+      if (!req.escolaId) return res.status(400).json({ error: "Contexto de escola não definido." });
+
       const [role] = await db.select().from(rolesTable).where(eq(rolesTable.id, roleId));
       if (!role) return res.status(404).json({ error: "Role não encontrado" });
 
-      const atuais = await db
-        .select({ recurso: permissoesTable.recurso, acao: permissoesTable.acao })
-        .from(rolesPermissoesTable)
-        .innerJoin(permissoesTable, eq(rolesPermissoesTable.permissaoId, permissoesTable.id))
-        .where(eq(rolesPermissoesTable.roleId, roleId));
+      ajustes = await permissoesDaRole(roleId, req.escolaId);
 
       const negado = validarEdicaoPorAdminEscola({
         role,
-        permissoesAtuaisDaRole: atuais.map((p) => `${p.recurso}:${p.acao}`),
+        permissoesBaseDaRole: ajustes.base,
+        permissoesEfetivasDaRole: ajustes.efetivas,
         chavesPedidas: chaves,
         permissoesChamador,
       });
@@ -226,11 +233,44 @@ router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Requ
 
     // Resolver chaves para IDs
     const todasPermissoes = await db.select().from(permissoesTable);
+    const idPorChave = new Map(todasPermissoes.map((p) => [`${p.recurso}:${p.acao}`, p.id]));
+
+    if (ajustes) {
+      const escolaId = req.escolaId!;
+      const desejado = new Set(chaves);
+      if ([...desejado].some((c) => !idPorChave.has(c))) {
+        const desconhecida = [...desejado].find((c) => !idPorChave.has(c))!;
+        return res.status(403).json({ error: `Você não pode conceder a permissão: ${desconhecida}` });
+      }
+
+      const mesmoConjunto = desejado.size === ajustes.efetivas.length && ajustes.efetivas.every((c) => desejado.has(c));
+      if (!mesmoConjunto) {
+        const base = new Set(ajustes.base);
+        const conceder = [...desejado].filter((c) => !base.has(c));
+        const revogar = ajustes.base.filter((c) => !desejado.has(c));
+
+        await db.delete(rolesPermissoesEscolaTable).where(
+          and(eq(rolesPermissoesEscolaTable.escolaId, escolaId), eq(rolesPermissoesEscolaTable.roleId, roleId)),
+        );
+        const linhas = [
+          ...conceder.map((c) => ({ escolaId, roleId, permissaoId: idPorChave.get(c)!, efeito: "conceder" as const, criadoPor: req.usuarioId })),
+          ...revogar.map((c) => ({ escolaId, roleId, permissaoId: idPorChave.get(c)!, efeito: "revogar" as const, criadoPor: req.usuarioId })),
+        ];
+        if (linhas.length > 0) await db.insert(rolesPermissoesEscolaTable).values(linhas);
+
+        limparCachePermissoes();
+        await registrarAuditoria({
+          tabela: "roles_permissoes_escola", operacao: "UPDATE", registroId: roleId,
+          usuarioId: req.usuarioId, ipOrigem: req.ip,
+          endpoint: "PUT /api/roles/:id/permissoes", metodoHttp: "PUT", statusHttp: 200,
+          duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
+        });
+      }
+      return res.json({ ok: true, total: desejado.size });
+    }
+
     const permissaoIds = chaves
-      .map((chave) => {
-        const [recurso, acao] = chave.split(":");
-        return todasPermissoes.find((p) => p.recurso === recurso && p.acao === acao)?.id;
-      })
+      .map((chave) => idPorChave.get(chave))
       .filter((id): id is string => !!id);
 
     await db.delete(rolesPermissoesTable).where(eq(rolesPermissoesTable.roleId, roleId));
@@ -241,6 +281,7 @@ router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Requ
       );
     }
 
+    limparCachePermissoes();
     await registrarAuditoria({
       tabela: "roles_permissoes", operacao: "UPDATE", registroId: roleId,
       usuarioId: req.usuarioId, ipOrigem: req.ip,
