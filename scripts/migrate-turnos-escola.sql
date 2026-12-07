@@ -10,6 +10,7 @@
 -- - UNIQUE(nome) vira UNIQUE(escola_id, nome)
 -- - RLS tenant_isolation (ENABLE + FORCE)
 --
+-- Rodar ANTES de `pnpm --filter db push` (o push usa o mesmo nome de FK e índice e não conflita).
 -- Rodar depois de migrate-multi-tenant.sql e migrate-escola-id-padrao.sql
 -- (usa a função escola_id_da_sessao()).
 -- =============================================================================
@@ -42,13 +43,18 @@ END $$;
 ALTER TABLE turnos ALTER COLUMN escola_id SET NOT NULL;
 ALTER TABLE turnos ALTER COLUMN escola_id SET DEFAULT escola_id_da_sessao();
 
+-- FK para escolas: procura qualquer FK de turnos.escola_id -> escolas(id), seja qual for o nome
+-- (o drizzle-kit usa turnos_escola_id_escolas_id_fk), para não duplicar.
 DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'turnos'::regclass AND contype = 'f' AND conname = 'turnos_escola_id_fk'
+    SELECT 1 FROM pg_constraint c
+    WHERE c.conrelid = 'turnos'::regclass
+      AND c.contype = 'f'
+      AND c.confrelid = 'escolas'::regclass
+      AND c.conkey = ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid = 'turnos'::regclass AND attname = 'escola_id')]
   ) THEN
-    ALTER TABLE turnos ADD CONSTRAINT turnos_escola_id_fk
+    ALTER TABLE turnos ADD CONSTRAINT turnos_escola_id_escolas_id_fk
       FOREIGN KEY (escola_id) REFERENCES escolas(id) ON DELETE RESTRICT;
   END IF;
 END $$;

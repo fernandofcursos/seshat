@@ -28,6 +28,14 @@ describe("migrate-turnos-escola.sql", () => {
     expect(SQL).toMatch(/RAISE EXCEPTION[\s\S]*ERRCODE = '23502'/);
   });
 
+  it("procura a FK por tabela/coluna referenciada (qualquer nome) e usa o nome do drizzle-kit", () => {
+    expect(SQL).toMatch(/c\.confrelid = 'escolas'::regclass/);
+    expect(SQL).toMatch(/c\.conkey = ARRAY\[/);
+    expect(SQL).toMatch(/ADD CONSTRAINT turnos_escola_id_escolas_id_fk/);
+    expect(SQL).not.toMatch(/turnos_escola_id_fk\b/);
+    expect(SQL).toMatch(/pnpm --filter db push/);
+  });
+
   it("descobre a restrição única de nome e a troca por (escola_id, nome)", () => {
     expect(SQL).toMatch(/pg_constraint/);
     expect(SQL).toMatch(/DROP CONSTRAINT/);
