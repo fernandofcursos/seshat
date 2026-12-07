@@ -1,6 +1,5 @@
 import { Router, Request, Response } from "express";
 import { z } from "zod";
-import { createCipheriv, createDecipheriv, randomBytes } from "crypto";
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
@@ -17,7 +16,7 @@ import {
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
 import { signToken, setAuthCookie } from "../lib/auth.js";
-import { getChaveEncriptacao } from "../lib/crypto.js";
+import { criptografarDescriptor, descriptografarDescriptor } from "../lib/descritor-facial.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { emailParaResposta } from "../lib/email-ficticio.js";
 import { permissoesEfetivas } from "../lib/permissions.js";
@@ -46,24 +45,6 @@ function consumeChallenge(userId: string): string | null {
   challengeStore.delete(userId);
   if (entry.expiresAt < Date.now()) return null;
   return entry.challenge;
-}
-
-// Criptografar descriptor facial (Float32Array(128) → Buffer AES-256-CBC)
-function criptografarDescriptor(descriptor: number[]): { dados: Buffer; iv: string } {
-  const iv = randomBytes(16);
-  const chave = getChaveEncriptacao();
-  const plain = Buffer.from(new Float32Array(descriptor).buffer);
-  const cipher = createCipheriv("aes-256-cbc", chave, iv);
-  const dados = Buffer.concat([cipher.update(plain), cipher.final()]);
-  return { dados, iv: iv.toString("base64") };
-}
-
-function descriptografarDescriptor(dados: Buffer, ivBase64: string): number[] {
-  const iv = Buffer.from(ivBase64, "base64");
-  const chave = getChaveEncriptacao();
-  const decipher = createDecipheriv("aes-256-cbc", chave, iv);
-  const plain = Buffer.concat([decipher.update(dados), decipher.final()]);
-  return Array.from(new Float32Array(plain.buffer));
 }
 
 function distanciaEuclidiana(a: number[], b: number[]): number {
