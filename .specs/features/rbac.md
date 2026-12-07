@@ -42,6 +42,11 @@ Exclui role se não houver usuários vinculados.
 **Requer:** `roles:manage`  
 **Erro:** `409` se role tem usuários ativos
 
+## Regras adicionais
+
+- Editar permissões de roles por quem não é administrador de sistema (ex.: administrador da escola) é limitado a roles **não privilegiadas**; somente as permissões **adicionadas** são checadas contra as permissões do próprio chamador (anti-escalada). Roles são globais entre escolas.
+- Listagens `GET /api/turnos`, `/api/cursos`, `/api/turmas` e `/api/disciplinas` (usadas pelos filtros do carômetro) aceitam `<r>:manage` **ou** `carometro:view` (`requireQualquerPermissao`). `GET /:id` e todas as escritas continuam exigindo `<r>:manage`.
+
 ## Casos de Teste
 
 - [ ] Rota sem `requirePermissao` retorna dados para qualquer usuário autenticado ❌ (não deve existir)

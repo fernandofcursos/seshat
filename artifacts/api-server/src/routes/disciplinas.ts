@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import { db, disciplinasTable, disciplinaOfertasTable, cursosTable, turnosTable, eq, inArray } from "@workspace/db";
 import { insertDisciplinaSchema } from "@workspace/db/schema";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao } from "../lib/permissions.js";
+import { requirePermissao, requireQualquerPermissao } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 
 const router = Router();
@@ -48,7 +48,7 @@ async function fetchOfertas(disciplinaIds: string[]) {
 }
 
 // GET /api/disciplinas — listar unidades curriculares com suas ofertas (cursos × turnos)
-router.get("/", requirePermissao("disciplinas:manage"), async (req: Request, res: Response) => {
+router.get("/", requireQualquerPermissao("disciplinas:manage", "carometro:view"), async (req: Request, res: Response) => {
   try {
     const disciplinas = await db.select().from(disciplinasTable).orderBy(disciplinasTable.nome);
     const ofertas = await fetchOfertas(disciplinas.map((d) => d.id));

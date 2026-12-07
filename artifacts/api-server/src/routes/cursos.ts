@@ -2,14 +2,14 @@ import { Router, Request, Response } from "express";
 import { db, cursosTable, eq, isNull } from "@workspace/db";
 import { insertCursoSchema } from "@workspace/db/schema";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao } from "../lib/permissions.js";
+import { requirePermissao, requireQualquerPermissao } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 
 const router = Router();
 router.use(requireAuth);
 
 // GET /api/cursos — listar cursos ativos (excluir soft-deleted)
-router.get("/", requirePermissao("cursos:manage"), async (req: Request, res: Response) => {
+router.get("/", requireQualquerPermissao("cursos:manage", "carometro:view"), async (req: Request, res: Response) => {
   try {
     const cursos = await db
       .select()
