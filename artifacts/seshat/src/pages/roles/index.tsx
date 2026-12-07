@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { useHasPermission } from "@/contexts/auth";
 import { ShieldCheck, Plus, Trash2, Edit2, Check, X, Lock, AlertCircle } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -34,6 +35,7 @@ function PermissoesModal({
   const setPerms = useSetRolePermissoes();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const superAdmin = useHasPermission("admin-escolas:manage");
 
   const toggle = (chave: string) => {
     const s = new Set(selected);
@@ -68,6 +70,9 @@ function PermissoesModal({
   return (
     <DialogContent className="max-w-lg">
       <DialogHeader><DialogTitle>Permissões — {role.nome}</DialogTitle></DialogHeader>
+      {!superAdmin && (
+        <p className="text-xs text-muted-foreground">As alterações valem só para a sua escola.</p>
+      )}
       <div className="space-y-4 max-h-96 overflow-y-auto py-2 pr-1">
         {Object.entries(byRecurso).map(([recurso, perms]) => (
           <div key={recurso}>

@@ -24,6 +24,8 @@ Cada item de menu controla sua própria visibilidade via `hasAny("<recurso>:<aca
 Nunca usar um flag genérico compartilhado para esconder/mostrar itens individuais —
 cada item tem sua permissão granular.
 
+As permissões que o front recebe (`useHasPermission`/`hasAny`) são as **efetivas da escola do usuário**: `(base ∪ conceder) − revogar` por role, unidas entre roles (tabela `roles_permissoes_escola`). Um administrador da escola pode ajustar isso em Roles & Permissões, só para a própria escola.
+
 ## Variáveis de permissão (ordem de declaração)
 
 ```typescript
