@@ -79,6 +79,27 @@ export function requirePermissao(permissao: string) {
   };
 }
 
+/** Permite a rota para quem tem QUALQUER uma das permissões informadas. */
+export function requireQualquerPermissao(...permissoes: string[]) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    if (!req.usuarioId) {
+      res.status(401).json({ error: "Não autenticado" });
+      return;
+    }
+
+    try {
+      const doUsuario = await buscarPermissoes(req.usuarioId);
+      if (!permissoes.some((p) => doUsuario.includes(p))) {
+        res.status(403).json({ error: "Permissão negada" });
+        return;
+      }
+      next();
+    } catch {
+      res.status(500).json({ error: "Erro ao verificar permissões" });
+    }
+  };
+}
+
 /**
  * Permite a rota para quem tem `permissao` OU para quem acessa o próprio cadastro (`:id` === usuário logado).
  * Quem passa só pelo "próprio" fica marcado em `res.locals.acessoProprio` e a rota deve limitar o que

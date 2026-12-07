@@ -72,6 +72,7 @@ montarAtalhos({ groups, inicioHref: isPortalOnlyUser ? portalHomeUrl : "/", perf
 ### Carômetro
 - Permissão: `canViewCarometro` = `carometro:view` AND NOT (estudante | pai_responsavel)
 - Itens: Carômetro geral + subgrupos por cargo; "Lista de estudantes" (`/estudantes`, `GraduationCap`) só com `canViewEstudantes`
+- API: as listagens `GET /api/turnos`, `/api/cursos`, `/api/turmas` e `/api/disciplinas` (filtros do carômetro) aceitam `<r>:manage` **ou** `carometro:view`; detalhe e escrita seguem só com `<r>:manage`
 
 ### Administração
 - Permissão: `canManageUsuarios` OR `canManageRoles`

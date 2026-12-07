@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import { db, turmasTable, turmaTurnosTable, cursosTable, turnosTable, eq, isNull, inArray, and } from "@workspace/db";
 import { insertTurmaSchema } from "@workspace/db/schema";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
+import { requirePermissao, requireQualquerPermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 
 function turmaErrorMessage(err: unknown): { status: number; error: string } {
@@ -36,7 +36,7 @@ const router = Router();
 router.use(requireAuth);
 
 // GET /api/turmas — listar turmas ativas com curso e lista de turnos
-router.get("/", requirePermissao("turmas:manage"), async (req: Request, res: Response) => {
+router.get("/", requireQualquerPermissao("turmas:manage", "carometro:view"), async (req: Request, res: Response) => {
   try {
     if (!req.escolaId) {
       const perms = await buscarPermissoes(req.usuarioId!);

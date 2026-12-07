@@ -121,3 +121,48 @@ describe("Guard de permissões — GET /api/roles", () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe("requireQualquerPermissao", () => {
+  let app: express.Express;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    const { limparCachePermissoes, requireQualquerPermissao } = await import("../lib/permissions.js");
+    const { requireAuth } = await import("../lib/auth.js");
+    limparCachePermissoes();
+    app = express();
+    app.use(cookieParser());
+    // Autentica só quando há cookie, para que o 401 venha do próprio middleware testado.
+    app.use((req, res, next) => (req.cookies?.token ? requireAuth(req, res, next) : next()));
+    app.get("/x", requireQualquerPermissao("a:manage", "b:view"), (_req, res) => {
+      res.json({ ok: true });
+    });
+  });
+
+  it("401 sem autenticação", async () => {
+    const res = await request(app).get("/x");
+    expect(res.status).toBe(401);
+  });
+
+  it("403 quando não tem nenhuma das permissões", async () => {
+    const cookie = await makeAuthCookie("user-any-1");
+    mockDb.select.mockReturnValueOnce(makeQuery([{ recurso: "c", acao: "x" }]));
+    const res = await request(app).get("/x").set("Cookie", cookie);
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe("Permissão negada");
+  });
+
+  it("passa com a segunda permissão", async () => {
+    const cookie = await makeAuthCookie("user-any-2");
+    mockDb.select.mockReturnValueOnce(makeQuery([{ recurso: "b", acao: "view" }]));
+    const res = await request(app).get("/x").set("Cookie", cookie);
+    expect(res.status).toBe(200);
+  });
+
+  it("passa com a primeira permissão", async () => {
+    const cookie = await makeAuthCookie("user-any-3");
+    mockDb.select.mockReturnValueOnce(makeQuery([{ recurso: "a", acao: "manage" }]));
+    const res = await request(app).get("/x").set("Cookie", cookie);
+    expect(res.status).toBe(200);
+  });
+});

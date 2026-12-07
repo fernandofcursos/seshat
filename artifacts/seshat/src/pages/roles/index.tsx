@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   useListRoles, useCreateRole, useUpdateRole, useDeleteRole,
   useListPermissoes, useSetRolePermissoes,
-  getListRolesQueryKey,
+  getListRolesQueryKey, ApiError,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -50,7 +50,11 @@ function PermissoesModal({
           toast({ title: "Permissões atualizadas" });
           onClose();
         },
-        onError: () => toast({ title: "Erro ao salvar permissões", variant: "destructive" }),
+        onError: (err) => toast({
+          title: "Erro ao salvar permissões",
+          description: err instanceof ApiError ? (err.data as { error?: string } | null)?.error : undefined,
+          variant: "destructive",
+        }),
       }
     );
   };

@@ -2,14 +2,14 @@ import { Router, Request, Response } from "express";
 import { db, turnosTable, eq } from "@workspace/db";
 import { insertTurnoSchema } from "@workspace/db/schema";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao } from "../lib/permissions.js";
+import { requirePermissao, requireQualquerPermissao } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 
 const router = Router();
 router.use(requireAuth);
 
 // GET /api/turnos — listar todos os turnos ordenados por nome
-router.get("/", requirePermissao("turnos:manage"), async (req: Request, res: Response) => {
+router.get("/", requireQualquerPermissao("turnos:manage", "carometro:view"), async (req: Request, res: Response) => {
   try {
     const turnos = await db.select().from(turnosTable).orderBy(turnosTable.nome);
     res.json(turnos);
