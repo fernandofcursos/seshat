@@ -38,6 +38,35 @@ function emailHash(email: string): string {
   return createHash("sha256").update(email.toLowerCase()).digest("hex");
 }
 
+/**
+ * Resolve a escola do usuário a partir das matrículas ativas.
+ * - exatamente uma → ela; nenhuma → usuarios.escola_id (staff sem matrícula);
+ * - várias → escolaId undefined e escolasDisponiveis lista todas (seleção).
+ */
+export async function resolverEscolaDoUsuario(usuarioId: string): Promise<{
+  escolaId: string | undefined;
+  escolasDisponiveis: { id: string; nome: string; sigla: string }[];
+}> {
+  const escolasDisponiveis = await db
+    .selectDistinct({ id: escolasTable.id, nome: escolasTable.nome, sigla: escolasTable.sigla })
+    .from(matriculasTable)
+    .innerJoin(escolasTable, eq(matriculasTable.escolaId, escolasTable.id))
+    .where(and(
+      eq(matriculasTable.usuarioId, usuarioId),
+      eq(matriculasTable.ativo, true),
+      isNull(matriculasTable.deletadoEm),
+    ));
+
+  if (escolasDisponiveis.length > 1) return { escolaId: undefined, escolasDisponiveis };
+  if (escolasDisponiveis.length === 1) return { escolaId: escolasDisponiveis[0].id, escolasDisponiveis };
+
+  const [usuarioComEscola] = await db
+    .select({ escolaId: usuariosTable.escolaId })
+    .from(usuariosTable)
+    .where(eq(usuariosTable.id, usuarioId));
+  return { escolaId: usuarioComEscola?.escolaId ?? undefined, escolasDisponiveis };
+}
+
 // Helper: buscar roles + permissões de um usuário
 // Retorna shape completo esperado pelo AuthContext do frontend
 async function buscarRolesEPermissoes(usuarioId: string, escolaId: string | undefined) {
@@ -117,15 +146,7 @@ router.post("/login", loginRateLimit, async (req: Request, res: Response) => {
     }
 
     // Login bem-sucedido — detectar escolas do usuário via matrículas ativas
-    const escolasDoUsuario = await db
-      .selectDistinct({ id: escolasTable.id, nome: escolasTable.nome, sigla: escolasTable.sigla })
-      .from(matriculasTable)
-      .innerJoin(escolasTable, eq(matriculasTable.escolaId, escolasTable.id))
-      .where(and(
-        eq(matriculasTable.usuarioId, usuario.id),
-        eq(matriculasTable.ativo, true),
-        isNull(matriculasTable.deletadoEm),
-      ));
+    const { escolaId, escolasDisponiveis: escolasDoUsuario } = await resolverEscolaDoUsuario(usuario.id);
 
     // Resetar tentativas e registrar último login
     await db
@@ -142,22 +163,6 @@ router.post("/login", loginRateLimit, async (req: Request, res: Response) => {
         escolasDisponiveis: escolasDoUsuario,
       });
     }
-
-    // Se usuário não tem matrículas (staff: secretaria, coordenação, etc.)
-    // usa escola_id direto do usuário (setado no cadastro)
-    let escolaFinal: string | undefined;
-    if (escolasDoUsuario.length === 0) {
-      // Buscar escola do próprio usuário (staff sem matrícula)
-      const [usuarioComEscola] = await db
-        .select({ escolaId: usuariosTable.escolaId })
-        .from(usuariosTable)
-        .where(eq(usuariosTable.id, usuario.id));
-      escolaFinal = usuarioComEscola?.escolaId ?? undefined;
-    } else if (escolasDoUsuario.length === 1) {
-      escolaFinal = escolasDoUsuario[0].id;
-    }
-    // else: multiple schools → selection flow (handled below)
-    const escolaId = escolaFinal;
 
     // Buscar roles + permissões
     const { roles, allRoles, activeRoleId, permissions } = await buscarRolesEPermissoes(usuario.id, escolaId);
