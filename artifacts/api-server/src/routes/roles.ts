@@ -2,7 +2,7 @@ import { Router, Request, Response } from "express";
 import { db, rolesTable, permissoesTable, rolesPermissoesTable, rolesPermissoesEscolaTable, usuariosRolesTable, eq, and } from "@workspace/db";
 import { z } from "zod";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao, buscarPermissoes, limparCachePermissoes } from "../lib/permissions.js";
+import { requirePermissao, buscarPermissoes, limparCachePermissoes, permissoesPorRole } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 
 const ROLES_PRIVILEGIADOS = ["super_admin", "administrador_escola"];
@@ -13,23 +13,7 @@ const ROLES_NAO_EDITAVEIS_POR_ADMIN_ESCOLA = new Set([...ROLES_PRIVILEGIADOS, "a
 
 /** Permissões da role: base global e conjunto efetivo (base + ajustes da escola, se houver). */
 async function permissoesDaRole(roleId: string, escolaId: string | undefined): Promise<{ base: string[]; efetivas: string[] }> {
-  const baseRows = await db
-    .select({ recurso: permissoesTable.recurso, acao: permissoesTable.acao })
-    .from(rolesPermissoesTable)
-    .innerJoin(permissoesTable, eq(rolesPermissoesTable.permissaoId, permissoesTable.id))
-    .where(eq(rolesPermissoesTable.roleId, roleId));
-  const base = baseRows.map((p) => `${p.recurso}:${p.acao}`);
-  if (!escolaId) return { base, efetivas: base };
-
-  const ajustes = await db
-    .select({ recurso: permissoesTable.recurso, acao: permissoesTable.acao, efeito: rolesPermissoesEscolaTable.efeito })
-    .from(rolesPermissoesEscolaTable)
-    .innerJoin(permissoesTable, eq(rolesPermissoesEscolaTable.permissaoId, permissoesTable.id))
-    .where(and(eq(rolesPermissoesEscolaTable.escolaId, escolaId), eq(rolesPermissoesEscolaTable.roleId, roleId)));
-  const set = new Set(base);
-  for (const a of ajustes) if (a.efeito === "conceder") set.add(`${a.recurso}:${a.acao}`);
-  for (const a of ajustes) if (a.efeito === "revogar") set.delete(`${a.recurso}:${a.acao}`);
-  return { base, efetivas: [...set] };
+  return (await permissoesPorRole(escolaId, roleId)).get(roleId) ?? { base: [], efetivas: [] };
 }
 
 const router = Router();
@@ -96,11 +80,8 @@ router.get("/", requirePermissao("roles:manage"), async (req: Request, res: Resp
 
     // Super admin vê a base; administrador da escola vê o efetivo da escola do token.
     const escolaDoCalculo = isSuperAdmin ? undefined : req.escolaId;
-    const rolesComPermissoes = [];
-    for (const role of roles) {
-      const { efetivas } = await permissoesDaRole(role.id, escolaDoCalculo);
-      rolesComPermissoes.push({ ...role, permissoes: efetivas });
-    }
+    const porRole = await permissoesPorRole(escolaDoCalculo);
+    const rolesComPermissoes = roles.map((role) => ({ ...role, permissoes: porRole.get(role.id)?.efetivas ?? [] }));
 
     res.json(rolesComPermissoes);
   } catch (err) {
@@ -275,6 +256,11 @@ router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Requ
         await registrarAuditoria({
           tabela: "roles_permissoes_escola", operacao: "UPDATE", registroId: roleId,
           usuarioId: req.usuarioId, ipOrigem: req.ip,
+          dadosDepois: {
+            roleId, escolaId,
+            concedidas: [...desejado].filter((c) => !ajustes.efetivas.includes(c)),
+            revogadas: ajustes.efetivas.filter((c) => !desejado.has(c)),
+          },
           endpoint: "PUT /api/roles/:id/permissoes", metodoHttp: "PUT", statusHttp: 200,
           duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
         });

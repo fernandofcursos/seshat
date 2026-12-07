@@ -8,6 +8,7 @@ import {
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
 import { turnosForaDaEscola } from "../lib/turnos-escola.js";
+import { semEscolaSemPrivilegio } from "../lib/escopo-escola.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -68,12 +69,13 @@ router.get("/turma-info", requirePermissao("horarios:manage"), async (req, res) 
   try {
     const { turmaId } = req.query;
     if (!turmaId) return res.status(400).json({ error: "turmaId obrigatório." });
+    if (await semEscolaSemPrivilegio(req)) return res.status(404).json({ error: "Turma não encontrada." });
 
     const [turma] = await db
       .select({ id: turmasTable.id, sigla: turmasTable.sigla, cursoNome: cursosTable.nome })
       .from(turmasTable)
       .innerJoin(cursosTable, eq(cursosTable.id, turmasTable.cursoId))
-      .where(eq(turmasTable.id, String(turmaId)));
+      .where(and(eq(turmasTable.id, String(turmaId)), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined));
 
     if (!turma) return res.status(404).json({ error: "Turma não encontrada." });
 
@@ -100,10 +102,11 @@ router.get("/disciplinas-oferta", requirePermissao("horarios:manage"), async (re
       return res.status(400).json({ error: "Turno não encontrado." });
     }
 
+    if (await semEscolaSemPrivilegio(req)) return res.status(404).json({ error: "Turma não encontrada." });
     const [turma] = await db
       .select({ cursoId: turmasTable.cursoId })
       .from(turmasTable)
-      .where(eq(turmasTable.id, String(turmaId)));
+      .where(and(eq(turmasTable.id, String(turmaId)), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined));
 
     if (!turma) return res.status(404).json({ error: "Turma não encontrada." });
 
@@ -252,10 +255,11 @@ router.post("/importar-urania", requirePermissao("horarios:manage"), async (req,
     const body = uraniaSchema.parse(req.body);
 
     // Busca cursoId da turma para filtragem de disciplinas
+    if (await semEscolaSemPrivilegio(req)) return res.status(404).json({ error: "Turma não encontrada." });
     const [turma] = await db
       .select({ cursoId: turmasTable.cursoId })
       .from(turmasTable)
-      .where(eq(turmasTable.id, body.turmaId));
+      .where(and(eq(turmasTable.id, body.turmaId), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined));
 
     if (!turma) return res.status(404).json({ error: "Turma não encontrada." });
 

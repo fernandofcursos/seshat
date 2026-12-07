@@ -44,7 +44,8 @@ vi.mock("pino-http", () => ({
   default: () => (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 
-const PERM_CURSOS = [{ recurso: "cursos", acao: "manage" }];
+// token sem escola: precisa de admin-escolas:manage para enxergar cursos (isolamento por escola)
+const PERM_CURSOS = [{ recurso: "cursos", acao: "manage" }, { recurso: "admin-escolas", acao: "manage" }];
 const CURSO = {
   id: "curso-uuid-1",
   nome: "Técnico em Informática",

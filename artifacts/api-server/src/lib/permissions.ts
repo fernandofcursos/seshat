@@ -10,6 +10,36 @@ const TTL_MS = 60_000; // 60 segundos
 type PermEntry = { permissoes: string[]; expiraEm: number };
 const permCache = new Map<string, PermEntry>();
 
+type LinhaBase = { roleId: string; recurso: string; acao: string };
+type LinhaAjuste = LinhaBase & { efeito: string };
+const chave = (r: { recurso: string; acao: string }) => `${r.recurso}:${r.acao}`;
+
+/**
+ * Regra única de combinação, por role: efetivas = (base ∪ conceder da escola) − revogar da escola.
+ * Usada por `permissoesEfetivas` (usuário) e `permissoesPorRole` (tela de roles).
+ */
+export function combinarPermissoesPorRole(
+  baseRows: LinhaBase[],
+  ajusteRows: LinhaAjuste[],
+): Map<string, { base: string[]; efetivas: string[] }> {
+  const base = new Map<string, Set<string>>();
+  const efetivas = new Map<string, Set<string>>();
+  const de = (m: Map<string, Set<string>>, roleId: string) => {
+    let set = m.get(roleId);
+    if (!set) { set = new Set(); m.set(roleId, set); }
+    return set;
+  };
+  for (const r of baseRows) { de(base, r.roleId).add(chave(r)); de(efetivas, r.roleId).add(chave(r)); }
+  for (const r of ajusteRows) if (r.efeito === "conceder") de(efetivas, r.roleId).add(chave(r));
+  for (const r of ajusteRows) if (r.efeito === "revogar") de(efetivas, r.roleId).delete(chave(r));
+
+  const resultado = new Map<string, { base: string[]; efetivas: string[] }>();
+  for (const roleId of new Set([...base.keys(), ...efetivas.keys()])) {
+    resultado.set(roleId, { base: [...(base.get(roleId) ?? [])], efetivas: [...(efetivas.get(roleId) ?? [])] });
+  }
+  return resultado;
+}
+
 /**
  * Permissões efetivas do usuário na escola: por role, (base ∪ conceder) − revogar da escola;
  * depois a união entre as roles. Sem `escolaId` só vale a base global.
@@ -22,7 +52,7 @@ export async function permissoesEfetivas(usuarioId: string, escolaId: string | u
     .innerJoin(permissoesTable, eq(permissoesTable.id, rolesPermissoesTable.permissaoId))
     .where(eq(usuariosRolesTable.usuarioId, usuarioId));
 
-  if (!escolaId) return [...new Set(baseRows.map(r => `${r.recurso}:${r.acao}`))];
+  if (!escolaId) return [...new Set(baseRows.map(chave))];
 
   const ajusteRows = await db
     .select({
@@ -36,19 +66,40 @@ export async function permissoesEfetivas(usuarioId: string, escolaId: string | u
     .innerJoin(permissoesTable, eq(permissoesTable.id, rolesPermissoesEscolaTable.permissaoId))
     .where(and(eq(usuariosRolesTable.usuarioId, usuarioId), eq(rolesPermissoesEscolaTable.escolaId, escolaId)));
 
-  const porRole = new Map<string, Set<string>>();
-  const roleSet = (roleId: string) => {
-    let set = porRole.get(roleId);
-    if (!set) { set = new Set(); porRole.set(roleId, set); }
-    return set;
-  };
-  for (const r of baseRows) roleSet(r.roleId).add(`${r.recurso}:${r.acao}`);
-  for (const r of ajusteRows) if (r.efeito === "conceder") roleSet(r.roleId).add(`${r.recurso}:${r.acao}`);
-  for (const r of ajusteRows) if (r.efeito === "revogar") roleSet(r.roleId).delete(`${r.recurso}:${r.acao}`);
-
   const uniao = new Set<string>();
-  for (const set of porRole.values()) for (const p of set) uniao.add(p);
+  for (const { efetivas } of combinarPermissoesPorRole(baseRows, ajusteRows).values()) for (const p of efetivas) uniao.add(p);
   return [...uniao];
+}
+
+/**
+ * Permissões por role (base global e efetivas na escola), em 2 consultas no total.
+ * `roleId` restringe a uma role; sem ele devolve todas (listagem de roles, sem N+1).
+ * Sem `escolaId` as efetivas são a própria base. Roles sem permissões ficam fora do mapa.
+ */
+export async function permissoesPorRole(
+  escolaId: string | undefined,
+  roleId?: string,
+): Promise<Map<string, { base: string[]; efetivas: string[] }>> {
+  const baseRows = await db
+    .select({ roleId: rolesPermissoesTable.roleId, recurso: permissoesTable.recurso, acao: permissoesTable.acao })
+    .from(rolesPermissoesTable)
+    .innerJoin(permissoesTable, eq(rolesPermissoesTable.permissaoId, permissoesTable.id))
+    .where(roleId ? eq(rolesPermissoesTable.roleId, roleId) : undefined);
+
+  let ajusteRows: LinhaAjuste[] = [];
+  if (escolaId) {
+    ajusteRows = await db
+      .select({
+        roleId: rolesPermissoesEscolaTable.roleId,
+        recurso: permissoesTable.recurso,
+        acao: permissoesTable.acao,
+        efeito: rolesPermissoesEscolaTable.efeito,
+      })
+      .from(rolesPermissoesEscolaTable)
+      .innerJoin(permissoesTable, eq(rolesPermissoesEscolaTable.permissaoId, permissoesTable.id))
+      .where(and(eq(rolesPermissoesEscolaTable.escolaId, escolaId), roleId ? eq(rolesPermissoesEscolaTable.roleId, roleId) : undefined));
+  }
+  return combinarPermissoesPorRole(baseRows, ajusteRows);
 }
 
 export async function buscarPermissoes(usuarioId: string, escolaId: string | undefined): Promise<string[]> {

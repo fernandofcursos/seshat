@@ -21,7 +21,7 @@ import { registrarAuditoria } from "../lib/audit.js";
 import { emailParaResposta } from "../lib/email-ficticio.js";
 import { permissoesEfetivas } from "../lib/permissions.js";
 import { resolverEscolaDoUsuario } from "./auth.js";
-import { rolesTable, usuariosRolesTable, rolesPermissoesTable, permissoesTable } from "@workspace/db";
+import { rolesTable, usuariosRolesTable } from "@workspace/db";
 
 const router = Router();
 
@@ -72,10 +72,14 @@ async function buscarRolesEPermissoes(usuarioId: string, escolaId: string | unde
 }
 
 // Escola do login biométrico: mesma regra do login por senha; com várias escolas
-// (sem tela de seleção na biometria) usa a escola de origem do usuário (usuarios.escola_id).
+// (sem tela de seleção na biometria) usa a escola de origem do usuário (usuarios.escola_id),
+// desde que ele ainda tenha matrícula ativa nela. Sem isso (escola de origem antiga ou nula) o token
+// sai sem escola — o usuário escolhe a escola pelo login com senha, nunca herda uma sem vínculo.
 async function escolaDoLoginBiometrico(usuario: { id: string; escolaId: string | null }): Promise<string | undefined> {
   const { escolaId, escolasDisponiveis } = await resolverEscolaDoUsuario(usuario.id);
-  if (escolasDisponiveis.length > 1) return usuario.escolaId ?? undefined;
+  if (escolasDisponiveis.length > 1) {
+    return escolasDisponiveis.some((e) => e.id === usuario.escolaId) ? usuario.escolaId ?? undefined : undefined;
+  }
   return escolaId;
 }
 

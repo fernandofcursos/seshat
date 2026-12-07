@@ -78,8 +78,8 @@ function prepararSelects({ chamador, role, permissoesDaRole = [], ajustes = [] }
   if (!superAdmin) {
     mockDb.select.mockReturnValueOnce(makeQuery(role === null ? [] : [role ?? { id: "role-1", nome: "coordenador" }]));
     if (role !== null) {
-      mockDb.select.mockReturnValueOnce(makeQuery(permissoesDaRole.map(par)));
-      mockDb.select.mockReturnValueOnce(makeQuery(ajustes.map((a) => ({ ...par(a.chave), efeito: a.efeito }))));
+      mockDb.select.mockReturnValueOnce(makeQuery(permissoesDaRole.map((c) => ({ roleId: "role-1", ...par(c) }))));
+      mockDb.select.mockReturnValueOnce(makeQuery(ajustes.map((a) => ({ roleId: "role-1", ...par(a.chave), efeito: a.efeito }))));
     }
   }
   mockDb.select.mockReturnValueOnce(makeQuery(CATALOGO));
