@@ -93,6 +93,12 @@
 
 ---
 
+### Task 3b (adicionada na execução): Logins por biometria/WebAuthn emitem token com `escolaId`
+
+Achado da revisão da Task 3: `routes/biometria.ts` assina tokens sem `escolaId`, então as revogações da escola (Task 4) não valeriam para sessões de face/passkey, e essas sessões ficam "sem escola" em toda rota que filtra por `req.escolaId`. Correção: um helper compartilhado resolve a escola como o login por senha (matrículas, depois `usuarios.escola_id`); com várias escolas, a biometria usa `usuarios.escola_id`. Roda antes da Task 4.
+
+---
+
 ### Task 4: Rotas de roles gravam ajustes da escola
 
 **Files:**
