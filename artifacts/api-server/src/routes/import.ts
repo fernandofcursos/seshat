@@ -116,7 +116,7 @@ router.post("/turmas", requirePermissao("import:execute"), async (req: Request, 
     const cursoMap = new Map(cursos.map((c) => [c.nome.toLowerCase(), c.id]));
 
     const { turmasTable: t2, turmaTurnosTable, turnosTable } = await import("@workspace/db");
-    const turnos = await db.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable);
+    const turnos = await db.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable).where(req.escolaId ? eq(turnosTable.escolaId, req.escolaId) : undefined);
     const turnoMap = new Map(turnos.map((t) => [t.nome.toLowerCase(), t.id]));
 
     for (const row of rows) {
@@ -179,7 +179,7 @@ router.post("/disciplinas", requirePermissao("import:execute"), async (req: Requ
     const cursos = await db.select({ id: cursosTable.id, nome: cursosTable.nome }).from(cursosTable).where(isNull(cursosTable.deletadoEm));
     const cursoMap = new Map(cursos.map((c) => [c.nome.toLowerCase(), c.id]));
 
-    const turnos = await db.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable);
+    const turnos = await db.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable).where(req.escolaId ? eq(turnosTable.escolaId, req.escolaId) : undefined);
     const turnoMap = new Map(turnos.map((t) => [t.nome.toLowerCase(), t.id]));
 
     for (const row of rows) {
@@ -247,7 +247,7 @@ router.post("/professores", requirePermissao("import:execute"), async (req: Requ
     const cursos = await db.select({ id: cursosTable.id, nome: cursosTable.nome }).from(cursosTable).where(isNull(cursosTable.deletadoEm));
     const cursoMap = new Map(cursos.map((c) => [c.nome.toLowerCase(), c.id]));
 
-    const turnos = await db.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable);
+    const turnos = await db.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable).where(req.escolaId ? eq(turnosTable.escolaId, req.escolaId) : undefined);
     const turnoMap = new Map(turnos.map((t) => [t.nome.toLowerCase(), t.id]));
 
     // Lookup role professor uma vez

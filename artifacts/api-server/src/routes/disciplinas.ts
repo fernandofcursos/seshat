@@ -1,10 +1,11 @@
 import { Router, Request, Response } from "express";
 import { ZodError } from "zod";
-import { db, disciplinasTable, disciplinaOfertasTable, cursosTable, turnosTable, eq, inArray } from "@workspace/db";
+import { db, disciplinasTable, disciplinaOfertasTable, cursosTable, turnosTable, eq, inArray, and } from "@workspace/db";
 import { insertDisciplinaSchema } from "@workspace/db/schema";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, requireQualquerPermissao } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
+import { turnosForaDaEscola } from "../lib/turnos-escola.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -30,7 +31,8 @@ function disciplinaErrorMessage(err: unknown): { status: number; error: string }
   return { status: 500, error: "Erro interno ao salvar a unidade curricular. Tente novamente." };
 }
 
-async function fetchOfertas(disciplinaIds: string[]) {
+// Só ofertas cujo turno pertence à escola (sem escola no contexto — super admin — lista todas).
+async function fetchOfertas(disciplinaIds: string[], escolaId?: string | null) {
   if (!disciplinaIds.length) return [];
   return db
     .select({
@@ -44,14 +46,14 @@ async function fetchOfertas(disciplinaIds: string[]) {
     .from(disciplinaOfertasTable)
     .leftJoin(cursosTable, eq(disciplinaOfertasTable.cursoId, cursosTable.id))
     .leftJoin(turnosTable, eq(disciplinaOfertasTable.turnoId, turnosTable.id))
-    .where(inArray(disciplinaOfertasTable.disciplinaId, disciplinaIds));
+    .where(and(inArray(disciplinaOfertasTable.disciplinaId, disciplinaIds), escolaId ? eq(turnosTable.escolaId, escolaId) : undefined));
 }
 
 // GET /api/disciplinas — listar unidades curriculares com suas ofertas (cursos × turnos)
 router.get("/", requireQualquerPermissao("disciplinas:manage", "carometro:view"), async (req: Request, res: Response) => {
   try {
     const disciplinas = await db.select().from(disciplinasTable).orderBy(disciplinasTable.nome);
-    const ofertas = await fetchOfertas(disciplinas.map((d) => d.id));
+    const ofertas = await fetchOfertas(disciplinas.map((d) => d.id), req.escolaId);
 
     const ofertasByDisc = ofertas.reduce((acc, o) => {
       if (!acc[o.disciplinaId]) acc[o.disciplinaId] = [];
@@ -70,7 +72,7 @@ router.get("/:id", requirePermissao("disciplinas:manage"), async (req: Request, 
   try {
     const [disciplina] = await db.select().from(disciplinasTable).where(eq(disciplinasTable.id, String(req.params.id)));
     if (!disciplina) return res.status(404).json({ error: "Unidade curricular não encontrada" });
-    const ofertas = await fetchOfertas([disciplina.id]);
+    const ofertas = await fetchOfertas([disciplina.id], req.escolaId);
     res.json({ ...disciplina, ofertas });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao buscar unidade curricular" });
@@ -111,7 +113,7 @@ router.put("/:id", requirePermissao("disciplinas:manage"), async (req: Request, 
       endpoint: "PUT /api/disciplinas/:id", metodoHttp: "PUT", statusHttp: 200,
       duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
     });
-    const ofertas = await fetchOfertas([disciplina.id]);
+    const ofertas = await fetchOfertas([disciplina.id], req.escolaId);
     res.json({ ...disciplina, ofertas });
   } catch (err) {
     const { status, error } = disciplinaErrorMessage(err);
@@ -129,6 +131,10 @@ router.put("/:id/ofertas", requirePermissao("disciplinas:manage"), async (req: R
     const { ofertas } = req.body as { ofertas: { cursoId: string; turnoId: string }[] };
     if (!Array.isArray(ofertas)) return res.status(400).json({ error: "Campo 'ofertas' deve ser um array." });
 
+    if (await turnosForaDaEscola(ofertas.map((o) => o.turnoId), req.escolaId)) {
+      return res.status(400).json({ error: "Curso ou turno referenciado não existe. Atualize a página e tente novamente." });
+    }
+
     await db.delete(disciplinaOfertasTable).where(eq(disciplinaOfertasTable.disciplinaId, id));
     if (ofertas.length > 0) {
       await db.insert(disciplinaOfertasTable)
@@ -143,7 +149,7 @@ router.put("/:id/ofertas", requirePermissao("disciplinas:manage"), async (req: R
       duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,
     });
 
-    const novasOfertas = await fetchOfertas([id]);
+    const novasOfertas = await fetchOfertas([id], req.escolaId);
     res.json({ ok: true, total: novasOfertas.length, ofertas: novasOfertas });
   } catch (err) {
     const { status, error } = disciplinaErrorMessage(err);

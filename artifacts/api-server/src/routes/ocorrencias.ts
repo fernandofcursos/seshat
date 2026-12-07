@@ -10,6 +10,7 @@ import {
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
+import { turnosForaDaEscola } from "../lib/turnos-escola.js";
 import { enviarEmailOcorrencia } from "../lib/mailer.js";
 
 const router = Router();
@@ -369,6 +370,7 @@ router.get("/:id", requirePermissao("ocorrencias:view"), async (req: Request, re
 router.post("/", requirePermissao("ocorrencias:create"), async (req: Request, res: Response) => {
   try {
     const { enviarEmailPais, enviarEmailEstudante, ...data } = criarSchema.parse(req.body);
+    if (await turnosForaDaEscola([data.turnoId], req.escolaId)) return res.status(400).json({ error: "Turno não encontrado." });
 
     // Fetch turno/disciplina names now (before insert) for email notification
     let turnoNome: string | null = null;
@@ -414,6 +416,7 @@ router.post("/", requirePermissao("ocorrencias:create"), async (req: Request, re
 router.put("/:id", requirePermissao("ocorrencias:create"), async (req: Request, res: Response) => {
   try {
     const data = criarSchema.omit({ enviarEmailPais: true, enviarEmailEstudante: true }).partial().parse(req.body);
+    if (await turnosForaDaEscola([data.turnoId], req.escolaId)) return res.status(400).json({ error: "Turno não encontrado." });
     const [ocorrencia] = await db
       .update(ocorrenciasTable)
       .set({ ...data, atualizadoEm: new Date() })

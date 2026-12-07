@@ -7,6 +7,7 @@ import {
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
+import { turnosForaDaEscola } from "../lib/turnos-escola.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -95,6 +96,9 @@ router.get("/disciplinas-oferta", requirePermissao("horarios:manage"), async (re
   try {
     const { turmaId, turnoId } = req.query;
     if (!turmaId) return res.status(400).json({ error: "turmaId obrigatório." });
+    if (turnoId && await turnosForaDaEscola([String(turnoId)], req.escolaId)) {
+      return res.status(400).json({ error: "Turno não encontrado." });
+    }
 
     const [turma] = await db
       .select({ cursoId: turmasTable.cursoId })

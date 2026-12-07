@@ -1,0 +1,234 @@
+/**
+ * Quem referencia turno usa só turnos da escola: rotas rejeitam turnoId de outra escola (400)
+ * e importadores resolvem/criam turno confinados à escola do contexto.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import request from "supertest";
+import express from "express";
+import cookieParser from "cookie-parser";
+import { makeQuery } from "./helpers/db-mock.js";
+
+const tabela = (nome: string) => new Proxy({ __nome: nome } as Record<string, unknown>, {
+  get: (t, k) => (k in t ? t[k as string] : `${nome}.${String(k)}`),
+});
+
+// tabelas não listadas explicitamente viram proxies "<nome>.<coluna>"
+const withTabelas = (mod: Record<string, unknown>) => new Proxy(mod, {
+  get: (t, k) => (k in t ? t[k as string] : typeof k === "string" && k.endsWith("Table") ? tabela(k) : undefined),
+});
+
+const mockDb = {
+  select: vi.fn(() => makeQuery()),
+  insert: vi.fn(() => makeQuery()),
+  update: vi.fn(() => makeQuery()),
+  delete: vi.fn(() => makeQuery()),
+};
+// eq/and registram os argumentos para podermos afirmar o filtro de escola
+const eq = (a: unknown, b: unknown) => ["eq", a, b];
+const and = (...a: unknown[]) => ["and", ...a];
+const sqlTag = (..._a: unknown[]) => ["sql"];
+
+vi.mock("@workspace/db", () => withTabelas({
+  db: mockDb,
+  turnosTable: tabela("turnos"), turmasTable: tabela("turmas"), turmaTurnosTable: tabela("turma_turnos"),
+  cursosTable: tabela("cursos"), disciplinasTable: tabela("disciplinas"), disciplinaOfertasTable: tabela("disciplina_ofertas"),
+  matriculasTable: tabela("matriculas"), rolesTable: tabela("roles"), usuariosRolesTable: tabela("usuarios_roles"),
+  usuariosTable: tabela("usuarios"), estudantesTable: tabela("estudantes"),
+  usuarioDisciplinasTable: tabela("usuario_disciplinas"),
+  rolesPermissoesTable: tabela("roles_permissoes"), rolesPermissoesEscolaTable: tabela("roles_permissoes_escola"),
+  permissoesTable: tabela("permissoes"),
+  eq, and, sql: Object.assign(sqlTag, { join: sqlTag, raw: sqlTag }),
+  isNull: () => ["isNull"], inArray: (a: unknown, b: unknown) => ["inArray", a, b], ne: () => ["ne"],
+  or: (...a: unknown[]) => ["or", ...a], desc: (c: unknown) => c, asc: (c: unknown) => c,
+  isNotNull: () => ["isNotNull"],
+  servidoresTable: tabela("servidores"), servidorVinculosTable: tabela("servidor_vinculos"),
+  servidorJornadaTable: tabela("servidor_jornada"), horariosAulasTable: tabela("horarios_aulas"),
+  coordenadorCursosTable: tabela("coordenador_cursos"),
+}));
+
+vi.mock("@workspace/db/schema", () => ({
+  insertTurmaSchema: {
+    parse: (b: Record<string, unknown>) => ({ sigla: b.sigla, cursoId: b.cursoId, turnoIds: b.turnoIds }),
+  },
+  insertDisciplinaSchema: { parse: (b: unknown) => b },
+}));
+
+vi.mock("../lib/audit.js", () => ({ registrarAuditoria: vi.fn() }));
+vi.mock("../lib/mailer.js", () => ({ enviarEmailBoasVindas: vi.fn() }));
+vi.mock("../routes/carteiras.js", () => ({ emitirCarteirasParaMatricula: vi.fn() }));
+vi.mock("pino-http", () => ({ default: () => (_q: unknown, _s: unknown, next: () => void) => next() }));
+
+// withTenant: executa direto sobre o tx falso do teste
+let txFalso: unknown;
+vi.mock("../middleware/tenant.js", () => ({
+  withTenant: (_e: string, fn: (tx: unknown) => Promise<unknown>) => fn(txFalso),
+}));
+
+const UUID_A = "11111111-1111-4111-8111-111111111111";
+const UUID_B = "22222222-2222-4222-8222-222222222222";
+const TURNO_OUTRA_ESCOLA = "99999999-9999-4999-8999-999999999999";
+const PERM = (recurso: string) => [{ roleId: "r1", recurso, acao: "manage" }];
+
+function contem(arvore: unknown, par: [unknown, unknown]): boolean {
+  if (!Array.isArray(arvore)) return false;
+  if (arvore[0] === "eq" && arvore[1] === par[0] && arvore[2] === par[1]) return true;
+  return arvore.some((x) => contem(x, par));
+}
+
+async function cookie(escolaId = "escola-1") {
+  const { signToken } = await import("../lib/auth.js");
+  return `token=${signToken("u1", ["admin"], escolaId)}`;
+}
+
+/** requirePermissao com escola = 2 selects (base + ajustes). */
+function permissao(recurso: string) {
+  mockDb.select.mockReturnValueOnce(makeQuery(PERM(recurso)));
+  mockDb.select.mockReturnValueOnce(makeQuery([]));
+}
+
+async function appDe(caminho: string, rota: string) {
+  const { default: router } = await import(caminho);
+  const app = express();
+  app.use(express.json());
+  app.use(cookieParser());
+  app.use(rota, router);
+  return app;
+}
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  for (const m of ["select", "insert", "update", "delete"] as const) {
+    mockDb[m].mockReset().mockImplementation(() => makeQuery());
+  }
+  const { limparCachePermissoes } = await import("../lib/permissions.js");
+  limparCachePermissoes();
+});
+
+describe("rotas rejeitam turnoId de outra escola", () => {
+  it("turma com turnoId de outra escola → 400", async () => {
+    const app = await appDe("../routes/turmas.js", "/api/turmas");
+    permissao("turmas");
+    mockDb.select.mockReturnValueOnce(makeQuery([])); // turno não existe na escola
+    const res = await request(app).post("/api/turmas").set("Cookie", await cookie())
+      .send({ sigla: "T1", cursoId: UUID_A, turnoIds: [TURNO_OUTRA_ESCOLA] });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/turnos selecionados não existe/);
+    expect(mockDb.insert).not.toHaveBeenCalled();
+  });
+
+  it("turma com turno da escola é criada e a validação filtra pela escola", async () => {
+    const app = await appDe("../routes/turmas.js", "/api/turmas");
+    permissao("turmas");
+    const wheres: unknown[] = [];
+    const q = makeQuery([{ id: UUID_B }]) as Record<string, unknown>;
+    q.where = (w: unknown) => { wheres.push(w); return q; };
+    mockDb.select.mockReturnValueOnce(q);
+    mockDb.insert.mockReturnValueOnce(makeQuery([{ id: "turma-1" }]));
+    const res = await request(app).post("/api/turmas").set("Cookie", await cookie())
+      .send({ sigla: "T1", cursoId: UUID_A, turnoIds: [UUID_B] });
+    expect(res.status).toBe(201);
+    expect(wheres.some((w) => contem(w, ["turnos.escolaId", "escola-1"]))).toBe(true);
+  });
+
+  it("PUT de turma com turnoId de outra escola → 400 e nada é alterado", async () => {
+    const app = await appDe("../routes/turmas.js", "/api/turmas");
+    permissao("turmas");
+    mockDb.select.mockReturnValueOnce(makeQuery([]));
+    const res = await request(app).put(`/api/turmas/${UUID_A}`).set("Cookie", await cookie())
+      .send({ sigla: "T1", cursoId: UUID_A, turnoIds: [TURNO_OUTRA_ESCOLA] });
+    expect(res.status).toBe(400);
+    expect(mockDb.update).not.toHaveBeenCalled();
+    expect(mockDb.delete).not.toHaveBeenCalled();
+  });
+
+  it("oferta de disciplina com turnoId de outra escola → 400", async () => {
+    const app = await appDe("../routes/disciplinas.js", "/api/disciplinas");
+    permissao("disciplinas");
+    mockDb.select.mockReturnValueOnce(makeQuery([{ id: UUID_A }])); // disciplina
+    mockDb.select.mockReturnValueOnce(makeQuery([]));               // turno fora da escola
+    const res = await request(app).put(`/api/disciplinas/${UUID_A}/ofertas`).set("Cookie", await cookie())
+      .send({ ofertas: [{ cursoId: UUID_B, turnoId: TURNO_OUTRA_ESCOLA }] });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/turno/i);
+    expect(mockDb.delete).not.toHaveBeenCalled();
+    expect(mockDb.insert).not.toHaveBeenCalled();
+  });
+
+  it("matrícula com turnoId de outra escola é rejeitada (POST e PATCH)", async () => {
+    const app = await appDe("../routes/matriculas.js", "/api/matriculas");
+    permissao("estudantes");
+    mockDb.select.mockReturnValueOnce(makeQuery([]));
+    const post = await request(app).post("/api/matriculas").set("Cookie", await cookie()).send({
+      usuarioId: UUID_A, turmaId: UUID_B, turnoId: TURNO_OUTRA_ESCOLA, registro: "123", ano: 2026, semestre: 1,
+    });
+    expect(post.status).toBe(400);
+    expect(post.body.error).toBe("Turno não encontrado.");
+    expect(mockDb.insert).not.toHaveBeenCalled();
+
+    mockDb.select.mockReturnValueOnce(makeQuery([])); // permissões já em cache
+    const patch = await request(app).patch(`/api/matriculas/${UUID_A}`).set("Cookie", await cookie())
+      .send({ turnoId: TURNO_OUTRA_ESCOLA });
+    expect(patch.status).toBe(400);
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("importador da planilha resolve turno pelo nome só na escola informada", () => {
+  it("importarTurmas filtra turnos por escolaId e mantém o erro quando o turno não existe na escola", async () => {
+    const wheres: unknown[] = [];
+    mockDb.select.mockImplementation(() => {
+      const q = makeQuery([]) as Record<string, unknown>;
+      q.where = (w: unknown) => { wheres.push(w); return q; };
+      return q;
+    });
+    const { importarTurmas } = await import("../lib/planilha-importar.js");
+    const r = await importarTurmas(
+      [{ sigla: "T1", cursoSigla: "INF", turnoNome: "Matutino" } as never], true, "escola-1",
+    );
+    expect(wheres.some((w) => contem(w, ["turnos.escolaId", "escola-1"]))).toBe(true);
+    // curso inexistente aqui; o que importa é o filtro da consulta de turnos
+    expect(r.novos).toBe(0);
+  });
+});
+
+describe("importar-base-alunos grava e resolve turno com escolaId", () => {
+  it("criarTurno insere com escolaId e buscarTurno filtra pela escola", async () => {
+    const inseridos: Record<string, unknown>[] = [];
+    const wheres: unknown[] = [];
+    txFalso = {
+      select: () => {
+        const q = makeQuery([]) as Record<string, unknown>;
+        q.where = (w: unknown) => { wheres.push(w); return q; };
+        return q;
+      },
+      insert: () => {
+        const q = makeQuery([{ id: "t-novo" }]) as Record<string, unknown>;
+        q.values = (v: Record<string, unknown>) => { inseridos.push(v); return q; };
+        return q;
+      },
+    };
+    const { criarRepositorioDrizzle } = await import("../lib/importar-base-alunos/repositorio-drizzle.js");
+    const repo = criarRepositorioDrizzle("escola-1");
+    await repo.buscarTurno("Matutino");
+    const id = await repo.criarTurno("Matutino");
+    expect(id).toBe("t-novo");
+    expect(inseridos).toEqual([{ nome: "Matutino", escolaId: "escola-1" }]);
+    expect(wheres.some((w) => contem(w, ["turnos.escolaId", "escola-1"]))).toBe(true);
+  });
+});
+
+describe("importar-professores-seshat lista só turnos da escola", () => {
+  it("listarTurnos filtra por escolaId", async () => {
+    const wheres: unknown[] = [];
+    txFalso = {
+      select: () => {
+        const q = makeQuery([]) as Record<string, unknown>;
+        q.where = (w: unknown) => { wheres.push(w); return q; };
+        return q;
+      },
+    };
+    const { criarRepositorioProfessoresDrizzle } = await import("../lib/importar-professores-seshat/repositorio-drizzle.js");
+    await criarRepositorioProfessoresDrizzle("escola-1").listarTurnos();
+    expect(wheres.some((w) => contem(w, ["turnos.escolaId", "escola-1"]))).toBe(true);
+  });
+});

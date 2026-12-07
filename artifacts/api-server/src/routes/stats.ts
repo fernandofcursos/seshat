@@ -34,7 +34,7 @@ router.get("/", async (req: Request, res: Response) => {
         .where(and(isNull(estudantesTable.deletadoEm), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined)),
       db.select({ total: sql<number>`count(*)::int` }).from(turmasTable).where(req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined),
       db.select({ total: sql<number>`count(*)::int` }).from(cursosTable),
-      db.select({ total: sql<number>`count(*)::int` }).from(turnosTable),
+      db.select({ total: sql<number>`count(*)::int` }).from(turnosTable).where(req.escolaId ? eq(turnosTable.escolaId, req.escolaId) : undefined),
       db.select({ papel: rolesTable.nome, total: sql<number>`count(distinct ${usuariosTable.id})::int` })
         .from(usuariosRolesTable)
         .innerJoin(rolesTable, eq(rolesTable.id, usuariosRolesTable.roleId))
