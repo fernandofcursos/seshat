@@ -61,10 +61,10 @@ router.post(
     const semEmail     = linhas.filter(l => !l.email).length;
 
     // Sequential: each step depends on the previous (FK ordering)
-    const rCursos      = await importarCursos(cursos, dry);
-    const rTurmas      = await importarTurmas(turmas, dry);
-    const rDisciplinas = await importarDisciplinas(disciplinas, dry);
-    const rProfessores = await importarProfessores(professores, semEmail, dry);
+    const rCursos      = await importarCursos(cursos, dry, req.escolaId);
+    const rTurmas      = await importarTurmas(turmas, dry, req.escolaId);
+    const rDisciplinas = await importarDisciplinas(disciplinas, dry, req.escolaId);
+    const rProfessores = await importarProfessores(professores, semEmail, dry, req.escolaId);
 
     return res.json({
       dry,

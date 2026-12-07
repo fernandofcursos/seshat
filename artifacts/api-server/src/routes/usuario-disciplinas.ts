@@ -2,7 +2,7 @@ import { Router, Request, Response } from "express";
 import {
   db, usuarioDisciplinasTable, disciplinaOfertasTable, disciplinasTable,
   cursosTable, turnosTable,
-  eq, and,
+  eq, and, inArray,
 } from "@workspace/db";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao } from "../lib/permissions.js";
@@ -11,7 +11,7 @@ const router = Router();
 router.use(requireAuth);
 
 // GET /api/usuario-disciplinas/ofertas — todas as ofertas com nomes (para o selector)
-router.get("/ofertas", requirePermissao("estudantes:manage"), async (_req: Request, res: Response) => {
+router.get("/ofertas", requirePermissao("estudantes:manage"), async (req: Request, res: Response) => {
   try {
     const rows = await db
       .select({
@@ -28,7 +28,7 @@ router.get("/ofertas", requirePermissao("estudantes:manage"), async (_req: Reque
       .innerJoin(disciplinasTable, eq(disciplinaOfertasTable.disciplinaId, disciplinasTable.id))
       .innerJoin(cursosTable,      eq(disciplinaOfertasTable.cursoId,      cursosTable.id))
       .innerJoin(turnosTable,      eq(disciplinaOfertasTable.turnoId,      turnosTable.id))
-      .where(eq(disciplinaOfertasTable.ativo, true))
+      .where(and(eq(disciplinaOfertasTable.ativo, true), req.escolaId ? eq(turnosTable.escolaId, req.escolaId) : undefined))
       .orderBy(cursosTable.nome, turnosTable.nome, disciplinasTable.nome);
 
     res.json(rows);
@@ -56,6 +56,17 @@ router.put("/:usuarioId", requirePermissao("estudantes:manage"), async (req: Req
   try {
     const usuarioId = String(req.params.usuarioId);
     const ids = (req.body as { disciplinaOfertaIds?: string[] }).disciplinaOfertaIds ?? [];
+
+    // Cada oferta enviada deve ter turno da escola (FK não checa RLS)
+    if (req.escolaId && ids.length > 0) {
+      const unicos = [...new Set(ids)];
+      const daEscola = await db
+        .select({ id: disciplinaOfertasTable.id })
+        .from(disciplinaOfertasTable)
+        .innerJoin(turnosTable, eq(disciplinaOfertasTable.turnoId, turnosTable.id))
+        .where(and(inArray(disciplinaOfertasTable.id, unicos), eq(turnosTable.escolaId, req.escolaId)));
+      if (daEscola.length !== unicos.length) return res.status(400).json({ error: "Disciplina ou turno não encontrado." });
+    }
 
     // Regras de seleção de disciplinas por módulo
     if (ids.length > 0) {

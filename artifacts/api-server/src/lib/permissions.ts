@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import {
-  db, usuariosRolesTable, rolesPermissoesTable, permissoesTable, rolesTable,
-  eq,
+  db, usuariosRolesTable, rolesPermissoesTable, rolesPermissoesEscolaTable, permissoesTable, rolesTable,
+  eq, and,
 } from "@workspace/db";
 
 const TTL_MS = 60_000; // 60 segundos
@@ -10,19 +10,54 @@ const TTL_MS = 60_000; // 60 segundos
 type PermEntry = { permissoes: string[]; expiraEm: number };
 const permCache = new Map<string, PermEntry>();
 
-export async function buscarPermissoes(usuarioId: string): Promise<string[]> {
-  const cached = permCache.get(usuarioId);
-  if (cached && Date.now() < cached.expiraEm) return cached.permissoes;
-
-  const rows = await db
-    .select({ recurso: permissoesTable.recurso, acao: permissoesTable.acao })
+/**
+ * Permissões efetivas do usuário na escola: por role, (base ∪ conceder) − revogar da escola;
+ * depois a união entre as roles. Sem `escolaId` só vale a base global.
+ */
+export async function permissoesEfetivas(usuarioId: string, escolaId: string | undefined): Promise<string[]> {
+  const baseRows = await db
+    .select({ roleId: usuariosRolesTable.roleId, recurso: permissoesTable.recurso, acao: permissoesTable.acao })
     .from(usuariosRolesTable)
     .innerJoin(rolesPermissoesTable, eq(rolesPermissoesTable.roleId, usuariosRolesTable.roleId))
     .innerJoin(permissoesTable, eq(permissoesTable.id, rolesPermissoesTable.permissaoId))
     .where(eq(usuariosRolesTable.usuarioId, usuarioId));
 
-  const permissoes = rows.map(r => `${r.recurso}:${r.acao}`);
-  permCache.set(usuarioId, { permissoes, expiraEm: Date.now() + TTL_MS });
+  if (!escolaId) return [...new Set(baseRows.map(r => `${r.recurso}:${r.acao}`))];
+
+  const ajusteRows = await db
+    .select({
+      roleId: rolesPermissoesEscolaTable.roleId,
+      recurso: permissoesTable.recurso,
+      acao: permissoesTable.acao,
+      efeito: rolesPermissoesEscolaTable.efeito,
+    })
+    .from(usuariosRolesTable)
+    .innerJoin(rolesPermissoesEscolaTable, eq(rolesPermissoesEscolaTable.roleId, usuariosRolesTable.roleId))
+    .innerJoin(permissoesTable, eq(permissoesTable.id, rolesPermissoesEscolaTable.permissaoId))
+    .where(and(eq(usuariosRolesTable.usuarioId, usuarioId), eq(rolesPermissoesEscolaTable.escolaId, escolaId)));
+
+  const porRole = new Map<string, Set<string>>();
+  const roleSet = (roleId: string) => {
+    let set = porRole.get(roleId);
+    if (!set) { set = new Set(); porRole.set(roleId, set); }
+    return set;
+  };
+  for (const r of baseRows) roleSet(r.roleId).add(`${r.recurso}:${r.acao}`);
+  for (const r of ajusteRows) if (r.efeito === "conceder") roleSet(r.roleId).add(`${r.recurso}:${r.acao}`);
+  for (const r of ajusteRows) if (r.efeito === "revogar") roleSet(r.roleId).delete(`${r.recurso}:${r.acao}`);
+
+  const uniao = new Set<string>();
+  for (const set of porRole.values()) for (const p of set) uniao.add(p);
+  return [...uniao];
+}
+
+export async function buscarPermissoes(usuarioId: string, escolaId: string | undefined): Promise<string[]> {
+  const chave = `${usuarioId}:${escolaId ?? "-"}`;
+  const cached = permCache.get(chave);
+  if (cached && Date.now() < cached.expiraEm) return cached.permissoes;
+
+  const permissoes = await permissoesEfetivas(usuarioId, escolaId);
+  permCache.set(chave, { permissoes, expiraEm: Date.now() + TTL_MS });
   return permissoes;
 }
 
@@ -48,7 +83,9 @@ export async function buscarRoles(usuarioId: string): Promise<string[]> {
 // ── Invalidação ───────────────────────────────────────────────────────────────
 
 export function invalidarCachePermissoes(usuarioId: string): void {
-  permCache.delete(usuarioId);
+  for (const chave of [...permCache.keys()]) {
+    if (chave.startsWith(`${usuarioId}:`)) permCache.delete(chave);
+  }
   roleCache.delete(usuarioId);
 }
 
@@ -67,7 +104,7 @@ export function requirePermissao(permissao: string) {
     }
 
     try {
-      const permissoes = await buscarPermissoes(req.usuarioId);
+      const permissoes = await buscarPermissoes(req.usuarioId, req.escolaId);
       if (!permissoes.includes(permissao)) {
         res.status(403).json({ error: "Permissão negada" });
         return;
@@ -88,7 +125,7 @@ export function requireQualquerPermissao(...permissoes: string[]) {
     }
 
     try {
-      const doUsuario = await buscarPermissoes(req.usuarioId);
+      const doUsuario = await buscarPermissoes(req.usuarioId, req.escolaId);
       if (!permissoes.some((p) => doUsuario.includes(p))) {
         res.status(403).json({ error: "Permissão negada" });
         return;
@@ -113,7 +150,7 @@ export function permitirManageOuProprio(permissao: string) {
     }
 
     try {
-      const permissoes = await buscarPermissoes(req.usuarioId);
+      const permissoes = await buscarPermissoes(req.usuarioId, req.escolaId);
       if (permissoes.includes(permissao)) {
         next();
         return;

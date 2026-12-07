@@ -47,6 +47,7 @@ function generateCodigoAcesso(): string {
 export async function importarCursos(
   cursos: CursoExtraido[],
   dry: boolean,
+  escolaId?: string | null,
 ): Promise<EntityResult> {
   const result: EntityResult = { novos: 0, existentes: 0, erros: [] };
   for (const c of cursos) {
@@ -54,7 +55,7 @@ export async function importarCursos(
       const existing = await db
         .select({ id: cursosTable.id })
         .from(cursosTable)
-        .where(eq(cursosTable.sigla, c.sigla))
+        .where(and(eq(cursosTable.sigla, c.sigla), escolaId ? eq(cursosTable.escolaId, escolaId) : undefined))
         .limit(1);
       if (existing.length > 0) {
         result.existentes++;
@@ -63,7 +64,7 @@ export async function importarCursos(
       if (!dry) {
         await db
           .insert(cursosTable)
-          .values({ sigla: c.sigla, nome: c.sigla, ativo: true })
+          .values({ sigla: c.sigla, nome: c.sigla, ativo: true, escolaId: escolaId ?? undefined })
           .onConflictDoNothing();
       }
       result.novos++;
@@ -79,17 +80,20 @@ export async function importarCursos(
 export async function importarTurmas(
   turmas: TurmaExtraida[],
   dry: boolean,
+  escolaId?: string | null,
 ): Promise<EntityResult> {
   const result: EntityResult = { novos: 0, existentes: 0, erros: [] };
 
   const turnosRows = await db
     .select({ id: turnosTable.id, nome: turnosTable.nome })
-    .from(turnosTable);
+    .from(turnosTable)
+    .where(escolaId ? eq(turnosTable.escolaId, escolaId) : undefined);
   const turnoMap = new Map(turnosRows.map((t: { nome: string; id: string }) => [t.nome.toLowerCase(), t.id]));
 
   const cursosRows = await db
     .select({ id: cursosTable.id, sigla: cursosTable.sigla })
-    .from(cursosTable);
+    .from(cursosTable)
+    .where(escolaId ? eq(cursosTable.escolaId, escolaId) : undefined);
   const cursoMap = new Map(cursosRows.map((c: { sigla: string; id: string }) => [c.sigla.toUpperCase(), c.id]));
 
   for (const t of turmas) {
@@ -113,6 +117,7 @@ export async function importarTurmas(
             eq(turmasTable.sigla, t.sigla),
             eq(turmasTable.cursoId, cursoId),
             isNull(turmasTable.deletadoEm),
+            escolaId ? eq(turmasTable.escolaId, escolaId) : undefined,
           ),
         )
         .limit(1);
@@ -135,6 +140,7 @@ export async function importarTurmas(
             sigla: t.sigla,
             descricao: t.sigla,
             cursoId,
+            escolaId: escolaId ?? undefined,
             modulo: "I",
             ano: t.ano ?? new Date().getFullYear(),
             semestre: (t.semestre ?? 1) as 1 | 2,
@@ -159,17 +165,20 @@ export async function importarTurmas(
 export async function importarDisciplinas(
   disciplinas: DisciplinaExtraida[],
   dry: boolean,
+  escolaId?: string | null,
 ): Promise<EntityResult> {
   const result: EntityResult = { novos: 0, existentes: 0, erros: [] };
 
   const turnosRows = await db
     .select({ id: turnosTable.id, nome: turnosTable.nome })
-    .from(turnosTable);
+    .from(turnosTable)
+    .where(escolaId ? eq(turnosTable.escolaId, escolaId) : undefined);
   const turnoMap = new Map(turnosRows.map((t: { nome: string; id: string }) => [t.nome.toLowerCase(), t.id]));
 
   const cursosRows = await db
     .select({ id: cursosTable.id, sigla: cursosTable.sigla })
-    .from(cursosTable);
+    .from(cursosTable)
+    .where(escolaId ? eq(cursosTable.escolaId, escolaId) : undefined);
   const cursoMap = new Map(cursosRows.map((c: { sigla: string; id: string }) => [c.sigla.toUpperCase(), c.id]));
 
   for (const d of disciplinas) {
@@ -235,7 +244,7 @@ export async function importarDisciplinas(
       if (!dry) {
         await db
           .insert(disciplinaOfertasTable)
-          .values({ disciplinaId, cursoId, turnoId })
+          .values({ disciplinaId, cursoId, turnoId, escolaId: escolaId ?? undefined })
           .onConflictDoNothing();
       }
       result.novos++;
@@ -252,17 +261,20 @@ export async function importarProfessores(
   professores: ProfessorExtraido[],
   semEmail: number,
   dry: boolean,
+  escolaId?: string | null,
 ): Promise<EntityResult> {
   const result: EntityResult = { novos: 0, existentes: 0, sem_email: semEmail, erros: [] };
 
   const turnosRows = await db
     .select({ id: turnosTable.id, nome: turnosTable.nome })
-    .from(turnosTable);
+    .from(turnosTable)
+    .where(escolaId ? eq(turnosTable.escolaId, escolaId) : undefined);
   const turnoMap = new Map(turnosRows.map((t: { nome: string; id: string }) => [t.nome.toLowerCase(), t.id]));
 
   const cursosRows = await db
     .select({ id: cursosTable.id, sigla: cursosTable.sigla })
-    .from(cursosTable);
+    .from(cursosTable)
+    .where(escolaId ? eq(cursosTable.escolaId, escolaId) : undefined);
   const cursoMap = new Map(cursosRows.map((c: { sigla: string; id: string }) => [c.sigla.toUpperCase(), c.id]));
 
   const [profRole] = await db

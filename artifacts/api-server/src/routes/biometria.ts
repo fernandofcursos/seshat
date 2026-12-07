@@ -19,6 +19,8 @@ import { signToken, setAuthCookie } from "../lib/auth.js";
 import { criptografarDescriptor, descriptografarDescriptor } from "../lib/descritor-facial.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { emailParaResposta } from "../lib/email-ficticio.js";
+import { permissoesEfetivas } from "../lib/permissions.js";
+import { resolverEscolaDoUsuario } from "./auth.js";
 import { rolesTable, usuariosRolesTable, rolesPermissoesTable, permissoesTable } from "@workspace/db";
 
 const router = Router();
@@ -52,29 +54,29 @@ function distanciaEuclidiana(a: number[], b: number[]): number {
 }
 
 // Helper para buscar roles + permissões (mesmo shape do login)
-async function buscarRolesEPermissoes(usuarioId: string) {
+async function buscarRolesEPermissoes(usuarioId: string, escolaId: string | undefined) {
   const rolesRows = await db
     .select({ id: rolesTable.id, nome: rolesTable.nome })
     .from(usuariosRolesTable)
     .innerJoin(rolesTable, eq(usuariosRolesTable.roleId, rolesTable.id))
     .where(eq(usuariosRolesTable.usuarioId, usuarioId));
 
-  const permsRows = rolesRows.length > 0
-    ? await db
-        .select({ recurso: permissoesTable.recurso, acao: permissoesTable.acao })
-        .from(usuariosRolesTable)
-        .innerJoin(rolesPermissoesTable, eq(rolesPermissoesTable.roleId, usuariosRolesTable.roleId))
-        .innerJoin(permissoesTable, eq(permissoesTable.id, rolesPermissoesTable.permissaoId))
-        .where(eq(usuariosRolesTable.usuarioId, usuarioId))
-    : [];
+  const permissions = rolesRows.length > 0 ? await permissoesEfetivas(usuarioId, escolaId) : [];
 
-  const permissionsSet = new Set(permsRows.map((p) => `${p.recurso}:${p.acao}`));
   return {
     roles:        rolesRows.map((r) => r.nome),
     allRoles:     rolesRows,
     activeRoleId: rolesRows[0]?.id ?? null,
-    permissions:  Array.from(permissionsSet),
+    permissions,
   };
+}
+
+// Escola do login biométrico: mesma regra do login por senha; com várias escolas
+// (sem tela de seleção na biometria) usa a escola de origem do usuário (usuarios.escola_id).
+async function escolaDoLoginBiometrico(usuario: { id: string; escolaId: string | null }): Promise<string | undefined> {
+  const { escolaId, escolasDisponiveis } = await resolverEscolaDoUsuario(usuario.id);
+  if (escolasDisponiveis.length > 1) return usuario.escolaId ?? undefined;
+  return escolaId;
 }
 
 // Helper para buscar usuário por email ou codigoAcesso
@@ -236,8 +238,9 @@ router.post("/facial/login", async (req: Request, res: Response) => {
     endpoint: "Login por biometria facial",
   });
 
-  const { roles, allRoles, activeRoleId, permissions } = await buscarRolesEPermissoes(usuario.id);
-  const token = signToken(usuario.id, roles);
+  const escolaId = await escolaDoLoginBiometrico(usuario);
+  const { roles, allRoles, activeRoleId, permissions } = await buscarRolesEPermissoes(usuario.id, escolaId);
+  const token = signToken(usuario.id, roles, escolaId);
   setAuthCookie(res, token);
 
   const { descriptografarEmail } = await import("../lib/crypto.js");
@@ -251,6 +254,7 @@ router.post("/facial/login", async (req: Request, res: Response) => {
     activeRoleId,
     permissions,
     disciplinas: [],
+    escolaId: escolaId ?? null,
   });
 });
 
@@ -564,8 +568,9 @@ router.post("/digital/login/confirmar", async (req: Request, res: Response) => {
     endpoint: `Login por WebAuthn: ${credencial.nomeDispositivo ?? credencial.credentialId.slice(0, 8)}`,
   });
 
-  const { roles, allRoles, activeRoleId, permissions } = await buscarRolesEPermissoes(usuario.id);
-  const token = signToken(usuario.id, roles);
+  const escolaId = await escolaDoLoginBiometrico(usuario);
+  const { roles, allRoles, activeRoleId, permissions } = await buscarRolesEPermissoes(usuario.id, escolaId);
+  const token = signToken(usuario.id, roles, escolaId);
   setAuthCookie(res, token);
 
   const { descriptografarEmail } = await import("../lib/crypto.js");
@@ -579,6 +584,7 @@ router.post("/digital/login/confirmar", async (req: Request, res: Response) => {
     activeRoleId,
     permissions,
     disciplinas: [],
+    escolaId: escolaId ?? null,
   });
 });
 

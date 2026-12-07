@@ -162,7 +162,7 @@ function operacoes(tx: Tx, escolaId: string): Omit<RepositorioProfessores, "tran
       return inseridas.length > 0;
     },
     async listarTurnos() {
-      return tx.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable);
+      return tx.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable).where(eq(turnosTable.escolaId, escolaId));
     },
     async garantirOferta(disciplinaId, cursoId, turnoId) {
       const inseridas = await tx.insert(disciplinaOfertasTable)

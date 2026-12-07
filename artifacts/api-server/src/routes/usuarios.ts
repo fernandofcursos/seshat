@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createHash, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import { requireAuth } from "../lib/auth.js";
-import { requirePermissao, permitirManageOuProprio, buscarPermissoes, buscarRoles, invalidarCachePermissoes } from "../lib/permissions.js";
+import { requirePermissao, permitirManageOuProprio, buscarPermissoes, permissoesEfetivas, buscarRoles, invalidarCachePermissoes } from "../lib/permissions.js";
 import { ehEstudanteMenor } from "../lib/maioridade.js";
 import { gravarFotoEstudante } from "../lib/foto-estudante.js";
 import { registrarAuditoria } from "../lib/audit.js";
@@ -119,7 +119,7 @@ router.get("/responsaveis", requirePermissao("usuarios:manage"), async (req: Req
 
     const ids = paiIds.map((r) => r.usuarioId);
 
-    const permissoesChamadorResp = await buscarPermissoes(req.usuarioId!);
+    const permissoesChamadorResp = await buscarPermissoes(req.usuarioId!, req.escolaId);
     const isSuperAdminResp = permissoesChamadorResp.includes("admin-escolas:manage");
     const escolaFilterResp = isSuperAdminResp
       ? undefined
@@ -167,7 +167,7 @@ const listarUsuariosQuerySchema = z.object({
 // GET /api/usuarios?busca=&pagina=&porPagina=&emailPendente= — lista paginada de usuários ativos com seus vínculos
 router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: Response) => {
   try {
-    const permissoesChamador = await buscarPermissoes(req.usuarioId!);
+    const permissoesChamador = await buscarPermissoes(req.usuarioId!, req.escolaId);
     const isSuperAdmin = permissoesChamador.includes("admin-escolas:manage");
 
     if (!isSuperAdmin && !req.escolaId) {
@@ -320,7 +320,7 @@ router.get("/", requirePermissao("usuarios:manage"), async (req: Request, res: R
 // GET /api/usuarios/:id
 router.get("/:id", permitirManageOuProprio("usuarios:manage"), async (req: Request, res: Response) => {
   try {
-    const permissoesId = await buscarPermissoes(req.usuarioId!);
+    const permissoesId = await buscarPermissoes(req.usuarioId!, req.escolaId);
     const isSuperAdminId = permissoesId.includes("admin-escolas:manage");
     const tenantFilterId = isSuperAdminId ? undefined : req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : null;
     if (tenantFilterId === null) return res.status(403).json({ error: "Usuário sem escola vinculada." });
@@ -333,12 +333,10 @@ router.get("/:id", permitirManageOuProprio("usuarios:manage"), async (req: Reque
       .innerJoin(rolesTable, eq(usuariosRolesTable.roleId, rolesTable.id))
       .where(eq(usuariosRolesTable.usuarioId, u.id));
 
-    const permissoes = await db
-      .select({ recurso: permissoesTable.recurso, acao: permissoesTable.acao })
-      .from(usuariosRolesTable)
-      .innerJoin(rolesPermissoesTable, eq(usuariosRolesTable.roleId, rolesPermissoesTable.roleId))
-      .innerJoin(permissoesTable, eq(rolesPermissoesTable.permissaoId, permissoesTable.id))
-      .where(eq(usuariosRolesTable.usuarioId, u.id));
+    const permissoes = (await permissoesEfetivas(u.id, req.escolaId)).map((chave) => {
+      const [recurso, acao] = chave.split(":");
+      return { recurso, acao };
+    });
 
     // Estudante ligado (da escola): fallback da foto e regra "estudante menor não troca a própria foto"
     const [est] = await db
@@ -637,7 +635,7 @@ router.put("/:id", permitirManageOuProprio("usuarios:manage"), emailProprioRateL
       setFields.emailHash      = novoHash;
     }
 
-    const permissoesPut = await buscarPermissoes(req.usuarioId!);
+    const permissoesPut = await buscarPermissoes(req.usuarioId!, req.escolaId);
     const isSuperAdminPut = permissoesPut.includes("admin-escolas:manage");
     const tenantFilterPut = isSuperAdminPut ? undefined : req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : null;
     if (tenantFilterPut === null) return res.status(403).json({ error: "Usuário sem escola vinculada." });
@@ -833,7 +831,7 @@ router.delete("/:id", requirePermissao("usuarios:manage"), async (req: Request, 
     if (String(req.params.id) === req.usuarioId) {
       return res.status(400).json({ error: "Não é possível excluir o próprio usuário" });
     }
-    const permissoesDel = await buscarPermissoes(req.usuarioId!);
+    const permissoesDel = await buscarPermissoes(req.usuarioId!, req.escolaId);
     const isSuperAdminDel = permissoesDel.includes("admin-escolas:manage");
     const tenantFilterDel = isSuperAdminDel ? undefined : req.escolaId ? eq(usuariosTable.escolaId, req.escolaId) : null;
     if (tenantFilterDel === null) return res.status(403).json({ error: "Usuário sem escola vinculada." });

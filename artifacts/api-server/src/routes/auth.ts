@@ -13,7 +13,7 @@ import { signToken, signTempToken, setAuthCookie, setTempCookie, clearAuthCookie
 import { descriptografarEmail } from "../lib/crypto.js";
 import { enviarEmailRecuperacao } from "../lib/mailer.js";
 import { ehEmailFicticio, emailParaResposta } from "../lib/email-ficticio.js";
-import { invalidarCachePermissoes } from "../lib/permissions.js";
+import { invalidarCachePermissoes, permissoesEfetivas } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { PALETA_IDS, paletaDe } from "../lib/paletas.js";
 
@@ -38,9 +38,38 @@ function emailHash(email: string): string {
   return createHash("sha256").update(email.toLowerCase()).digest("hex");
 }
 
+/**
+ * Resolve a escola do usuário a partir das matrículas ativas.
+ * - exatamente uma → ela; nenhuma → usuarios.escola_id (staff sem matrícula);
+ * - várias → escolaId undefined e escolasDisponiveis lista todas (seleção).
+ */
+export async function resolverEscolaDoUsuario(usuarioId: string): Promise<{
+  escolaId: string | undefined;
+  escolasDisponiveis: { id: string; nome: string; sigla: string }[];
+}> {
+  const escolasDisponiveis = await db
+    .selectDistinct({ id: escolasTable.id, nome: escolasTable.nome, sigla: escolasTable.sigla })
+    .from(matriculasTable)
+    .innerJoin(escolasTable, eq(matriculasTable.escolaId, escolasTable.id))
+    .where(and(
+      eq(matriculasTable.usuarioId, usuarioId),
+      eq(matriculasTable.ativo, true),
+      isNull(matriculasTable.deletadoEm),
+    ));
+
+  if (escolasDisponiveis.length > 1) return { escolaId: undefined, escolasDisponiveis };
+  if (escolasDisponiveis.length === 1) return { escolaId: escolasDisponiveis[0].id, escolasDisponiveis };
+
+  const [usuarioComEscola] = await db
+    .select({ escolaId: usuariosTable.escolaId })
+    .from(usuariosTable)
+    .where(eq(usuariosTable.id, usuarioId));
+  return { escolaId: usuarioComEscola?.escolaId ?? undefined, escolasDisponiveis };
+}
+
 // Helper: buscar roles + permissões de um usuário
 // Retorna shape completo esperado pelo AuthContext do frontend
-async function buscarRolesEPermissoes(usuarioId: string) {
+async function buscarRolesEPermissoes(usuarioId: string, escolaId: string | undefined) {
   // Roles com id e nome (para allRoles + activeRoleId)
   const rolesRows = await db
     .select({ id: rolesTable.id, nome: rolesTable.nome })
@@ -48,24 +77,14 @@ async function buscarRolesEPermissoes(usuarioId: string) {
     .innerJoin(rolesTable, eq(usuariosRolesTable.roleId, rolesTable.id))
     .where(eq(usuariosRolesTable.usuarioId, usuarioId));
 
-  // Permissões de todas as roles do usuário (join roles_permissoes → permissoes)
-  const permsRows = rolesRows.length > 0
-    ? await db
-        .select({ recurso: permissoesTable.recurso, acao: permissoesTable.acao })
-        .from(usuariosRolesTable)
-        .innerJoin(rolesPermissoesTable, eq(rolesPermissoesTable.roleId, usuariosRolesTable.roleId))
-        .innerJoin(permissoesTable, eq(permissoesTable.id, rolesPermissoesTable.permissaoId))
-        .where(eq(usuariosRolesTable.usuarioId, usuarioId))
-    : [];
-
-  // Deduplicar permissões (usuário pode ter mesma permissão via múltiplas roles)
-  const permissionsSet = new Set(permsRows.map((p) => `${p.recurso}:${p.acao}`));
+  // Permissões efetivas na escola do token (base + ajustes da escola)
+  const permissions = rolesRows.length > 0 ? await permissoesEfetivas(usuarioId, escolaId) : [];
 
   return {
     roles:        rolesRows.map((r) => r.nome),           // string[] para JWT e hasRole()
     allRoles:     rolesRows,                               // Role[] para switcher de perfil
     activeRoleId: rolesRows[0]?.id ?? null,               // primeira role como ativa (default)
-    permissions:  Array.from(permissionsSet),              // "recurso:acao"[] para hasPermission()
+    permissions,                                           // "recurso:acao"[] para hasPermission()
   };
 }
 
@@ -127,15 +146,7 @@ router.post("/login", loginRateLimit, async (req: Request, res: Response) => {
     }
 
     // Login bem-sucedido — detectar escolas do usuário via matrículas ativas
-    const escolasDoUsuario = await db
-      .selectDistinct({ id: escolasTable.id, nome: escolasTable.nome, sigla: escolasTable.sigla })
-      .from(matriculasTable)
-      .innerJoin(escolasTable, eq(matriculasTable.escolaId, escolasTable.id))
-      .where(and(
-        eq(matriculasTable.usuarioId, usuario.id),
-        eq(matriculasTable.ativo, true),
-        isNull(matriculasTable.deletadoEm),
-      ));
+    const { escolaId, escolasDisponiveis: escolasDoUsuario } = await resolverEscolaDoUsuario(usuario.id);
 
     // Resetar tentativas e registrar último login
     await db
@@ -153,24 +164,8 @@ router.post("/login", loginRateLimit, async (req: Request, res: Response) => {
       });
     }
 
-    // Se usuário não tem matrículas (staff: secretaria, coordenação, etc.)
-    // usa escola_id direto do usuário (setado no cadastro)
-    let escolaFinal: string | undefined;
-    if (escolasDoUsuario.length === 0) {
-      // Buscar escola do próprio usuário (staff sem matrícula)
-      const [usuarioComEscola] = await db
-        .select({ escolaId: usuariosTable.escolaId })
-        .from(usuariosTable)
-        .where(eq(usuariosTable.id, usuario.id));
-      escolaFinal = usuarioComEscola?.escolaId ?? undefined;
-    } else if (escolasDoUsuario.length === 1) {
-      escolaFinal = escolasDoUsuario[0].id;
-    }
-    // else: multiple schools → selection flow (handled below)
-    const escolaId = escolaFinal;
-
     // Buscar roles + permissões
-    const { roles, allRoles, activeRoleId, permissions } = await buscarRolesEPermissoes(usuario.id);
+    const { roles, allRoles, activeRoleId, permissions } = await buscarRolesEPermissoes(usuario.id, escolaId);
 
     // Gerar JWT (com escolaId se houver) e definir cookie
     const token = signToken(usuario.id, roles, escolaId);
@@ -289,7 +284,7 @@ router.get("/me", requireAuth, async (req: Request, res: Response) => {
       return res.status(401).json({ error: "Usuário não encontrado" });
     }
 
-    const { roles, allRoles, activeRoleId, permissions } = await buscarRolesEPermissoes(usuario.id);
+    const { roles, allRoles, activeRoleId, permissions } = await buscarRolesEPermissoes(usuario.id, req.escolaId);
 
     // Descriptografar e-mail (LGPD: dado pessoal armazenado criptografado)
     let email = "";
@@ -376,7 +371,7 @@ router.post("/switch-role", requireAuth, async (req: Request, res: Response) => 
       .from(usuariosTable)
       .where(eq(usuariosTable.id, req.usuarioId!));
 
-    const { roles, allRoles, permissions } = await buscarRolesEPermissoes(usuario.id);
+    const { roles, allRoles, permissions } = await buscarRolesEPermissoes(usuario.id, req.escolaId);
 
     let email = "";
     try { email = descriptografarEmail(usuario.emailEncrypted); } catch { /* */ }
@@ -458,7 +453,7 @@ router.post("/selecionar-escola", async (req: Request, res: Response) => {
       return res.status(401).json({ error: "Usuário não encontrado" });
     }
 
-    const { roles, allRoles, activeRoleId, permissions } = await buscarRolesEPermissoes(usuarioId);
+    const { roles, allRoles, activeRoleId, permissions } = await buscarRolesEPermissoes(usuarioId, escolaId);
 
     // Emitir JWT completo com escolaId
     const token = signToken(usuarioId, roles, escolaId);

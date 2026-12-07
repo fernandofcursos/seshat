@@ -38,6 +38,7 @@ vi.mock("@workspace/db", () => ({
   usuariosRolesTable: tabela("usuarios_roles", ["usuarioId", "roleId"]),
   permissoesTable: tabela("permissoes", ["id", "recurso", "acao"]),
   rolesPermissoesTable: tabela("roles_permissoes", ["roleId", "permissaoId"]),
+  rolesPermissoesEscolaTable: tabela("roles_permissoes_escola", ["escolaId", "roleId", "permissaoId", "efeito"]),
   estudantesTable: tabela("estudantes", ["usuarioId", "fotoId", "deletadoEm"]),
   estudanteEmailsTable: tabela("estudante_emails"),
   responsaveisEstudantesTable: tabela("responsaveis_estudantes"),
@@ -108,7 +109,7 @@ describe("GET /api/usuarios — busca e paginação", () => {
 
   for (const qs of ["pagina=0", "pagina=abc", "pagina=1.5", "porPagina=0", "porPagina=101", "porPagina=x", "pagina=-3"]) {
     it(`parâmetro inválido (${qs}) → 400 com mensagem em português`, async () => {
-      mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+      mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
       const res = await request(app).get(`/api/usuarios?${qs}`).set("Cookie", await cookie());
       expect(res.status).toBe(400);
       expect(res.body.error).toMatch(/inválid|deve/i);
@@ -117,7 +118,7 @@ describe("GET /api/usuarios — busca e paginação", () => {
   }
 
   it("busca com mais de 100 caracteres → 400 com mensagem em português", async () => {
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
     const res = await request(app).get(`/api/usuarios?busca=${"a".repeat(101)}`).set("Cookie", await cookie());
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("O parâmetro 'busca' deve ter no máximo 100 caracteres.");
@@ -125,7 +126,7 @@ describe("GET /api/usuarios — busca e paginação", () => {
 
   it("busca com 100 caracteres é aceita", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([{ total: 0 }]))
       .mockReturnValueOnce(makeQuery([]));
     const res = await request(app).get(`/api/usuarios?busca=${"a".repeat(100)}`).set("Cookie", await cookie());
@@ -138,7 +139,7 @@ describe("GET /api/usuarios — busca e paginação", () => {
     const u2 = usuario("u2", "Bruno");
     const u3 = usuario("u3", "Carla", { fotoStorageKey: "k", fotoDados: "d" });
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))                       // permissões
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))                       // permissões
       .mockReturnValueOnce(makeQuery([{ total: 1100 }]))          // count
       .mockReturnValueOnce(queryGravada([u1, u2, u3], regPagina)) // página
       .mockReturnValueOnce(makeQuery([                            // perfis
@@ -157,7 +158,7 @@ describe("GET /api/usuarios — busca e paginação", () => {
     expect(res.body).toMatchObject({ total: 1100, pagina: 3, porPagina: 20 });
     expect(regPagina.limit).toEqual([20]);
     expect(regPagina.offset).toEqual([40]);
-    expect(mockDb.select).toHaveBeenCalledTimes(7);
+    expect(mockDb.select).toHaveBeenCalledTimes(8);
 
     const [a, b, c] = res.body.itens;
     expect(a).toEqual({
@@ -179,7 +180,7 @@ describe("GET /api/usuarios — busca e paginação", () => {
   it("defaults: pagina=1, porPagina=20; página vazia não faz consultas de enriquecimento", async () => {
     const regPagina: Record<string, unknown[]> = {};
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([{ total: 0 }]))
       .mockReturnValueOnce(queryGravada([], regPagina));
     const res = await request(app).get("/api/usuarios").set("Cookie", await cookie());
@@ -187,12 +188,12 @@ describe("GET /api/usuarios — busca e paginação", () => {
     expect(res.body).toEqual({ itens: [], total: 0, pagina: 1, porPagina: 20 });
     expect(regPagina.limit).toEqual([20]);
     expect(regPagina.offset).toEqual([0]);
-    expect(mockDb.select).toHaveBeenCalledTimes(3);
+    expect(mockDb.select).toHaveBeenCalledTimes(4);
   });
 
   it("repassa a busca (aparada e escapada) como parâmetro do SQL, sem interpolar", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([{ total: 0 }]))
       .mockReturnValueOnce(makeQuery([]));
     const res = await request(app)
@@ -209,7 +210,7 @@ describe("GET /api/usuarios — busca e paginação", () => {
 
   it("busca vazia (só espaços) não aplica filtro", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([{ total: 0 }]))
       .mockReturnValueOnce(makeQuery([]));
     const res = await request(app).get("/api/usuarios?busca=%20%20").set("Cookie", await cookie());

@@ -28,6 +28,7 @@ vi.mock("@workspace/db", () => ({
   rolesTable: tabela("roles", ["id", "nome"]),
   permissoesTable: tabela("permissoes", ["id", "recurso", "acao"]),
   rolesPermissoesTable: tabela("roles_permissoes", ["roleId", "permissaoId"]),
+  rolesPermissoesEscolaTable: tabela("roles_permissoes_escola", ["escolaId", "roleId", "permissaoId", "efeito"]),
   usuarioDisciplinasTable: tabela("usuario_disciplinas"), disciplinaOfertasTable: tabela("disciplina_ofertas"),
   disciplinasTable: tabela("disciplinas"), coordenadorCursosTable: tabela("coordenador_cursos"),
   eq: vi.fn(() => "eq"), isNull: vi.fn(() => "isNull"), isNotNull: vi.fn(() => "isNotNull"),
@@ -72,7 +73,7 @@ describe("GET /api/carometro/corpo-docente — e-mail pendente", () => {
 
   it("fictício → email vazio e emailPendente true; real → mantido e emailPendente false", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([linha("u1", "Ana", "ana@real.com"), linha("u2", null, FICTICIO)]));
     const { signToken } = await import("../lib/auth.js");
     const res = await request(app).get("/api/carometro/corpo-docente")

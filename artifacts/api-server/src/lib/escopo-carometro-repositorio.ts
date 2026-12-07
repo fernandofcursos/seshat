@@ -22,7 +22,7 @@ const unicos = (pares: Par[]): Par[] => {
 export function criarRepositorioEscopo(): RepositorioEscopo {
   return {
     papeis: (usuarioId) => buscarRoles(usuarioId),
-    permissoes: (usuarioId) => buscarPermissoes(usuarioId),
+    permissoes: (usuarioId, escolaId) => buscarPermissoes(usuarioId, escolaId),
 
     cursosCoordenados: (usuarioId, escolaId) =>
       withTenant(escolaId, async (tx) => {

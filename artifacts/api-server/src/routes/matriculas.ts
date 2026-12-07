@@ -15,6 +15,7 @@ import { registrarAuditoria } from "../lib/audit.js";
 import { enviarEmailBoasVindas } from "../lib/mailer.js";
 import { emitirCarteirasParaMatricula } from "./carteiras.js";
 import { criptografarEmail } from "../lib/crypto.js";
+import { turnosForaDaEscola } from "../lib/turnos-escola.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -118,7 +119,7 @@ const enturmarSchema = z.object({
 router.get("/", requirePermissao("estudantes:manage"), async (req: Request, res: Response) => {
   try {
     if (!req.escolaId) {
-      const perms = await buscarPermissoes(req.usuarioId!);
+      const perms = await buscarPermissoes(req.usuarioId!, req.escolaId);
       if (!perms.includes("admin-escolas:manage")) return res.json([]);
     }
     // 1. Usuários com role 'estudante' (mesmo sem matrícula)
@@ -259,13 +260,14 @@ router.get("/", requirePermissao("estudantes:manage"), async (req: Request, res:
 router.post("/", requirePermissao("estudantes:manage"), async (req: Request, res: Response) => {
   try {
     const body = enturmarSchema.parse(req.body);
+    if (await turnosForaDaEscola([body.turnoId], req.escolaId)) return res.status(400).json({ error: "Turno não encontrado." });
 
     // ── Verificar turma alvo ──────────────────────────────────────────────────
     const [turmaAlvo] = await db
       .select({ cursoId: cursosTable.id, cursoNome: cursosTable.nome, modulo: turmasTable.modulo })
       .from(turmasTable)
       .innerJoin(cursosTable, eq(turmasTable.cursoId, cursosTable.id))
-      .where(eq(turmasTable.id, body.turmaId));
+      .where(and(eq(turmasTable.id, body.turmaId), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined));
 
     if (!turmaAlvo) return res.status(400).json({ error: "Turma não encontrada." });
 
@@ -532,6 +534,7 @@ router.patch("/:id", requirePermissao("estudantes:manage"), async (req: Request,
       ano:      z.number().int().min(2000).max(2100).optional(),
       semestre: z.number().int().refine((v) => v === 1 || v === 2).optional(),
     }).parse(req.body);
+    if (await turnosForaDaEscola([body.turnoId], req.escolaId)) return res.status(400).json({ error: "Turno não encontrado." });
 
     // Buscar matrícula atual
     const [matAtual] = await db
@@ -554,7 +557,7 @@ router.patch("/:id", requirePermissao("estudantes:manage"), async (req: Request,
         .select({ cursoId: cursosTable.id, cursoNome: cursosTable.nome, modulo: turmasTable.modulo })
         .from(turmasTable)
         .innerJoin(cursosTable, eq(turmasTable.cursoId, cursosTable.id))
-        .where(eq(turmasTable.id, body.turmaId));
+        .where(and(eq(turmasTable.id, body.turmaId), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined));
       if (!turmaAlvo) return res.status(400).json({ error: "Turma não encontrada." });
 
       // Calcular turno efetivo para a nova turma

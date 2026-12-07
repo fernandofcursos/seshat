@@ -19,6 +19,7 @@ vi.mock("@workspace/db", () => ({
   rolesTable:         { id: "id", nome: "nome" },
   usuariosRolesTable: { usuarioId: "usuarioId", roleId: "roleId" },
   rolesPermissoesTable: { roleId: "roleId", permissaoId: "permissaoId" },
+  rolesPermissoesEscolaTable: { escolaId: "escolaId", roleId: "roleId", permissaoId: "permissaoId", efeito: "efeito" },
   permissoesTable:    { id: "id", recurso: "recurso", acao: "acao" },
   // tabelas adicionadas para multi-escola
   escolasTable:       { id: "id", nome: "nome", sigla: "sigla" },

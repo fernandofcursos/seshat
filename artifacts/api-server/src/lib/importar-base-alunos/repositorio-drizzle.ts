@@ -23,11 +23,12 @@ function violouUnicidade(err: unknown, constraint?: string): boolean {
 function operacoes(tx: Tx, escolaId: string): Omit<RepositorioImportacao, "transacao"> {
   return {
     async buscarTurno(nome) {
-      const [t] = await tx.select({ id: turnosTable.id }).from(turnosTable).where(igual(turnosTable.nome, nome)).limit(1);
+      const [t] = await tx.select({ id: turnosTable.id }).from(turnosTable)
+        .where(and(eq(turnosTable.escolaId, escolaId), igual(turnosTable.nome, nome))).limit(1);
       return t?.id ?? null;
     },
     async criarTurno(nome) {
-      const [t] = await tx.insert(turnosTable).values({ nome }).returning({ id: turnosTable.id });
+      const [t] = await tx.insert(turnosTable).values({ nome, escolaId }).returning({ id: turnosTable.id });
       return t.id;
     },
     async buscarCurso(sigla, nome) {

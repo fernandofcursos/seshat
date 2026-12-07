@@ -5,6 +5,9 @@ import { insertTurmaSchema } from "@workspace/db/schema";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, requireQualquerPermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
+import { turnosForaDaEscola } from "../lib/turnos-escola.js";
+
+const MSG_TURNO_INVALIDO = "Um dos turnos selecionados não existe. Atualize a página e tente novamente.";
 
 function turmaErrorMessage(err: unknown): { status: number; error: string } {
   if (err instanceof ZodError) {
@@ -39,7 +42,7 @@ router.use(requireAuth);
 router.get("/", requireQualquerPermissao("turmas:manage", "carometro:view"), async (req: Request, res: Response) => {
   try {
     if (!req.escolaId) {
-      const perms = await buscarPermissoes(req.usuarioId!);
+      const perms = await buscarPermissoes(req.usuarioId!, req.escolaId);
       if (!perms.includes("admin-escolas:manage")) return res.json([]);
     }
     const turmas = await db
@@ -109,6 +112,7 @@ router.get("/:id", requirePermissao("turmas:manage"), async (req: Request, res: 
 router.post("/", requirePermissao("turmas:manage"), async (req: Request, res: Response) => {
   try {
     const { turnoIds, ...turmaData } = insertTurmaSchema.parse(req.body);
+    if (await turnosForaDaEscola(turnoIds, req.escolaId)) return res.status(400).json({ error: MSG_TURNO_INVALIDO });
     const [turma] = await db.insert(turmasTable).values({ ...turmaData, escolaId: req.escolaId ?? null }).returning();
 
     await db.insert(turmaTurnosTable).values(
@@ -133,6 +137,7 @@ router.put("/:id", requirePermissao("turmas:manage"), async (req: Request, res: 
   try {
     const { turnoIds, ...turmaData } = insertTurmaSchema.parse(req.body);
     const id = String(req.params.id);
+    if (await turnosForaDaEscola(turnoIds, req.escolaId)) return res.status(400).json({ error: MSG_TURNO_INVALIDO });
 
     const [turma] = await db
       .update(turmasTable)

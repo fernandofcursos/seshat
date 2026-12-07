@@ -84,7 +84,7 @@ router.post("/cursos", requirePermissao("import:execute"), async (req: Request, 
       if (!sigla) { errors.push(`"${nome || "?"}": sigla é obrigatória`); continue; }
       if (!nome)  { errors.push(`Sigla "${sigla}": nome do curso é obrigatório`); continue; }
       try {
-        await db.insert(cursosTable).values({ sigla, nome, descricao, ativo }).onConflictDoNothing();
+        await db.insert(cursosTable).values({ sigla, nome, descricao, ativo, escolaId: req.escolaId ?? undefined }).onConflictDoNothing();
         imported++;
       } catch (err) {
         errors.push(`"${sigla}/${nome}": ${err instanceof Error ? err.message : "erro"}`);
@@ -112,11 +112,11 @@ router.post("/turmas", requirePermissao("import:execute"), async (req: Request, 
     const errors: string[] = [];
 
     // Carregar cursos e turnos para lookup por nome
-    const cursos = await db.select({ id: cursosTable.id, nome: cursosTable.nome }).from(cursosTable).where(isNull(cursosTable.deletadoEm));
+    const cursos = await db.select({ id: cursosTable.id, nome: cursosTable.nome }).from(cursosTable).where(and(isNull(cursosTable.deletadoEm), req.escolaId ? eq(cursosTable.escolaId, req.escolaId) : undefined));
     const cursoMap = new Map(cursos.map((c) => [c.nome.toLowerCase(), c.id]));
 
     const { turmasTable: t2, turmaTurnosTable, turnosTable } = await import("@workspace/db");
-    const turnos = await db.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable);
+    const turnos = await db.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable).where(req.escolaId ? eq(turnosTable.escolaId, req.escolaId) : undefined);
     const turnoMap = new Map(turnos.map((t) => [t.nome.toLowerCase(), t.id]));
 
     for (const row of rows) {
@@ -144,7 +144,7 @@ router.post("/turmas", requirePermissao("import:execute"), async (req: Request, 
       if (turnoIds.length === 0) continue;
 
       try {
-        const [turma] = await db.insert(t2).values({ sigla, descricao: desc, cursoId, ano, semestre }).onConflictDoNothing().returning();
+        const [turma] = await db.insert(t2).values({ sigla, descricao: desc, cursoId, ano, semestre, escolaId: req.escolaId ?? undefined }).onConflictDoNothing().returning();
         if (turma) {
           await db.insert(turmaTurnosTable).values(turnoIds.map((turnoId) => ({ turmaId: turma.id, turnoId }))).onConflictDoNothing();
         }
@@ -176,10 +176,10 @@ router.post("/disciplinas", requirePermissao("import:execute"), async (req: Requ
 
     const { disciplinasTable, disciplinaOfertasTable, turnosTable } = await import("@workspace/db");
 
-    const cursos = await db.select({ id: cursosTable.id, nome: cursosTable.nome }).from(cursosTable).where(isNull(cursosTable.deletadoEm));
+    const cursos = await db.select({ id: cursosTable.id, nome: cursosTable.nome }).from(cursosTable).where(and(isNull(cursosTable.deletadoEm), req.escolaId ? eq(cursosTable.escolaId, req.escolaId) : undefined));
     const cursoMap = new Map(cursos.map((c) => [c.nome.toLowerCase(), c.id]));
 
-    const turnos = await db.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable);
+    const turnos = await db.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable).where(req.escolaId ? eq(turnosTable.escolaId, req.escolaId) : undefined);
     const turnoMap = new Map(turnos.map((t) => [t.nome.toLowerCase(), t.id]));
 
     for (const row of rows) {
@@ -210,7 +210,7 @@ router.post("/disciplinas", requirePermissao("import:execute"), async (req: Requ
 
         // 2. Upsert em disciplina_ofertas por (disciplinaId, cursoId, turnoId)
         await db.insert(disciplinaOfertasTable)
-          .values({ disciplinaId: disciplina.id, cursoId, turnoId, ativo })
+          .values({ disciplinaId: disciplina.id, cursoId, turnoId, ativo, escolaId: req.escolaId ?? undefined })
           .onConflictDoNothing();
 
         imported++;
@@ -244,10 +244,10 @@ router.post("/professores", requirePermissao("import:execute"), async (req: Requ
       usuariosTable, rolesTable, usuariosRolesTable, usuarioDisciplinasTable,
     } = await import("@workspace/db");
 
-    const cursos = await db.select({ id: cursosTable.id, nome: cursosTable.nome }).from(cursosTable).where(isNull(cursosTable.deletadoEm));
+    const cursos = await db.select({ id: cursosTable.id, nome: cursosTable.nome }).from(cursosTable).where(and(isNull(cursosTable.deletadoEm), req.escolaId ? eq(cursosTable.escolaId, req.escolaId) : undefined));
     const cursoMap = new Map(cursos.map((c) => [c.nome.toLowerCase(), c.id]));
 
-    const turnos = await db.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable);
+    const turnos = await db.select({ id: turnosTable.id, nome: turnosTable.nome }).from(turnosTable).where(req.escolaId ? eq(turnosTable.escolaId, req.escolaId) : undefined);
     const turnoMap = new Map(turnos.map((t) => [t.nome.toLowerCase(), t.id]));
 
     // Lookup role professor uma vez

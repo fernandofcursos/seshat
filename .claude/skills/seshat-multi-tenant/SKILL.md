@@ -6,9 +6,13 @@ Arquitetura multi-tenant via Row-Level Security (RLS) do PostgreSQL. Cada escola
 
 ## Tabelas Globais (sem escola_id)
 
-`roles`, `permissoes`, `roles_permissoes`, `escolas`, `turnos`, `requerimento_tipos`, `requerimento_assuntos`
+`roles`, `permissoes`, `roles_permissoes`, `escolas`, `requerimento_tipos`, `requerimento_assuntos`
 
 ## Tabelas Tenant-Scoped (com escola_id)
+
+`roles_permissoes_escola` (ajustes conceder/revogar das permissões de uma role em uma escola; ver `.specs/features/rbac.md`) e `turnos` (por escola, `UNIQUE(escola_id, nome)`) são tenant-scoped.
+
+Antes de `pnpm --filter db push`, rodar `scripts/migrate-roles-permissoes-escola.sql` e `scripts/migrate-turnos-escola.sql`.
 
 Todas as demais: `usuarios`, `estudantes`, `matriculas`, `turmas`, `ocorrencias`, `carteiras`, `cartoes_saida`, `requerimentos`, `ia_*`, etc.
 

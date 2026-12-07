@@ -10,7 +10,7 @@ export type EscopoCarometro = {
 
 export interface RepositorioEscopo {
   papeis(usuarioId: string): Promise<string[]>;
-  permissoes(usuarioId: string): Promise<string[]>;
+  permissoes(usuarioId: string, escolaId: string): Promise<string[]>;
   cursosCoordenados(usuarioId: string, escolaId: string): Promise<string[]>;
   turmaTurnosDoProfessor(usuarioId: string, escolaId: string): Promise<{ turmaId: string; turnoId: string }[]>;
 }
@@ -26,7 +26,7 @@ const PAPEIS_BLOQUEADOS = new Set(["estudante", "pai_responsavel"]);
 const SEM_ESCOPO = { cursoIds: [] as string[], turmaTurnos: [] as { turmaId: string; turnoId: string }[] };
 
 export async function resolverEscopo(repo: RepositorioEscopo, usuarioId: string, escolaId: string): Promise<EscopoCarometro> {
-  const [papeis, permissoes] = await Promise.all([repo.papeis(usuarioId), repo.permissoes(usuarioId)]);
+  const [papeis, permissoes] = await Promise.all([repo.papeis(usuarioId), repo.permissoes(usuarioId, escolaId)]);
   const tem = (p: string) => papeis.includes(p);
 
   const acessoTotal =
