@@ -157,12 +157,63 @@ router.put("/:id", requirePermissao("roles:manage"), requirePermissao("admin-esc
   }
 });
 
-// PUT /api/roles/:id/permissoes — substituir permissões do role (somente super admin)
-router.put("/:id/permissoes", requirePermissao("roles:manage"), requirePermissao("admin-escolas:manage"), async (req: Request, res: Response) => {
+/**
+ * Validação (pura, sem I/O) da edição de permissões de um role por quem NÃO é super admin.
+ * Retorna o erro 403 a aplicar, ou null se a edição é permitida.
+ * Só contam as permissões ADICIONADAS (pedidas e que o role ainda não tem): manter ou remover
+ * uma permissão que o chamador não possui é permitido, pois a tela reenvia o conjunto completo.
+ */
+export function validarEdicaoPorAdminEscola(params: {
+  role: { nome: string };
+  permissoesAtuaisDaRole: string[];
+  chavesPedidas: string[];
+  permissoesChamador: string[];
+}): { status: 403; error: string } | null {
+  const { role, permissoesAtuaisDaRole, chavesPedidas, permissoesChamador } = params;
+
+  if (ROLES_PRIVILEGIADOS.includes(role.nome) || permissoesAtuaisDaRole.includes("admin-escolas:manage")) {
+    return { status: 403, error: "Role privilegiada: somente o super admin pode alterar suas permissões" };
+  }
+
+  const adicionadas = chavesPedidas.filter((c) => !permissoesAtuaisDaRole.includes(c));
+  const negada = adicionadas.find((c) => c === "admin-escolas:manage" || !permissoesChamador.includes(c));
+  if (negada !== undefined) {
+    return { status: 403, error: `Você não pode conceder a permissão: ${negada}` };
+  }
+  return null;
+}
+
+// PUT /api/roles/:id/permissoes — substituir permissões do role
+// Super admin (admin-escolas:manage): qualquer role. Demais: só roles não privilegiadas e
+// apenas permissões que eles próprios possuem (ver validarEdicaoPorAdminEscola).
+router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
   try {
     const { permissoes: chaves } = z.object({
       permissoes: z.array(z.string()),
     }).parse(req.body);
+
+    const roleId = String(req.params.id);
+    const permissoesChamador = await buscarPermissoes(req.usuarioId!);
+    const ehSuperAdmin = permissoesChamador.includes("admin-escolas:manage");
+
+    if (!ehSuperAdmin) {
+      const [role] = await db.select().from(rolesTable).where(eq(rolesTable.id, roleId));
+      if (!role) return res.status(404).json({ error: "Role não encontrado" });
+
+      const atuais = await db
+        .select({ recurso: permissoesTable.recurso, acao: permissoesTable.acao })
+        .from(rolesPermissoesTable)
+        .innerJoin(permissoesTable, eq(rolesPermissoesTable.permissaoId, permissoesTable.id))
+        .where(eq(rolesPermissoesTable.roleId, roleId));
+
+      const negado = validarEdicaoPorAdminEscola({
+        role,
+        permissoesAtuaisDaRole: atuais.map((p) => `${p.recurso}:${p.acao}`),
+        chavesPedidas: chaves,
+        permissoesChamador,
+      });
+      if (negado) return res.status(negado.status).json({ error: negado.error });
+    }
 
     // Resolver chaves para IDs
     const todasPermissoes = await db.select().from(permissoesTable);
