@@ -54,15 +54,6 @@ vi.mock("@simplewebauthn/server", () => ({
   verifyAuthenticationResponse: vi.fn(async () => ({ verified: true, authenticationInfo: { newCounter: 1 } })),
 }));
 
-// A rota lê `new Float32Array(plain.buffer)` e Buffer.concat devolve Buffer do pool (byteOffset != 0),
-// o que corrompe a comparação do descritor. Fora do escopo deste teste: devolvemos um Buffer sem offset
-// para o plaintext de 512 bytes (128 floats).
-const concatOriginal = Buffer.concat.bind(Buffer);
-vi.spyOn(Buffer, "concat").mockImplementation(((list: Uint8Array[], total?: number) => {
-  const r = concatOriginal(list, total);
-  return r.length === 512 ? Buffer.from(new Uint8Array(r).buffer) : r;
-}) as typeof Buffer.concat);
-
 const descriptor = Array.from({ length: 128 }, (_, i) => i / 128);
 function cifrar() {
   const iv = randomBytes(16);
