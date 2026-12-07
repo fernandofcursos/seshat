@@ -9,7 +9,7 @@ const ROLES_PRIVILEGIADOS = ["super_admin", "administrador_escola"];
 
 // Roles que um administrador de escola não pode editar (apenas neste guard; roles são globais).
 // Inclui "administrador", role de sistema com todas as permissões exceto admin-escolas:manage.
-const ROLES_NAO_EDITAVEIS_POR_ADMIN_ESCOLA = [...ROLES_PRIVILEGIADOS, "administrador"];
+const ROLES_NAO_EDITAVEIS_POR_ADMIN_ESCOLA = new Set([...ROLES_PRIVILEGIADOS, "administrador"]);
 
 const router = Router();
 router.use(requireAuth);
@@ -176,7 +176,7 @@ export function validarEdicaoPorAdminEscola(params: {
 }): { status: 403; error: string } | null {
   const { role, permissoesAtuaisDaRole, chavesPedidas, permissoesChamador } = params;
 
-  if (ROLES_NAO_EDITAVEIS_POR_ADMIN_ESCOLA.includes(role.nome) || permissoesAtuaisDaRole.includes("admin-escolas:manage")) {
+  if (ROLES_NAO_EDITAVEIS_POR_ADMIN_ESCOLA.has(role.nome) || permissoesAtuaisDaRole.includes("admin-escolas:manage")) {
     return { status: 403, error: "Role privilegiada: somente o super admin pode alterar suas permissões" };
   }
 
