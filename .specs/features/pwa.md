@@ -59,7 +59,9 @@ Permitir que o Seshat seja instalado como aplicativo em qualquer dispositivo (de
 ```
 artifacts/seshat/
 ├── public/
-│   ├── favicon.svg
+│   ├── favicon-32.png / favicon-48.png  ← favicon (ícone minimalista)
+│   ├── apple-touch-icon.png ← 180×180 opaco, sem cantos (iOS)
+│   ├── seshat-marca.webp    ← arte completa (tela de login)
 │   ├── icon-192.png         ← ícone padrão
 │   ├── icon-512.png         ← ícone grande
 │   ├── icon-maskable.png    ← ícone com safe zone (Android)
