@@ -16,13 +16,13 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
-      includeAssets: ["favicon.svg", "icon-192.png", "icon-512.png", "icon-maskable.png"],
+      includeAssets: ["favicon.svg", "icon-192.png", "icon-512.png", "icon-maskable.png", "apple-touch-icon.png"],
       manifest: {
         name: "Seshat",
         short_name: "Seshat",
-        description: "Sistema de foto-roster escolar com controle de ocorrências",
-        theme_color: "#FF3C00",
-        background_color: "#ffffff",
+        description: "Seshat — Plataforma de gestão educacional com registro fotográfico, equipes, turmas e ocorrências",
+        theme_color: "#080E1A",
+        background_color: "#080E1A",
         display: "standalone",
         orientation: "portrait-primary",
         scope: "/",
