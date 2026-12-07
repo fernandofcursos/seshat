@@ -173,8 +173,100 @@ describe("rotas rejeitam turnoId de outra escola", () => {
   });
 });
 
+/** Avalia o predicado fake (eq/and acima) contra uma linha; colunas "tabela.campo". */
+function avalia(pred: unknown, row: Record<string, unknown>): boolean {
+  if (pred === undefined) return true;
+  if (!Array.isArray(pred)) return true;
+  if (pred[0] === "and") return pred.slice(1).every((p) => avalia(p, row));
+  if (pred[0] === "eq") return row[String(pred[1]).split(".").pop()!] === pred[2];
+  return true;
+}
+
+describe("correções da revisão: escrita sem validação e delete entre escolas", () => {
+  it("portal-professor: POST e PUT de ocorrência com turnoId de outra escola → 400 sem gravar", async () => {
+    const app = await appDe("../routes/portal-professor.js", "/api/portal-professor");
+    const corpo = {
+      estudanteId: UUID_A, tipoOcorrenciaId: UUID_B, dataOcorrencia: "2026-03-01", turnoId: TURNO_OUTRA_ESCOLA,
+    };
+    mockDb.select.mockReturnValueOnce(makeQuery([]));
+    const post = await request(app).post("/api/portal-professor/ocorrencias").set("Cookie", await cookie()).send(corpo);
+    expect(post.status).toBe(400);
+    expect(post.body.error).toBe("Turno não encontrado.");
+    expect(mockDb.insert).not.toHaveBeenCalled();
+
+    mockDb.select.mockReturnValueOnce(makeQuery([]));
+    const put = await request(app).put(`/api/portal-professor/ocorrencias/${UUID_A}`).set("Cookie", await cookie())
+      .send({ turnoId: TURNO_OUTRA_ESCOLA });
+    expect(put.status).toBe(400);
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+
+  it("disciplinas: PUT de ofertas na escola A não apaga as ofertas da escola B e grava escolaId", async () => {
+    const estado: Record<string, unknown>[] = [
+      { id: "oB", disciplinaId: UUID_A, escolaId: "escola-2", turnoId: "tB" },
+      { id: "oA", disciplinaId: UUID_A, escolaId: "escola-1", turnoId: "tA" },
+    ];
+    mockDb.delete.mockImplementation(() => {
+      const q = makeQuery([]) as Record<string, unknown>;
+      q.where = (w: unknown) => {
+        for (let i = estado.length - 1; i >= 0; i--) if (avalia(w, estado[i])) estado.splice(i, 1);
+        return q;
+      };
+      return q;
+    });
+    const inseridos: Record<string, unknown>[] = [];
+    mockDb.insert.mockImplementation(() => {
+      const q = makeQuery([]) as Record<string, unknown>;
+      q.values = (v: Record<string, unknown>[]) => { inseridos.push(...v); estado.push(...v); return q; };
+      return q;
+    });
+    const app = await appDe("../routes/disciplinas.js", "/api/disciplinas");
+    permissao("disciplinas");
+    mockDb.select.mockReturnValueOnce(makeQuery([{ id: UUID_A }]));
+    mockDb.select.mockReturnValueOnce(makeQuery([{ id: UUID_B }])); // turno válido na escola
+    const res = await request(app).put(`/api/disciplinas/${UUID_A}/ofertas`).set("Cookie", await cookie())
+      .send({ ofertas: [{ cursoId: UUID_A, turnoId: UUID_B }] });
+    expect(res.status).toBe(200);
+    expect(estado.some((o) => o.id === "oB")).toBe(true);
+    expect(estado.some((o) => o.id === "oA")).toBe(false);
+    expect(inseridos[0]).toMatchObject({ turnoId: UUID_B, escolaId: "escola-1" });
+  });
+
+  it("matrículas: POST e PATCH com turmaId de outra escola → turma não encontrada, sem gravar", async () => {
+    const app = await appDe("../routes/matriculas.js", "/api/matriculas");
+    const wheres: unknown[] = [];
+    permissao("estudantes");
+    mockDb.select.mockImplementation(() => {
+      const q = makeQuery([]) as Record<string, unknown>;
+      q.where = (w: unknown) => { wheres.push(w); return q; };
+      return q;
+    });
+    const post = await request(app).post("/api/matriculas").set("Cookie", await cookie()).send({
+      usuarioId: UUID_A, turmaId: UUID_B, registro: "123", ano: 2026, semestre: 1,
+    });
+    expect(post.status).toBe(400);
+    expect(post.body.error).toBe("Turma não encontrada.");
+    expect(wheres.some((w) => contem(w, ["turmas.escolaId", "escola-1"]))).toBe(true);
+    expect(mockDb.insert).not.toHaveBeenCalled();
+
+    wheres.length = 0;
+    mockDb.select.mockReset().mockImplementation(() => {
+      const q = makeQuery([]) as Record<string, unknown>;
+      q.where = (w: unknown) => { wheres.push(w); return q; };
+      return q;
+    });
+    mockDb.select.mockReturnValueOnce(makeQuery([{ id: UUID_A, usuarioId: UUID_A, turmaId: UUID_A, cursoId: UUID_A, cursoNome: "C" }]));
+    const patch = await request(app).patch(`/api/matriculas/${UUID_A}`).set("Cookie", await cookie())
+      .send({ turmaId: UUID_B });
+    expect(patch.status).toBe(400);
+    expect(patch.body.error).toBe("Turma não encontrada.");
+    expect(wheres.some((w) => contem(w, ["turmas.escolaId", "escola-1"]))).toBe(true);
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+});
+
 describe("importador da planilha resolve turno pelo nome só na escola informada", () => {
-  it("importarTurmas filtra turnos por escolaId e mantém o erro quando o turno não existe na escola", async () => {
+  it("importarTurmas consulta os turnos filtrando por escolaId", async () => {
     const wheres: unknown[] = [];
     mockDb.select.mockImplementation(() => {
       const q = makeQuery([]) as Record<string, unknown>;

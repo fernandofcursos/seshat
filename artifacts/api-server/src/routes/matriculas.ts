@@ -267,7 +267,7 @@ router.post("/", requirePermissao("estudantes:manage"), async (req: Request, res
       .select({ cursoId: cursosTable.id, cursoNome: cursosTable.nome, modulo: turmasTable.modulo })
       .from(turmasTable)
       .innerJoin(cursosTable, eq(turmasTable.cursoId, cursosTable.id))
-      .where(eq(turmasTable.id, body.turmaId));
+      .where(and(eq(turmasTable.id, body.turmaId), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined));
 
     if (!turmaAlvo) return res.status(400).json({ error: "Turma não encontrada." });
 
@@ -557,7 +557,7 @@ router.patch("/:id", requirePermissao("estudantes:manage"), async (req: Request,
         .select({ cursoId: cursosTable.id, cursoNome: cursosTable.nome, modulo: turmasTable.modulo })
         .from(turmasTable)
         .innerJoin(cursosTable, eq(turmasTable.cursoId, cursosTable.id))
-        .where(eq(turmasTable.id, body.turmaId));
+        .where(and(eq(turmasTable.id, body.turmaId), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined));
       if (!turmaAlvo) return res.status(400).json({ error: "Turma não encontrada." });
 
       // Calcular turno efetivo para a nova turma

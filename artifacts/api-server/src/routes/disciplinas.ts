@@ -135,10 +135,14 @@ router.put("/:id/ofertas", requirePermissao("disciplinas:manage"), async (req: R
       return res.status(400).json({ error: "Curso ou turno referenciado não existe. Atualize a página e tente novamente." });
     }
 
-    await db.delete(disciplinaOfertasTable).where(eq(disciplinaOfertasTable.disciplinaId, id));
+    // Só substitui as ofertas da própria escola (as de outras escolas da mesma disciplina permanecem)
+    await db.delete(disciplinaOfertasTable).where(and(
+      eq(disciplinaOfertasTable.disciplinaId, id),
+      req.escolaId ? eq(disciplinaOfertasTable.escolaId, req.escolaId) : undefined,
+    ));
     if (ofertas.length > 0) {
       await db.insert(disciplinaOfertasTable)
-        .values(ofertas.map((o) => ({ disciplinaId: id, cursoId: o.cursoId, turnoId: o.turnoId })))
+        .values(ofertas.map((o) => ({ disciplinaId: id, cursoId: o.cursoId, turnoId: o.turnoId, escolaId: req.escolaId ?? undefined })))
         .onConflictDoNothing();
     }
 

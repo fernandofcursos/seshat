@@ -24,6 +24,7 @@ import {
 import { requireAuth } from "../lib/auth.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { z, ZodError } from "zod";
+import { turnosForaDaEscola } from "../lib/turnos-escola.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -286,6 +287,7 @@ router.post("/ocorrencias", async (req: Request, res: Response) => {
   try {
     const usuarioId = req.usuarioId!;
     const data = ocorrenciaSchema.parse(req.body);
+    if (await turnosForaDaEscola([data.turnoId], req.escolaId)) return res.status(400).json({ error: "Turno não encontrado." });
     const [ocorrencia] = await db
       .insert(ocorrenciasTable)
       .values({ ...data, registradoPorId: usuarioId })
@@ -311,6 +313,7 @@ router.put("/ocorrencias/:id", async (req: Request, res: Response) => {
     const usuarioId = req.usuarioId!;
     const id = String(req.params.id!);
     const data = ocorrenciaSchema.partial().parse(req.body);
+    if (await turnosForaDaEscola([data.turnoId], req.escolaId)) return res.status(400).json({ error: "Turno não encontrado." });
 
     // Verificar que a ocorrência pertence ao professor
     const [existente] = await db
