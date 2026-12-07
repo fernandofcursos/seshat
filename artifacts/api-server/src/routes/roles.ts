@@ -7,6 +7,10 @@ import { registrarAuditoria } from "../lib/audit.js";
 
 const ROLES_PRIVILEGIADOS = ["super_admin", "administrador_escola"];
 
+// Roles que um administrador de escola não pode editar (apenas neste guard; roles são globais).
+// Inclui "administrador", role de sistema com todas as permissões exceto admin-escolas:manage.
+const ROLES_NAO_EDITAVEIS_POR_ADMIN_ESCOLA = [...ROLES_PRIVILEGIADOS, "administrador"];
+
 const router = Router();
 router.use(requireAuth);
 
@@ -160,8 +164,9 @@ router.put("/:id", requirePermissao("roles:manage"), requirePermissao("admin-esc
 /**
  * Validação (pura, sem I/O) da edição de permissões de um role por quem NÃO é super admin.
  * Retorna o erro 403 a aplicar, ou null se a edição é permitida.
- * Só contam as permissões ADICIONADAS (pedidas e que o role ainda não tem): manter ou remover
- * uma permissão que o chamador não possui é permitido, pois a tela reenvia o conjunto completo.
+ * Só contam as permissões ADICIONADAS (pedidas e ausentes no role) e as REMOVIDAS (presentes
+ * no role e ausentes do pedido): ambas devem estar entre as permissões do chamador. Manter
+ * uma permissão que ele não possui é permitido, pois a tela reenvia o conjunto completo.
  */
 export function validarEdicaoPorAdminEscola(params: {
   role: { nome: string };
@@ -171,7 +176,7 @@ export function validarEdicaoPorAdminEscola(params: {
 }): { status: 403; error: string } | null {
   const { role, permissoesAtuaisDaRole, chavesPedidas, permissoesChamador } = params;
 
-  if (ROLES_PRIVILEGIADOS.includes(role.nome) || permissoesAtuaisDaRole.includes("admin-escolas:manage")) {
+  if (ROLES_NAO_EDITAVEIS_POR_ADMIN_ESCOLA.includes(role.nome) || permissoesAtuaisDaRole.includes("admin-escolas:manage")) {
     return { status: 403, error: "Role privilegiada: somente o super admin pode alterar suas permissões" };
   }
 
@@ -179,6 +184,10 @@ export function validarEdicaoPorAdminEscola(params: {
   const negada = adicionadas.find((c) => c === "admin-escolas:manage" || !permissoesChamador.includes(c));
   if (negada !== undefined) {
     return { status: 403, error: `Você não pode conceder a permissão: ${negada}` };
+  }
+  const removida = permissoesAtuaisDaRole.find((c) => !chavesPedidas.includes(c) && !permissoesChamador.includes(c));
+  if (removida !== undefined) {
+    return { status: 403, error: `Você não pode remover a permissão: ${removida}` };
   }
   return null;
 }
@@ -224,16 +233,16 @@ router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Requ
       })
       .filter((id): id is string => !!id);
 
-    await db.delete(rolesPermissoesTable).where(eq(rolesPermissoesTable.roleId, String(req.params.id)));
+    await db.delete(rolesPermissoesTable).where(eq(rolesPermissoesTable.roleId, roleId));
 
     if (permissaoIds.length > 0) {
       await db.insert(rolesPermissoesTable).values(
-        permissaoIds.map((permissaoId) => ({ roleId: String(req.params.id), permissaoId }))
+        permissaoIds.map((permissaoId) => ({ roleId: roleId, permissaoId }))
       );
     }
 
     await registrarAuditoria({
-      tabela: "roles_permissoes", operacao: "UPDATE", registroId: String(req.params.id),
+      tabela: "roles_permissoes", operacao: "UPDATE", registroId: roleId,
       usuarioId: req.usuarioId, ipOrigem: req.ip,
       endpoint: "PUT /api/roles/:id/permissoes", metodoHttp: "PUT", statusHttp: 200,
       duracaoMs: req.startTime ? Date.now() - req.startTime : undefined,

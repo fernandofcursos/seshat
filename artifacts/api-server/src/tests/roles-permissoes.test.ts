@@ -106,6 +106,7 @@ describe("PUT /api/roles/:id/permissoes", () => {
     prepararSelects({ chamador: [...BASE, "carometro:view"], role: { id: "role-1", nome: "administrador_escola" } });
     const res = await put(["carometro:view"]);
     expect(res.status).toBe(403);
+    expect(res.body.error).toBe("Role privilegiada: somente o super admin pode alterar suas permissões");
     expect(mockDb.delete).not.toHaveBeenCalled();
   });
 
@@ -117,6 +118,7 @@ describe("PUT /api/roles/:id/permissoes", () => {
     });
     const res = await put(["carometro:view"]);
     expect(res.status).toBe(403);
+    expect(res.body.error).toBe("Role privilegiada: somente o super admin pode alterar suas permissões");
     expect(mockDb.delete).not.toHaveBeenCalled();
   });
 
@@ -163,6 +165,41 @@ describe("PUT /api/roles/:id/permissoes", () => {
     const res = await put(["admin-escolas:manage", "turnos:manage"], "super-1");
     expect(res.status).toBe(200);
     expect(res.body.total).toBe(2);
+    expect(mockDb.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it("403 ao remover permissão que o chamador não tem", async () => {
+    prepararSelects({ chamador: [...BASE, "carometro:view"], permissoesDaRole: ["ocorrencias:view", "carometro:view"] });
+    const res = await put(["carometro:view"]);
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe("Você não pode remover a permissão: ocorrencias:view");
+    expect(mockDb.delete).not.toHaveBeenCalled();
+  });
+
+  it("200 ao remover permissão que o chamador tem", async () => {
+    prepararSelects({ chamador: [...BASE, "carometro:view"], permissoesDaRole: ["carometro:view"] });
+    const res = await put([]);
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(0);
+    expect(mockDb.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it("403 para a role administrador (global) para quem não é super admin", async () => {
+    prepararSelects({
+      chamador: [...BASE, "carometro:view"],
+      role: { id: "role-1", nome: "administrador" },
+      permissoesDaRole: ["carometro:view"],
+    });
+    const res = await put(["carometro:view"]);
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe("Role privilegiada: somente o super admin pode alterar suas permissões");
+    expect(mockDb.delete).not.toHaveBeenCalled();
+  });
+
+  it("super admin edita a role administrador e recebe 200", async () => {
+    prepararSelects({ chamador: [...BASE, "admin-escolas:manage"] });
+    const res = await put(["carometro:view"], "super-2");
+    expect(res.status).toBe(200);
     expect(mockDb.delete).toHaveBeenCalledTimes(1);
   });
 
