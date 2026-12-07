@@ -76,7 +76,20 @@ const mockDb = {
   select: vi.fn(() => fakeSelect()),
   insert: vi.fn(() => ({ values: (v: unknown) => { valuesSpy(v); return Promise.resolve([]); } })),
   update: vi.fn(),
-  delete: vi.fn(() => ({ where: (c: unknown) => { deleteWhere(c); return Promise.resolve([]); } })),
+  delete: vi.fn(() => ({
+    where: (c: unknown) => {
+      deleteWhere(c);
+      const conds = eqs(c);
+      const val = (k: string) => conds.find((e) => e.c === k)?.v;
+      estado.ajustes = estado.ajustes.filter((a) => !(a.escolaId === val("escolaId") && a.roleId === val("roleId")));
+      return Promise.resolve([]);
+    },
+  })),
+  // passthrough com rollback: se o callback lança, restaura os ajustes de antes da transação
+  transaction: vi.fn(async (fn: (tx: unknown) => unknown) => {
+    const antes = [...estado.ajustes];
+    try { return await fn(mockDb); } catch (e) { estado.ajustes = antes; throw e; }
+  }),
 };
 
 vi.mock("@workspace/db", () => ({
@@ -204,8 +217,19 @@ describe("roles por escola", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ok: true, total: 1 });
     expect(mockDb.insert).not.toHaveBeenCalled();
+    expect(mockDb.delete).not.toHaveBeenCalled();
     expect(valuesSpy).not.toHaveBeenCalled();
-    expect(mockDb.delete.mock.calls.every((c) => (c as unknown[])[0] === dbMod.rolesPermissoesEscolaTable)).toBe(true);
+  });
+
+  it("se o insert falhar, o delete é desfeito e as revogações da escola permanecem", async () => {
+    const revogacao = { escolaId: ESCOLA_A, roleId: "role-1", chave: "ocorrencias:view", efeito: "revogar" };
+    estado.ajustes = [revogacao]; // efetivo atual: [] (base ocorrencias:view revogada)
+    mockDb.insert.mockImplementationOnce(() => ({ values: () => Promise.reject(new Error("falha no insert")) }));
+    const res = await put(["carometro:view"]); // delete + insert (conceder carometro, revogar ocorrencias)
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(mockDb.transaction).toHaveBeenCalledTimes(1);
+    expect(mockDb.delete).toHaveBeenCalledTimes(1); // o delete rodou, mas foi desfeito
+    expect(estado.ajustes).toEqual([revogacao]);
   });
 
   it("mesmo conjunto efetivo (base + ajuste existente) → 200 e zero inserts", async () => {

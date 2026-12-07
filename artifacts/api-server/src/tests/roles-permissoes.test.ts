@@ -15,6 +15,7 @@ const mockDb = {
   insert: vi.fn(() => makeQuery()),
   update: vi.fn(() => makeQuery()),
   delete: vi.fn(() => makeQuery()),
+  transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(mockDb)),
 };
 
 vi.mock("@workspace/db", () => ({

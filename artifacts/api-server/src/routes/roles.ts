@@ -249,14 +249,17 @@ router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Requ
         const conceder = [...desejado].filter((c) => !base.has(c));
         const revogar = ajustes.base.filter((c) => !desejado.has(c));
 
-        await db.delete(rolesPermissoesEscolaTable).where(
-          and(eq(rolesPermissoesEscolaTable.escolaId, escolaId), eq(rolesPermissoesEscolaTable.roleId, roleId)),
-        );
         const linhas = [
           ...conceder.map((c) => ({ escolaId, roleId, permissaoId: idPorChave.get(c)!, efeito: "conceder" as const, criadoPor: req.usuarioId })),
           ...revogar.map((c) => ({ escolaId, roleId, permissaoId: idPorChave.get(c)!, efeito: "revogar" as const, criadoPor: req.usuarioId })),
         ];
-        if (linhas.length > 0) await db.insert(rolesPermissoesEscolaTable).values(linhas);
+        // Delete + insert atômicos: se o insert falhar, os ajustes anteriores (revogações) permanecem.
+        await db.transaction(async (tx) => {
+          await tx.delete(rolesPermissoesEscolaTable).where(
+            and(eq(rolesPermissoesEscolaTable.escolaId, escolaId), eq(rolesPermissoesEscolaTable.roleId, roleId)),
+          );
+          if (linhas.length > 0) await tx.insert(rolesPermissoesEscolaTable).values(linhas);
+        });
 
         limparCachePermissoes();
         await registrarAuditoria({
