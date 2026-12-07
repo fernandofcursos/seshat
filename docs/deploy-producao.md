@@ -225,6 +225,40 @@ Só depois de importar os dados e de o `mailer-test` chegar na caixa de entrada.
 4. Em falha, a senha anterior é restaurada. Códigos: `email_invalido` e `envio_falhou`.
    Com captura local (sem Resend) todo envio conta como falha.
 
+## Atualização incremental: isolamento por escola (PRs #134 e #135)
+
+Para um banco que **já tem dados** (não recria nada). Na EC2, o banco é o container `db`: não há `psql` nem
+`DATABASE_URL` no host, então use o script, que lê cada `.sql` do host e o entrega ao `psql` do container.
+
+```bash
+cd ~/seshat && git pull origin main
+bash scripts/migrar-isolamento-ec2.sh
+```
+
+O que ele faz, nesta ordem, parando no primeiro erro:
+
+1. confere o banco e a função `escola_id_da_sessao()` (vem de `migrate-multi-tenant` e `migrate-escola-id-padrao`);
+2. backup (`scripts/backup-db.sh`);
+3. `migrate-roles-permissoes-escola.sql` (ajustes de permissões por escola);
+4. `migrate-turnos-escola.sql` (turnos por escola; aborta se houver várias escolas sem a escola padrão);
+5. `migrate-cursos-escola-unico.sql` (curso único por escola, não global);
+6. `build` do `api-server` e `push-force` do Drizzle com o schema novo;
+7. `up -d --build` e conferência do `healthz`.
+
+Cada `.sql` é idempotente e roda numa transação: se falhar, nada daquele arquivo é aplicado e pode ser repetido.
+`--so-sql` roda só os passos 1 a 5 (e mostra o que falta); `--sem-backup` pula o passo 2 (não recomendado).
+
+Conferir depois:
+
+```bash
+C="docker compose -f docker-compose.aws.yml --env-file .env.aws"
+$C exec -T db psql -U postgres -d seshat -Atc "select count(*) from turnos where escola_id is null"
+$C exec -T db psql -U postgres -d seshat -Atc "select count(*) from cursos where escola_id is null"
+```
+
+Os dois devem ser `0`. Em `cursos`, linhas com escola ambígua ficam `NULL` e pedem ajuste manual (o script avisa).
+Rollback: restaurar o backup do passo 2 (ver `scripts/backup-db.sh`).
+
 ## Backup diário
 
 O banco passa a receber dados reais: ative o backup antes de importar qualquer coisa.
