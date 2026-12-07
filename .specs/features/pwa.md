@@ -59,12 +59,12 @@ Permitir que o Seshat seja instalado como aplicativo em qualquer dispositivo (de
 ```
 artifacts/seshat/
 ├── public/
-│   ├── favicon-32.png / favicon-48.png  ← favicon (ícone minimalista)
-│   ├── apple-touch-icon.png ← 180×180 opaco, sem cantos (iOS)
+│   ├── favicon-32-v2.png / favicon-48-v2.png  ← favicon (ícone minimalista)
+│   ├── apple-touch-icon-v2.png ← 180×180 opaco, sem cantos (iOS)
 │   ├── seshat-marca.webp    ← arte completa (tela de login)
-│   ├── icon-192.png         ← ícone padrão
-│   ├── icon-512.png         ← ícone grande
-│   ├── icon-maskable.png    ← ícone com safe zone (Android)
+│   ├── icon-192-v2.png         ← ícone padrão
+│   ├── icon-512-v2.png         ← ícone grande
+│   ├── icon-maskable-v2.png    ← ícone com safe zone (Android)
 │   ├── manifest.json        ← gerado pelo Vite Plugin PWA
 │   └── robots.txt
 └── vite.config.ts           ← VitePWA configurado com workbox
@@ -82,3 +82,11 @@ artifacts/seshat/
 - [ ] Service Worker atualiza silenciosamente em nova versão
 - [ ] Layout responsivo em 375px (iPhone SE), 768px (iPad), 1280px (desktop)
 - [ ] Botões de ação com área de toque ≥ 44×44px
+
+## Atualizar o ícone sem reinstalar
+
+- Os arquivos de ícone levam versão no nome (`icon-192-v2.png`…). Para trocar o ícone de novo, gere os PNGs com `-v3` e atualize `index.html`, `vite.config.ts` e esta spec. URL nova fura o cache de 1 ano do nginx (png é `immutable`).
+- `manifest.webmanifest`, `sw.js` e `registerSW.js` são servidos sem cache (nginx). É por eles que o navegador descobre a mudança.
+- `id: "/"` fixa a identidade do app; sem isso, mudar `start_url`/`scope` faria o navegador tratar o app como outro.
+- Android (Chrome/WebAPK) e Chrome/Edge no computador: reconferem o manifesto (cerca de 1x por dia, ao abrir o app) e trocam o ícone sozinhos; o Android pode demorar até alguns dias ou pedir para fechar o app.
+- iOS (Safari): o ícone é copiado quando o atalho é criado e não atualiza; só removendo e adicionando de novo.

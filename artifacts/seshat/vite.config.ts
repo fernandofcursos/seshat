@@ -16,7 +16,7 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
-      includeAssets: ["favicon-32.png", "favicon-48.png", "icon-192.png", "icon-512.png", "icon-maskable.png", "apple-touch-icon.png"],
+      includeAssets: ["favicon-32-v2.png", "favicon-48-v2.png", "icon-192-v2.png", "icon-512-v2.png", "icon-maskable-v2.png", "apple-touch-icon-v2.png"],
       manifest: {
         name: "Seshat",
         short_name: "Seshat",
@@ -25,14 +25,15 @@ export default defineConfig({
         background_color: "#080E1A",
         display: "standalone",
         orientation: "portrait-primary",
+        id: "/",
         scope: "/",
         start_url: "/",
         lang: "pt-BR",
         categories: ["education", "productivity"],
         icons: [
-          { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-          { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-          { src: "/icon-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "/icon-192-v2.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/icon-512-v2.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "/icon-maskable-v2.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       workbox: {

@@ -10,7 +10,7 @@ describe("Marca", () => {
     render(<Router hook={hook}><Marca href="/portal-professor" /></Router>);
     const link = screen.getByRole("link", { name: "Seshat — início" });
     expect(link).toHaveAttribute("href", "/portal-professor");
-    expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(link.querySelector("img")).toHaveAttribute("aria-hidden", "true");
   });
 });
 
