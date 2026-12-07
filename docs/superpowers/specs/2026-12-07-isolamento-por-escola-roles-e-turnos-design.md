@@ -64,6 +64,14 @@ A tela de roles passa a refletir o conjunto efetivo da escola e ganha o aviso "A
 ### 4.6 Testes
 Em vermelho primeiro: função de permissão efetiva (base, conceder, revogar, união entre roles, sem escola); `PUT` do administrador da escola grava só ajustes e não toca a base (e nunca altera outra escola); super admin continua alterando a base; trava de escalada e de role não editável; isolamento de turnos entre duas escolas (uma não lista, não edita, não exclui e não referencia turno da outra); migração de `turnos` (schema); regressão: sem ajustes, permissões iguais às de hoje.
 
+### 4.7 Decisões tomadas na revisão do design (minhas escolhas)
+1. **Super admin e turnos:** segue o padrão que `turmas.ts` já usa. Sem escola no token, o super admin **lista** os turnos de todas as escolas; **criar, editar e excluir** exigem escola no token (senão 400). A política RLS mantém o ramo "super admin".
+2. **Base mudando depois:** os ajustes de uma escola ficam como estão. Uma revogação da escola continua valendo mesmo que o super admin recoloque a permissão na base; uma concessão que a base passou a ter, ou uma revogação de algo que saiu da base, fica inofensiva. Sem rotina de limpeza.
+3. **Revogar:** qualquer permissão pode ser revogada de uma role editável da escola. O administrador da escola não se tranca para fora porque a role `administrador_escola` (e `administrador`) não é editável por ele.
+4. **Checagens por nome de role no código** (por exemplo o escopo do carômetro, que usa os nomes de role) **não** passam pelos ajustes e continuam valendo como hoje. O isolamento e os ajustes cobrem as rotas protegidas por permissão. Converter as checagens por nome fica fora deste projeto.
+5. **Primeiros turnos de uma escola:** nenhuma carga automática. Os importadores mantêm o comportamento atual quando o turno não existe, agora procurando só entre os turnos da escola. A criação de escola não semeia turnos.
+6. **Ambientes:** só há uma escola hoje; a migração aborta com mensagem clara se encontrar mais de uma escola sem a escola padrão, para ninguém perder dado em silêncio.
+
 ## 5. Riscos que o construtor deve checar
 - Cada ponto que lê ou calcula permissões usa a função nova (nenhum caminho paralelo com a base global).
 - Como as rotas aplicam o isolamento hoje (cláusula explícita por `escola_id` versus RLS com `withTenant`) e se a conexão da aplicação realmente é submetida ao RLS; seguir o mesmo padrão em turnos e na nova tabela.
