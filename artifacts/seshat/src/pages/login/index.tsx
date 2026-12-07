@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Grid, Eye, EyeOff, AtSign, Mail, KeyRound, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, AtSign, Mail, KeyRound, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { AcessibilidadeWidget } from "@/components/acessibilidade-widget";
 import { EscolaSelectModal } from "@/components/EscolaSelectModal";
@@ -168,9 +168,13 @@ export default function LoginPage() {
           <>
             <CardHeader className="text-center pb-2">
               <div className="flex justify-center mb-4">
-                <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                  <Grid className="w-8 h-8" />
-                </div>
+                <img
+                  src={`${BASE}/seshat-marca.webp`}
+                  alt=""
+                  width={112}
+                  height={112}
+                  className="h-28 w-28 rounded-2xl shadow-lg"
+                />
               </div>
               <CardTitle className="text-2xl font-bold">Seshat</CardTitle>
               <CardDescription>Entre com seu e-mail ou código de acesso</CardDescription>

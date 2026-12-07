@@ -52,3 +52,5 @@ lib/api-client-react/dist
 
 # Não git arquivos textos
 .txt
+# Saída gerada do VitePWA em modo dev
+dev-dist
