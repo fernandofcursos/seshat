@@ -9,6 +9,7 @@
 --   efeito = 'revogar'  -> a escola retira da role uma permissão da base
 -- Permissões efetivas de uma role na escola = (base UNION conceder) MINUS revogar.
 --
+-- Rodar ANTES de `pnpm --filter db push` (o push usa os mesmos nomes de FK/CHECK e não conflita).
 -- Rodar depois de migrate-multi-tenant.sql e migrate-escola-id-padrao.sql
 -- (usa a função escola_id_da_sessao()).
 -- =============================================================================

@@ -298,6 +298,27 @@ describe("roles por escola", () => {
       expect(b.body.permissoes).toEqual(["ocorrencias:view"]);
     });
 
+    it("GET /roles/:id de role privilegiada → 404 para o admin da escola, 200 para o super admin", async () => {
+      estado.roles = [{ id: "role-priv", nome: "administrador_escola" }];
+      estado.baseDaRole = { "role-priv": ["roles:manage"] };
+      const adm = await request(app).get("/api/roles/role-priv").set("Cookie", await cookie(ESCOLA_A, "adm-a"));
+      expect(adm.status).toBe(404);
+      estado.chamador = [...BASE, "admin-escolas:manage"];
+      const { limparCachePermissoes } = await import("../lib/permissions.js");
+      limparCachePermissoes();
+      const sup = await request(app).get("/api/roles/role-priv").set("Cookie", await cookie(ESCOLA_A, "super-1"));
+      expect(sup.status).toBe(200);
+    });
+
+    it("violação de unicidade (23505) no insert dos ajustes → 409 com mensagem curta", async () => {
+      mockDb.insert.mockImplementationOnce(() => ({
+        values: () => Promise.reject(Object.assign(new Error("duplicate key value violates unique constraint \"roles_permissoes_escola_pkey\""), { code: "23505" })),
+      }));
+      const res = await put(["carometro:view"]);
+      expect(res.status).toBe(409);
+      expect(res.body.error).toBe("Os ajustes da role foram alterados por outra requisição. Recarregue e tente novamente.");
+    });
+
     it("super admin vê a base, sem ajustes de escola", async () => {
       estado.chamador = [...BASE, "admin-escolas:manage"];
       const r = await request(app).get("/api/roles").set("Cookie", await cookie(ESCOLA_A, "super-1"));

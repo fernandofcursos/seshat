@@ -24,6 +24,11 @@ describe("migrate-turnos-escola.sql", () => {
     expect(SQL).toMatch(/REFERENCES escolas\(id\) ON DELETE RESTRICT/);
   });
 
+  it("preenche disciplina_ofertas.escola_id nulo a partir do turno (idempotente)", () => {
+    expect(SQL).toMatch(/UPDATE disciplina_ofertas o SET escola_id = t\.escola_id FROM turnos t WHERE o\.turno_id = t\.id AND o\.escola_id IS NULL;/);
+    expect(SQL.indexOf("UPDATE disciplina_ofertas")).toBeGreaterThan(SQL.indexOf("SET NOT NULL"));
+  });
+
   it("aborta com 23502 quando há várias escolas e nenhuma padrão", () => {
     expect(SQL).toMatch(/RAISE EXCEPTION[\s\S]*ERRCODE = '23502'/);
   });

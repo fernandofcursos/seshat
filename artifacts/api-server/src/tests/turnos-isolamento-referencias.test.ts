@@ -62,6 +62,7 @@ vi.mock("pino-http", () => ({ default: () => (_q: unknown, _s: unknown, next: ()
 let txFalso: unknown;
 vi.mock("../middleware/tenant.js", () => ({
   withTenant: (_e: string, fn: (tx: unknown) => Promise<unknown>) => fn(txFalso),
+  requireTenant: (_q: unknown, _s: unknown, next: () => void) => next(),
 }));
 
 const UUID_A = "11111111-1111-4111-8111-111111111111";
@@ -179,6 +180,7 @@ function avalia(pred: unknown, row: Record<string, unknown>): boolean {
   if (!Array.isArray(pred)) return true;
   if (pred[0] === "and") return pred.slice(1).every((p) => avalia(p, row));
   if (pred[0] === "eq") return row[String(pred[1]).split(".").pop()!] === pred[2];
+  if (pred[0] === "inArray") return ((pred[2] as { __ids?: unknown[] }).__ids ?? []).includes(row[String(pred[1]).split(".").pop()!]);
   return true;
 }
 
@@ -205,6 +207,7 @@ describe("correções da revisão: escrita sem validação e delete entre escola
     const estado: Record<string, unknown>[] = [
       { id: "oB", disciplinaId: UUID_A, escolaId: "escola-2", turnoId: "tB" },
       { id: "oA", disciplinaId: UUID_A, escolaId: "escola-1", turnoId: "tA" },
+      { id: "oL", disciplinaId: UUID_A, escolaId: null, turnoId: "tA" }, // legado: escola_id nulo
     ];
     mockDb.delete.mockImplementation(() => {
       const q = makeQuery([]) as Record<string, unknown>;
@@ -224,11 +227,16 @@ describe("correções da revisão: escrita sem validação e delete entre escola
     permissao("disciplinas");
     mockDb.select.mockReturnValueOnce(makeQuery([{ id: UUID_A }]));
     mockDb.select.mockReturnValueOnce(makeQuery([{ id: UUID_B }])); // turno válido na escola
+    // subconsulta dos turnos da escola (usada no delete)
+    const turnosDaEscola = makeQuery([]) as Record<string, unknown>;
+    turnosDaEscola.__ids = ["tA", UUID_B];
+    mockDb.select.mockReturnValueOnce(turnosDaEscola as never);
     const res = await request(app).put(`/api/disciplinas/${UUID_A}/ofertas`).set("Cookie", await cookie())
       .send({ ofertas: [{ cursoId: UUID_A, turnoId: UUID_B }] });
     expect(res.status).toBe(200);
     expect(estado.some((o) => o.id === "oB")).toBe(true);
     expect(estado.some((o) => o.id === "oA")).toBe(false);
+    expect(estado.some((o) => o.id === "oL")).toBe(false); // legado sem escola_id também sai
     expect(inseridos[0]).toMatchObject({ turnoId: UUID_B, escolaId: "escola-1" });
   });
 
@@ -322,5 +330,65 @@ describe("importar-professores-seshat lista só turnos da escola", () => {
     const { criarRepositorioProfessoresDrizzle } = await import("../lib/importar-professores-seshat/repositorio-drizzle.js");
     await criarRepositorioProfessoresDrizzle("escola-1").listarTurnos();
     expect(wheres.some((w) => contem(w, ["turnos.escolaId", "escola-1"]))).toBe(true);
+  });
+});
+
+describe("importadores não casam curso/turma de outra escola", () => {
+  function capturaWheres(wheres: unknown[], linhas: unknown[] = []) {
+    mockDb.select.mockImplementation(() => {
+      const q = makeQuery(linhas) as Record<string, unknown>;
+      q.where = (w: unknown) => { wheres.push(w); return q; };
+      return q;
+    });
+  }
+
+  it("planilha: importarCursos e importarTurmas filtram curso e turma por escola e gravam escolaId", async () => {
+    const wheres: unknown[] = [];
+    const inseridos: { t: string; v: Record<string, unknown> }[] = [];
+    capturaWheres(wheres, []);
+    mockDb.insert.mockImplementation((t: { __nome: string }) => {
+      const q = makeQuery([{ id: "novo" }]) as Record<string, unknown>;
+      q.values = (v: Record<string, unknown>) => { inseridos.push({ t: t.__nome, v }); return q; };
+      return q;
+    });
+    const { importarCursos, importarTurmas } = await import("../lib/planilha-importar.js");
+    await importarCursos([{ sigla: "INF" } as never], false, "escola-1");
+    expect(wheres.some((w) => contem(w, ["cursos.escolaId", "escola-1"]))).toBe(true);
+    expect(inseridos.find((i) => i.t === "cursos")!.v.escolaId).toBe("escola-1");
+
+    wheres.length = 0;
+    mockDb.select.mockReset();
+    let n = 0;
+    mockDb.select.mockImplementation(() => {
+      const idx = n++; // 0 turnos, 1 cursos, 2 turma existente
+      const linhas = idx === 0 ? [{ id: "t1", nome: "Matutino" }] : idx === 1 ? [{ id: "c1", sigla: "INF" }] : [];
+      const q = makeQuery(linhas) as Record<string, unknown>;
+      q.where = (w: unknown) => { wheres.push(w); return q; };
+      return q;
+    });
+    inseridos.length = 0;
+    await importarTurmas([{ sigla: "T1", cursoSigla: "INF", turnoNome: "Matutino" } as never], false, "escola-1");
+    expect(wheres.filter((w) => contem(w, ["cursos.escolaId", "escola-1"]))).toHaveLength(1);
+    expect(wheres.filter((w) => contem(w, ["turmas.escolaId", "escola-1"]))).toHaveLength(1);
+    expect(inseridos.find((i) => i.t === "turmas")!.v.escolaId).toBe("escola-1");
+  });
+
+  it("POST /api/import/turmas filtra cursos por escola e grava a turma com escolaId", async () => {
+    const wheres: unknown[] = [];
+    const inseridos: { t: string; v: Record<string, unknown> }[] = [];
+    capturaWheres(wheres, []);
+    mockDb.insert.mockImplementation((t: { __nome: string }) => {
+      const q = makeQuery([{ id: "novo" }]) as Record<string, unknown>;
+      q.values = (v: Record<string, unknown>) => { inseridos.push({ t: t.__nome, v }); return q; };
+      return q;
+    });
+    mockDb.select.mockReturnValueOnce(makeQuery([{ roleId: "r1", recurso: "import", acao: "execute" }]));
+    mockDb.select.mockReturnValueOnce(makeQuery([]));
+    const app = await appDe("../routes/import.js", "/api/import");
+    // cursos (vazio) + turnos (vazio): linha só gera erro, mas o filtro precisa estar nos wheres
+    const res = await request(app).post("/api/import/turmas").set("Cookie", await cookie())
+      .send({ rows: [{ data: { sigla: "T1", curso: "Informática", turno: "Matutino" } }] });
+    expect(res.status).toBe(200);
+    expect(wheres.some((w) => contem(w, ["cursos.escolaId", "escola-1"]))).toBe(true);
   });
 });

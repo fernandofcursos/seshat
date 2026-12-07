@@ -1,4 +1,5 @@
-import { pgTable, uuid, text, timestamp, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, primaryKey, check } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { escolasTable } from "./escolas";
 import { rolesTable } from "./roles";
 import { permissoesTable } from "./permissoes";
@@ -15,4 +16,5 @@ export const rolesPermissoesEscolaTable = pgTable("roles_permissoes_escola", {
   criadoEm: timestamp("criado_em", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
   primaryKey({ columns: [t.escolaId, t.roleId, t.permissaoId] }),
+  check("roles_permissoes_escola_efeito_check", sql`${t.efeito} in ('conceder','revogar')`),
 ]);

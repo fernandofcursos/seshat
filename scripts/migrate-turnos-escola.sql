@@ -95,6 +95,9 @@ END $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_turnos_escola_nome ON turnos (escola_id, nome);
 
+-- disciplina_ofertas legadas sem escola_id herdam a escola do turno (idempotente)
+UPDATE disciplina_ofertas o SET escola_id = t.escola_id FROM turnos t WHERE o.turno_id = t.id AND o.escola_id IS NULL;
+
 ALTER TABLE turnos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE turnos FORCE ROW LEVEL SECURITY;
 

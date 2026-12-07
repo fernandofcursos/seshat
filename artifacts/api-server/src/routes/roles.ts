@@ -116,6 +116,8 @@ router.get("/:id", requirePermissao("roles:manage"), async (req: Request, res: R
 
     const permissoesChamador = await buscarPermissoes(req.usuarioId!, req.escolaId);
     const isSuperAdmin = permissoesChamador.includes("admin-escolas:manage");
+    // a listagem já esconde as roles privilegiadas do administrador da escola; o detalhe também
+    if (!isSuperAdmin && ROLES_PRIVILEGIADOS.includes(role.nome)) return res.status(404).json({ error: "Role não encontrado" });
     const { efetivas } = await permissoesDaRole(role.id, isSuperAdmin ? undefined : req.escolaId);
 
     res.json({ ...role, permissoes: efetivas });
@@ -254,12 +256,20 @@ router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Requ
           ...revogar.map((c) => ({ escolaId, roleId, permissaoId: idPorChave.get(c)!, efeito: "revogar" as const, criadoPor: req.usuarioId })),
         ];
         // Delete + insert atômicos: se o insert falhar, os ajustes anteriores (revogações) permanecem.
-        await db.transaction(async (tx) => {
-          await tx.delete(rolesPermissoesEscolaTable).where(
-            and(eq(rolesPermissoesEscolaTable.escolaId, escolaId), eq(rolesPermissoesEscolaTable.roleId, roleId)),
-          );
-          if (linhas.length > 0) await tx.insert(rolesPermissoesEscolaTable).values(linhas);
-        });
+        try {
+          await db.transaction(async (tx) => {
+            await tx.delete(rolesPermissoesEscolaTable).where(
+              and(eq(rolesPermissoesEscolaTable.escolaId, escolaId), eq(rolesPermissoesEscolaTable.roleId, roleId)),
+            );
+            if (linhas.length > 0) await tx.insert(rolesPermissoesEscolaTable).values(linhas);
+          });
+        } catch (e) {
+          const code = (e as { code?: string; cause?: { code?: string } })?.code ?? (e as { cause?: { code?: string } })?.cause?.code;
+          if (code === "23505") {
+            return res.status(409).json({ error: "Os ajustes da role foram alterados por outra requisição. Recarregue e tente novamente." });
+          }
+          throw e;
+        }
 
         limparCachePermissoes();
         await registrarAuditoria({

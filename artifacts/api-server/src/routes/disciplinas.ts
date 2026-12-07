@@ -136,9 +136,12 @@ router.put("/:id/ofertas", requirePermissao("disciplinas:manage"), async (req: R
     }
 
     // Só substitui as ofertas da própria escola (as de outras escolas da mesma disciplina permanecem)
+    // (por dono do turno, como fetchOfertas: pega também linhas legadas com escola_id nulo)
     await db.delete(disciplinaOfertasTable).where(and(
       eq(disciplinaOfertasTable.disciplinaId, id),
-      req.escolaId ? eq(disciplinaOfertasTable.escolaId, req.escolaId) : undefined,
+      req.escolaId
+        ? inArray(disciplinaOfertasTable.turnoId, db.select({ id: turnosTable.id }).from(turnosTable).where(eq(turnosTable.escolaId, req.escolaId)))
+        : undefined,
     ));
     if (ofertas.length > 0) {
       await db.insert(disciplinaOfertasTable)

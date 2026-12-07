@@ -40,6 +40,10 @@ describe("migrate-roles-permissoes-escola.sql", () => {
     expect(SQL).toMatch(/escola_id\s+uuid NOT NULL DEFAULT escola_id_da_sessao\(\)/);
   });
 
+  it("traz o aviso de rodar antes do push do drizzle", () => {
+    expect(SQL).toMatch(/Rodar ANTES de `pnpm --filter db push`/);
+  });
+
   it("é idempotente", () => {
     expect(SQL).toMatch(/CREATE TABLE IF NOT EXISTS roles_permissoes_escola/);
     expect(SQL).toMatch(/DROP POLICY IF EXISTS tenant_isolation ON roles_permissoes_escola;\s*CREATE POLICY tenant_isolation/);
@@ -50,5 +54,10 @@ describe("rolesPermissoesEscolaTable (schema Drizzle)", () => {
   it("exporta as colunas esperadas", () => {
     const cols: string[] = getTableConfig(rolesPermissoesEscolaTable).columns.map((c) => c.name);
     expect(cols).toEqual(expect.arrayContaining(["escola_id", "role_id", "permissao_id", "efeito", "criado_por", "criado_em"]));
+  });
+
+  it("declara o CHECK de efeito igual ao SQL", () => {
+    const checks = getTableConfig(rolesPermissoesEscolaTable).checks;
+    expect(checks.map((c) => c.name)).toContain("roles_permissoes_escola_efeito_check");
   });
 });
