@@ -5,7 +5,7 @@ import { createHash, randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 import {
   db, usuariosTable, rolesTable, usuariosRolesTable,
-  rolesPermissoesTable, permissoesTable, matriculasTable, escolasTable,
+  matriculasTable, escolasTable,
   eq, and, isNull,
 } from "@workspace/db";
 import jwt from "jsonwebtoken";

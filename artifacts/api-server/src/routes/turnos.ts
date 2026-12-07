@@ -4,6 +4,7 @@ import { insertTurnoSchema } from "@workspace/db/schema";
 import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, requireQualquerPermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
+import { semEscolaSemPrivilegio } from "../lib/escopo-escola.js";
 
 const SEM_ESCOLA = "Contexto de escola não definido.";
 
@@ -12,6 +13,12 @@ function violouNomeUnico(err: unknown): boolean {
   const e = err as { code?: string; message?: string; cause?: unknown } | null;
   const texto = `${e?.message ?? ""} ${String(e?.cause ?? "")} ${(e?.cause as { code?: string } | undefined)?.code ?? ""}`;
   return e?.code === "23505" || texto.includes("23505") || texto.includes("uq_turnos_escola_nome");
+}
+
+// Violação de FK (23503): turno ainda referenciado por turmas, ofertas, matrículas etc.
+function violouFk(err: unknown): boolean {
+  const e = err as { code?: string; cause?: { code?: string } } | null;
+  return e?.code === "23503" || e?.cause?.code === "23503";
 }
 
 const router = Router();
@@ -38,6 +45,7 @@ router.get("/", requireQualquerPermissao("turnos:manage", "carometro:view"), asy
 // GET /api/turnos/:id — buscar turno por ID
 router.get("/:id", requirePermissao("turnos:manage"), async (req: Request, res: Response) => {
   try {
+    if (await semEscolaSemPrivilegio(req)) return res.status(404).json({ error: "Turno não encontrado" });
     const [turno] = await db.select().from(turnosTable).where(and(eq(turnosTable.id, String(req.params.id)), req.escolaId ? eq(turnosTable.escolaId, req.escolaId) : undefined));
     if (!turno) return res.status(404).json({ error: "Turno não encontrado" });
     res.json(turno);
@@ -101,6 +109,9 @@ router.delete("/:id", requirePermissao("turnos:manage"), async (req: Request, re
     });
     res.json({ ok: true });
   } catch (err) {
+    if (violouFk(err)) {
+      return res.status(409).json({ error: "Não é possível excluir: o turno está em uso (turmas, ofertas de disciplina ou matrículas vinculadas)." });
+    }
     res.status(500).json({ error: err instanceof Error ? err.message : "Erro ao excluir turno" });
   }
 });

@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import request from "supertest";
 import express from "express";
 import cookieParser from "cookie-parser";
+import { registrarAuditoria } from "../lib/audit.js";
 let dbMod: typeof import("@workspace/db");
 
 type Linha = Record<string, unknown>;
@@ -34,7 +35,7 @@ const par = (chave: string) => {
   const [recurso, acao] = chave.split(":");
   return { recurso, acao };
 };
-const eqs = (cond: unknown): Eq[] => (Array.isArray(cond) ? (cond as Eq[]) : cond ? [cond as Eq] : []);
+const eqs = (cond: unknown): Eq[] => (Array.isArray(cond) ? (cond as Eq[]).filter(Boolean) : cond ? [cond as Eq] : []);
 
 function fakeSelect() {
   let tabela: unknown;
@@ -52,11 +53,16 @@ function fakeSelect() {
         ? []
         : estado.chamador.map((c) => ({ roleId: "role-chamador", ...par(c) }));
     }
-    if (tabela === T.rolesPermissoesTable) return (estado.baseDaRole[String(val("roleId"))] ?? []).map(par);
+    // sem filtro por roleId devolve as linhas de todas as roles (consulta única, sem N+1)
+    if (tabela === T.rolesPermissoesTable) {
+      return Object.entries(estado.baseDaRole)
+        .filter(([id]) => !val("roleId") || id === val("roleId"))
+        .flatMap(([id, chaves]) => chaves.map((c) => ({ roleId: id, ...par(c) })));
+    }
     if (tabela === T.rolesPermissoesEscolaTable) {
       return estado.ajustes
-        .filter((a) => a.escolaId === val("escolaId") && a.roleId === val("roleId"))
-        .map((a) => ({ ...par(a.chave), efeito: a.efeito }));
+        .filter((a) => a.escolaId === val("escolaId") && (!val("roleId") || a.roleId === val("roleId")))
+        .map((a) => ({ roleId: a.roleId, ...par(a.chave), efeito: a.efeito }));
     }
     return [];
   };
@@ -275,6 +281,35 @@ describe("roles por escola", () => {
     const depois = mockDb.select.mock.calls.length;
     await buscarPermissoes("admin-1", ESCOLA_A);
     expect(mockDb.select.mock.calls.length).toBeGreaterThan(depois); // cache foi limpo
+  });
+
+  it("auditoria do PUT do admin da escola guarda escolaId e as listas concedidas/revogadas", async () => {
+    const res = await put(["carometro:view"]); // efetivo atual: ocorrencias:view
+    expect(res.status).toBe(200);
+    const chamada = vi.mocked(registrarAuditoria).mock.calls.find((c) => c[0].tabela === "roles_permissoes_escola");
+    expect(chamada).toBeTruthy();
+    expect(chamada![0].registroId).toBe("role-1");
+    expect(chamada![0].dadosDepois).toEqual({
+      roleId: "role-1", escolaId: ESCOLA_A,
+      concedidas: ["carometro:view"], revogadas: ["ocorrencias:view"],
+    });
+  });
+
+  it("GET /roles não faz uma consulta por role (sem N+1)", async () => {
+    const contar = async () => {
+      mockDb.select.mockClear();
+      const { limparCachePermissoes } = await import("../lib/permissions.js");
+      limparCachePermissoes();
+      const r = await request(app).get("/api/roles").set("Cookie", await cookie(ESCOLA_A, "adm-a"));
+      expect(r.status).toBe(200);
+      return { n: mockDb.select.mock.calls.length, body: r.body as { id: string; permissoes: string[] }[] };
+    };
+    const uma = await contar();
+    estado.roles = [{ id: "role-1", nome: "a" }, { id: "role-2", nome: "b" }, { id: "role-3", nome: "c" }, { id: "role-4", nome: "d" }];
+    estado.baseDaRole = { "role-1": ["ocorrencias:view"], "role-2": ["carometro:view"], "role-3": [], "role-4": ["turnos:manage"] };
+    const quatro = await contar();
+    expect(quatro.n).toBe(uma.n);
+    expect(quatro.body.map((r) => r.permissoes)).toEqual([["ocorrencias:view"], ["carometro:view"], [], ["turnos:manage"]]);
   });
 
   describe("isolamento entre escolas", () => {

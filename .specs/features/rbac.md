@@ -29,6 +29,12 @@ O middleware busca permissões via JOIN: `usuarios_roles → roles_permissoes �
 - `PUT /api/roles/:id/permissoes` por administrador da escola grava **apenas os ajustes da própria escola**; a base não muda. Por super admin (`admin-escolas:manage`) edita a base e vale para **todas** as escolas.
 - Criar, renomear e excluir roles continua exclusivo do super admin.
 - Migration: `scripts/migrate-roles-permissoes-escola.sql`.
+- Cálculo único em `lib/permissions.ts` (`combinarPermissoesPorRole`, usado por `permissoesEfetivas` e `permissoesPorRole`); `GET /api/roles` usa 2 consultas, sem N+1.
+- `GET /api/usuarios/:id` calcula as permissões do **alvo** na escola do alvo (`usuarios.escola_id`; o próprio cadastro usa a escola do token; alvo sem escola cai na do token).
+- Token sem escola: só quem tem `admin-escolas:manage` enxerga turnos, turmas, cursos e lookups de turma de `/horarios` (`lib/escopo-escola.ts`); os demais recebem `[]`/404. `/api/cursos` é isolado por `escola_id`.
+- Login biométrico com várias escolas usa `usuarios.escola_id` **somente se houver matrícula ativa nela**; senão o token sai sem escola.
+- `DELETE /api/turnos/:id` de turno em uso devolve 409.
+- Auditoria do PUT do admin da escola (`roles_permissoes_escola`): `dadosDepois = { roleId, escolaId, concedidas, revogadas }`.
 - Ressalva: verificações **por nome de role** no código (ex.: escopo do carômetro) não passam pelos ajustes por escola.
 
 ## GET /api/roles

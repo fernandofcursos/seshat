@@ -6,6 +6,7 @@ import { requireAuth } from "../lib/auth.js";
 import { requirePermissao, requireQualquerPermissao, buscarPermissoes } from "../lib/permissions.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { turnosForaDaEscola } from "../lib/turnos-escola.js";
+import { semEscolaSemPrivilegio } from "../lib/escopo-escola.js";
 
 const MSG_TURNO_INVALIDO = "Um dos turnos selecionados não existe. Atualize a página e tente novamente.";
 
@@ -93,6 +94,7 @@ router.get("/", requireQualquerPermissao("turmas:manage", "carometro:view"), asy
 // GET /api/turmas/:id
 router.get("/:id", requirePermissao("turmas:manage"), async (req: Request, res: Response) => {
   try {
+    if (await semEscolaSemPrivilegio(req)) return res.status(404).json({ error: "Turma não encontrada" });
     const [turma] = await db.select().from(turmasTable).where(and(eq(turmasTable.id, String(req.params.id)), req.escolaId ? eq(turmasTable.escolaId, req.escolaId) : undefined));
     if (!turma || turma.deletadoEm) return res.status(404).json({ error: "Turma não encontrada" });
 

@@ -46,7 +46,7 @@ function operacoes(tx: Tx, escolaId: string): Omit<RepositorioImportacao, "trans
           return c.id as string;
         });
       } catch (err) {
-        if (violouUnicidade(err)) throw new ErroImportacao("curso já existe em outra escola");
+        if (violouUnicidade(err)) throw new ErroImportacao("curso já existe nesta escola com a mesma sigla ou nome");
         throw err;
       }
     },

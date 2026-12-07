@@ -1,5 +1,5 @@
 import { Router, Request, Response } from "express";
-import { db, usuariosTable, rolesTable, usuariosRolesTable, permissoesTable, rolesPermissoesTable, estudantesTable, estudanteEmailsTable, responsaveisEstudantesTable, eq, isNull, isNotNull, and, ne, inArray, ilike, or, sql, count, asc } from "@workspace/db";
+import { db, usuariosTable, rolesTable, usuariosRolesTable, estudantesTable, estudanteEmailsTable, responsaveisEstudantesTable, eq, isNull, isNotNull, and, ne, inArray, ilike, or, sql, count, asc } from "@workspace/db";
 import { usuarioDisciplinasTable, disciplinaOfertasTable, disciplinasTable, cursosTable, turnosTable, coordenadorCursosTable, fotosTable } from "@workspace/db/schema";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
@@ -333,7 +333,11 @@ router.get("/:id", permitirManageOuProprio("usuarios:manage"), async (req: Reque
       .innerJoin(rolesTable, eq(usuariosRolesTable.roleId, rolesTable.id))
       .where(eq(usuariosRolesTable.usuarioId, u.id));
 
-    const permissoes = (await permissoesEfetivas(u.id, req.escolaId)).map((chave) => {
+    // Permissões do ALVO na escola do alvo (não na de quem consulta): o super admin pode estar sem
+    // escola ou em outra. Quem consulta o próprio cadastro vê as da escola do token. Alvo sem escola
+    // de origem cai na escola do token.
+    const escolaDasPermissoes = u.id === req.usuarioId ? req.escolaId : (u.escolaId ?? req.escolaId);
+    const permissoes = (await permissoesEfetivas(u.id, escolaDasPermissoes)).map((chave) => {
       const [recurso, acao] = chave.split(":");
       return { recurso, acao };
     });

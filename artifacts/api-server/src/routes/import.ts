@@ -84,8 +84,13 @@ router.post("/cursos", requirePermissao("import:execute"), async (req: Request, 
       if (!sigla) { errors.push(`"${nome || "?"}": sigla é obrigatória`); continue; }
       if (!nome)  { errors.push(`Sigla "${sigla}": nome do curso é obrigatório`); continue; }
       try {
-        await db.insert(cursosTable).values({ sigla, nome, descricao, ativo, escolaId: req.escolaId ?? undefined }).onConflictDoNothing();
-        imported++;
+        // Unicidade é por escola (escola_id, sigla) e (escola_id, nome): conflito = já existe NESTA escola.
+        const inseridos = await db.insert(cursosTable)
+          .values({ sigla, nome, descricao, ativo, escolaId: req.escolaId ?? undefined })
+          .onConflictDoNothing()
+          .returning({ id: cursosTable.id });
+        if (inseridos.length > 0) imported++;
+        else errors.push(`"${sigla}/${nome}": já existe um curso com essa sigla ou nome nesta escola`);
       } catch (err) {
         errors.push(`"${sigla}/${nome}": ${err instanceof Error ? err.message : "erro"}`);
       }

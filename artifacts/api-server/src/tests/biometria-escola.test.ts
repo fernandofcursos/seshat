@@ -162,6 +162,21 @@ describe("login biométrico emite token com escolaId", () => {
     expect(escolaDoToken(res)).toBeUndefined();
   });
 
+  it("facial: várias escolas e usuarios.escola_id sem matrícula ativa → sem escolaId", async () => {
+    cenario([esc("e1"), esc("e2")], "e9");
+    const res = await facial(await app());
+    expect(res.status).toBe(200);
+    expect(escolaDoToken(res)).toBeUndefined();
+    expect(permissoesEfetivas).toHaveBeenCalledWith("u1", undefined);
+  });
+
+  it("webauthn: várias escolas e usuarios.escola_id sem matrícula ativa → sem escolaId", async () => {
+    cenarioDigital([esc("e1"), esc("e2")], "e9");
+    const res = await digital(await app());
+    expect(res.status).toBe(200);
+    expect(escolaDoToken(res)).toBeUndefined();
+  });
+
   it("webauthn: uma matrícula → token e permissões com essa escola", async () => {
     cenarioDigital([esc("escola-revoga")], null);
     const res = await digital(await app());
