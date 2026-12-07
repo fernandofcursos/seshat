@@ -47,7 +47,7 @@ vi.mock("pino-http", () => ({
 }));
 
 const TURNO = { id: "turno-uuid-1", nome: "Matutino", criadoEm: new Date(), atualizadoEm: new Date() };
-const PERM_TURNOS = [{ recurso: "turnos", acao: "manage" }];
+const PERM_TURNOS = [{ roleId: "r1", recurso: "turnos", acao: "manage" }];
 
 async function buildApp() {
   const { default: turnosRouter } = await import("../routes/turnos.js");
@@ -60,7 +60,7 @@ async function buildApp() {
 
 async function makeAuthCookie(userId = "user-uuid-1", roles = ["admin"]) {
   const { signToken } = await import("../lib/auth.js");
-  return `token=${signToken(userId, roles)}`;
+  return `token=${signToken(userId, roles, "escola-1")}`;
 }
 
 describe("GET /api/turnos", () => {
@@ -88,7 +88,8 @@ describe("GET /api/turnos", () => {
 
   it("retorna 200 com array de turnos", async () => {
     const cookie = await makeAuthCookie();
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM_TURNOS)); // requirePermissao
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM_TURNOS)); // requirePermissao (base)
+    mockDb.select.mockReturnValueOnce(makeQuery([]));           // ajustes da escola
     mockDb.select.mockReturnValueOnce(makeQuery([TURNO]));     // GET / handler
 
     const res = await request(app).get("/api/turnos").set("Cookie", cookie);
@@ -110,7 +111,8 @@ describe("POST /api/turnos", () => {
 
   it("retorna 400 sem campo nome", async () => {
     const cookie = await makeAuthCookie();
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM_TURNOS)); // requirePermissao
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM_TURNOS)); // requirePermissao (base)
+    mockDb.select.mockReturnValueOnce(makeQuery([]));           // ajustes da escola
 
     const res = await request(app)
       .post("/api/turnos")
@@ -123,7 +125,8 @@ describe("POST /api/turnos", () => {
 
   it("retorna 201 com turno criado", async () => {
     const cookie = await makeAuthCookie();
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM_TURNOS)); // requirePermissao
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM_TURNOS)); // requirePermissao (base)
+    mockDb.select.mockReturnValueOnce(makeQuery([]));           // ajustes da escola
     mockDb.insert.mockReturnValueOnce(makeQuery([TURNO]));     // insert().returning()
 
     const res = await request(app)
@@ -148,7 +151,8 @@ describe("DELETE /api/turnos/:id", () => {
 
   it("retorna 404 quando turno não existe", async () => {
     const cookie = await makeAuthCookie();
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM_TURNOS)); // requirePermissao
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM_TURNOS)); // requirePermissao (base)
+    mockDb.select.mockReturnValueOnce(makeQuery([]));           // ajustes da escola
     mockDb.delete.mockReturnValueOnce(makeQuery([]));           // delete → nenhum registro
 
     const res = await request(app)
@@ -160,7 +164,8 @@ describe("DELETE /api/turnos/:id", () => {
 
   it("retorna 200 quando turno é excluído", async () => {
     const cookie = await makeAuthCookie();
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM_TURNOS)); // requirePermissao
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM_TURNOS)); // requirePermissao (base)
+    mockDb.select.mockReturnValueOnce(makeQuery([]));           // ajustes da escola
     mockDb.delete.mockReturnValueOnce(makeQuery([TURNO]));     // delete → registro excluído
 
     const res = await request(app)
