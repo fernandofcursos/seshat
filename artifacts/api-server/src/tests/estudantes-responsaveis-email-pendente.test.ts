@@ -25,7 +25,7 @@ vi.mock("@workspace/db", () => ({
   responsaveisEstudantesTable: tabela("responsaveis_estudantes"), estudanteTurmasTable: tabela("estudante_turmas"),
   responsaveisTable: tabela("responsaveis"), responsavelEstudantesTable: tabela("responsavel_estudantes"),
   usuariosRolesTable: tabela("usuarios_roles"), rolesTable: tabela("roles"),
-  permissoesTable: tabela("permissoes"), rolesPermissoesTable: tabela("roles_permissoes"),
+  permissoesTable: tabela("permissoes"), rolesPermissoesTable: tabela("roles_permissoes"), rolesPermissoesEscolaTable: tabela("roles_permissoes_escola"),
   eq: vi.fn(() => "eq"), isNull: vi.fn(() => "isNull"), and: vi.fn(() => "and"), inArray: vi.fn(() => "inArray"),
   ilike: vi.fn(() => "ilike"), or: vi.fn(() => "or"), ne: vi.fn(() => "ne"),
 }));
@@ -60,7 +60,7 @@ describe("GET /api/estudantes/:id — responsáveis com e-mail pendente", () => 
   it("mascara o e-mail fictício do responsável e mantém o real", async () => {
     const app = await buildApp();
     mockDb.select
-      .mockReturnValueOnce(makeQuery([{ recurso: "estudantes", acao: "view" }]))
+      .mockReturnValueOnce(makeQuery([{ recurso: "estudantes", acao: "view" }])).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([{ id: "e1", nome: "Est", registro: "R1", turmaId: "t1", criadoEm: new Date("2026-01-01T00:00:00Z"), usuarioId: null, emailEncrypted: null, deletadoEm: null }]))
       .mockReturnValueOnce(makeQuery([])) // estudante_emails
       .mockReturnValueOnce(makeQuery([

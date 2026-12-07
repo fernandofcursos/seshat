@@ -29,6 +29,7 @@ vi.mock("@workspace/db", () => ({
   usuariosRolesTable: tabela("usuarios_roles", ["usuarioId", "roleId"]),
   permissoesTable: tabela("permissoes", ["id", "recurso", "acao"]),
   rolesPermissoesTable: tabela("roles_permissoes", ["roleId", "permissaoId"]),
+  rolesPermissoesEscolaTable: tabela("roles_permissoes_escola", ["escolaId", "roleId", "permissaoId", "efeito"]),
   estudantesTable: tabela("estudantes", ["id", "usuarioId", "fotoId", "deletadoEm"]),
   estudanteEmailsTable: tabela("estudante_emails"),
   responsaveisEstudantesTable: tabela("responsaveis_estudantes"),
@@ -99,7 +100,7 @@ beforeEach(async () => {
 });
 
 /** Select de permissões sem `usuarios:manage` (professor comum). */
-const semManage = () => mockDb.select.mockReturnValueOnce(makeQuery([]));
+const semManage = () => mockDb.select.mockReturnValueOnce(makeQuery([])).mockReturnValueOnce(makeQuery([])); // base + ajustes da escola
 
 describe("Meu Perfil — GET /api/usuarios/:id sem usuarios:manage", () => {
   it("próprio id → 200 com e-mail fictício mascarado", async () => {
@@ -117,7 +118,7 @@ describe("Meu Perfil — GET /api/usuarios/:id sem usuarios:manage", () => {
     semManage();
     const res = await request(app).get("/api/usuarios/outro").set("Cookie", await cookieDe("p1"));
     expect(res.status).toBe(403);
-    expect(mockDb.select).toHaveBeenCalledTimes(1);
+    expect(mockDb.select).toHaveBeenCalledTimes(2);
   });
 
   it("sem login → 401", async () => {
@@ -192,14 +193,14 @@ describe("Meu Perfil — PUT /api/usuarios/:id sem usuarios:manage", () => {
 describe("Meu Perfil — quem tem usuarios:manage segue sem restrição", () => {
   it("GET de outro id → 200", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([usuario("u1", "Ana", "ana@real.com")]));
     const res = await request(app).get("/api/usuarios/u1").set("Cookie", await cookieDe("admin-1"));
     expect(res.status).toBe(200);
   });
 
   it("PUT de outro id alterando nome → 200", async () => {
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
     mockDb.update.mockReturnValueOnce(makeQuery([usuario("u1", "Ana Nova", "ana@real.com")]));
     const res = await request(app).put("/api/usuarios/u1").set("Cookie", await cookieDe("admin-1")).send({ nome: "Ana Nova" });
     expect(res.status).toBe(200);
@@ -207,7 +208,7 @@ describe("Meu Perfil — quem tem usuarios:manage segue sem restrição", () => 
   });
 
   it("PUT no próprio id alterando nome e primeiroAcesso → 200", async () => {
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
     mockDb.update.mockReturnValueOnce(makeQuery([usuario("admin-1", "Admin Novo", "adm@real.com")]));
     const res = await request(app).put("/api/usuarios/admin-1").set("Cookie", await cookieDe("admin-1"))
       .send({ nome: "Admin Novo", primeiroAcesso: false });
@@ -270,7 +271,7 @@ describe("Meu Perfil — rate limit de troca de e-mail", () => {
 
   it("gestor nunca é limitado", async () => {
     for (let i = 0; i < 8; i++) {
-      if (i === 0) mockDb.select.mockReturnValueOnce(makeQuery(PERM)); // permissões ficam em cache
+      if (i === 0) mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([])); // permissões ficam em cache
       mockDb.select.mockReturnValueOnce(makeQuery([]));
       mockDb.update.mockReturnValueOnce(makeQuery([usuario("u1", "Ana", `m${i}@real.com`)]));
       const res = await request(app).put("/api/usuarios/u1").set("Cookie", await cookieDe("admin-1")).send({ email: `m${i}@real.com` });

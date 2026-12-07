@@ -24,7 +24,7 @@ router.use(requireAuth);
 router.get("/", async (req: Request, res: Response) => {
   try {
     if (!req.escolaId) {
-      const perms = await buscarPermissoes(req.usuarioId!);
+      const perms = await buscarPermissoes(req.usuarioId!, req.escolaId);
       if (!perms.includes("admin-escolas:manage")) return res.json({});
     }
     const [[estudantes], [turmas], [cursos], [turnos], papeis] = await Promise.all([

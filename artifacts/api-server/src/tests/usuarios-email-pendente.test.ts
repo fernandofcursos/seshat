@@ -40,6 +40,7 @@ vi.mock("@workspace/db", () => ({
   usuariosRolesTable: tabela("usuarios_roles", ["usuarioId", "roleId"]),
   permissoesTable: tabela("permissoes", ["id", "recurso", "acao"]),
   rolesPermissoesTable: tabela("roles_permissoes", ["roleId", "permissaoId"]),
+  rolesPermissoesEscolaTable: tabela("roles_permissoes_escola", ["escolaId", "roleId", "permissaoId", "efeito"]),
   estudantesTable: tabela("estudantes", ["id", "usuarioId", "fotoId", "deletadoEm"]),
   estudanteEmailsTable: tabela("estudante_emails"),
   responsaveisEstudantesTable: tabela("responsaveis_estudantes"),
@@ -110,7 +111,7 @@ beforeEach(async () => {
 describe("GET /api/usuarios — emailPendente", () => {
   it("marca emailPendente e devolve email vazio para o fictício", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([{ total: 2 }]))
       .mockReturnValueOnce(makeQuery([usuario("u1", "Ana", "ana@real.com"), usuario("u2", "Bruno", FICTICIO)]));
 
@@ -125,7 +126,7 @@ describe("GET /api/usuarios — emailPendente", () => {
   it("filtro emailPendente=true restringe aos pendentes do escopo e conta certo", async () => {
     const wheres: unknown[] = [];
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([ // escopo: id + emailEncrypted
         { id: "u1", emailEncrypted: "enc:ana@real.com" },
         { id: "u2", emailEncrypted: `enc:${FICTICIO}` },
@@ -147,27 +148,27 @@ describe("GET /api/usuarios — emailPendente", () => {
 
   it("filtro emailPendente=true sem pendentes → vazio, sem consultar count nem página", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([{ id: "u1", emailEncrypted: "enc:ana@real.com" }]));
 
     const res = await request(app).get("/api/usuarios?emailPendente=true&porPagina=10").set("Cookie", await cookie());
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ itens: [], total: 0, pagina: 1, porPagina: 10 });
-    expect(mockDb.select).toHaveBeenCalledTimes(2);
+    expect(mockDb.select).toHaveBeenCalledTimes(3);
   });
 
   it("emailPendente=false não filtra", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([{ total: 0 }]))
       .mockReturnValueOnce(makeQuery([]));
     const res = await request(app).get("/api/usuarios?emailPendente=false").set("Cookie", await cookie());
     expect(res.status).toBe(200);
-    expect(mockDb.select).toHaveBeenCalledTimes(3);
+    expect(mockDb.select).toHaveBeenCalledTimes(4);
   });
 
   it("emailPendente inválido → 400 em português", async () => {
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
     const res = await request(app).get("/api/usuarios?emailPendente=sim").set("Cookie", await cookie());
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("O parâmetro 'emailPendente' deve ser 'true' ou 'false'.");
@@ -182,7 +183,7 @@ describe("GET /api/usuarios?emailPendente=true — escopo, busca e paginação",
     pagina.limit = (...a: unknown[]) => { reg.limit = a; return pagina; };
     pagina.offset = (...a: unknown[]) => { reg.offset = a; return pagina; };
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(comWhere(
         Array.from({ length: 7 }, (_, i) => ({ id: `u${i + 1}`, emailEncrypted: `enc:${i % 2 === 0 ? FICTICIO : "x@real.com"}` })),
         wheres,
@@ -214,7 +215,7 @@ describe("GET /api/usuarios?emailPendente=true — escopo, busca e paginação",
 describe("GET /api/usuarios/:id — emailPendente", () => {
   it("pendente → email vazio e emailPendente true", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([usuario("u2", "Bruno", FICTICIO)]))
       .mockReturnValueOnce(makeQuery([])) // roles
       .mockReturnValueOnce(makeQuery([])) // permissões
@@ -226,7 +227,7 @@ describe("GET /api/usuarios/:id — emailPendente", () => {
 
   it("e-mail real → devolvido e emailPendente false", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([usuario("u1", "Ana", "ana@real.com")]));
     const res = await request(app).get("/api/usuarios/u1").set("Cookie", await cookie());
     expect(res.status).toBe(200);
@@ -236,7 +237,7 @@ describe("GET /api/usuarios/:id — emailPendente", () => {
 
 describe("PUT /api/usuarios/:id — e-mail fictício", () => {
   it("e-mail fictício enviado pelo cliente → 400 'Informe um e-mail real'", async () => {
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
     const res = await request(app).put("/api/usuarios/u2").set("Cookie", await cookie())
       .send({ email: "Pendente.ABC@Sem-Email.Invalid" });
     expect(res.status).toBe(400);
@@ -247,7 +248,7 @@ describe("PUT /api/usuarios/:id — e-mail fictício", () => {
   it("e-mail real em usuário pendente → 200, substitui o fictício e emailPendente false", async () => {
     const sets: unknown[] = [];
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([])); // conflito de unicidade: nenhum
     mockDb.update.mockImplementationOnce(() => {
       const q = makeQuery([usuario("u2", "Bruno", "bruno@real.com")]) as Record<string, unknown>;
@@ -262,7 +263,7 @@ describe("PUT /api/usuarios/:id — e-mail fictício", () => {
   });
 
   it("resposta do PUT não devolve o fictício (atualização sem trocar e-mail)", async () => {
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
     mockDb.update.mockReturnValueOnce(makeQuery([usuario("u2", "Bruno Novo", FICTICIO)]));
     const res = await request(app).put("/api/usuarios/u2").set("Cookie", await cookie())
       .send({ nome: "Bruno Novo", email: "" });
@@ -273,7 +274,7 @@ describe("PUT /api/usuarios/:id — e-mail fictício", () => {
 
 describe("POST /api/usuarios — e-mail fictício", () => {
   it("e-mail fictício → 400 'Informe um e-mail real' sem inserir", async () => {
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
     const res = await request(app).post("/api/usuarios").set("Cookie", await cookie())
       .send({ email: FICTICIO, nome: "X" });
     expect(res.status).toBe(400);
@@ -285,7 +286,7 @@ describe("POST /api/usuarios — e-mail fictício", () => {
 describe("POST /api/usuarios/:id/resetar-senha", () => {
   it("usuário pendente → semEmail true e não envia e-mail", async () => {
     const { enviarEmailBoasVindas } = await import("../lib/mailer.js");
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
     mockDb.update.mockReturnValueOnce(makeQuery([usuario("u2", "Bruno", FICTICIO)]));
     const res = await request(app).post("/api/usuarios/u2/resetar-senha").set("Cookie", await cookie());
     expect(res.status).toBe(200);
@@ -296,7 +297,7 @@ describe("POST /api/usuarios/:id/resetar-senha", () => {
 
   it("usuário com e-mail real → semEmail false e envia", async () => {
     const { enviarEmailBoasVindas } = await import("../lib/mailer.js");
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
     mockDb.update.mockReturnValueOnce(makeQuery([usuario("u1", "Ana", "ana@real.com")]));
     const res = await request(app).post("/api/usuarios/u1/resetar-senha").set("Cookie", await cookie());
     expect(res.status).toBe(200);
@@ -308,7 +309,7 @@ describe("POST /api/usuarios/:id/resetar-senha", () => {
 describe("GET /api/usuarios/responsaveis — e-mail fictício", () => {
   it("não devolve o endereço fictício nem casa a busca com ele", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM))
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([{ id: "role-pai" }]))
       .mockReturnValueOnce(makeQuery([{ usuarioId: "u2" }]))
       .mockReturnValueOnce(makeQuery([{ id: "u2", nome: "Bruno", codigoAcesso: "C2", emailEncrypted: `enc:${FICTICIO}` }]));

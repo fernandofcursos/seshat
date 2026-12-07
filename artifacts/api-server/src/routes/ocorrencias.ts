@@ -242,7 +242,7 @@ async function notificarEstudante(
 router.get("/", requirePermissao("ocorrencias:view"), async (req: Request, res: Response) => {
   try {
     if (!req.escolaId) {
-      const perms = await buscarPermissoes(req.usuarioId!);
+      const perms = await buscarPermissoes(req.usuarioId!, req.escolaId);
       if (!perms.includes("admin-escolas:manage")) return res.json([]);
     }
     const { estudanteId } = req.query;
@@ -313,7 +313,7 @@ router.get("/estudante/:estudanteId", async (req: Request, res: Response) => {
         .limit(1);
       if (!vinculo) {
         // Não é responsável vinculado — verifica se tem permissão de staff
-        const perms = await buscarPermissoes(usuarioId);
+        const perms = await buscarPermissoes(usuarioId, req.escolaId);
         if (!perms.includes("ocorrencias:view")) {
           return res.status(403).json({ error: "Acesso negado." });
         }

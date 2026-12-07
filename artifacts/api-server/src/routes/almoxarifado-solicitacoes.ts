@@ -23,15 +23,15 @@ const pid = (id: string | string[]): string => Array.isArray(id) ? id[0] : id;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-async function isManage(usuarioId: string) {
-  const perms = await buscarPermissoes(usuarioId);
+async function isManage(usuarioId: string, escolaId: string | undefined) {
+  const perms = await buscarPermissoes(usuarioId, escolaId);
   return perms.includes("almoxarifado:manage");
 }
 
 // ── Listar ────────────────────────────────────────────────────────────────────
 
 router.get("/solicitacoes", requirePermissao("almoxarifado:solicitar"), async (req, res) => {
-  const manage = await isManage(req.usuarioId!);
+  const manage = await isManage(req.usuarioId!, req.escolaId);
   const rows = await db
     .select()
     .from(almoxarifadoSolicitacoesTable)
@@ -43,7 +43,7 @@ router.get("/solicitacoes", requirePermissao("almoxarifado:solicitar"), async (r
 // ── Detalhe ───────────────────────────────────────────────────────────────────
 
 router.get("/solicitacoes/:id", requirePermissao("almoxarifado:solicitar"), async (req, res) => {
-  const manage = await isManage(req.usuarioId!);
+  const manage = await isManage(req.usuarioId!, req.escolaId);
   const [sol] = await db.select().from(almoxarifadoSolicitacoesTable)
     .where(eq(almoxarifadoSolicitacoesTable.id, pid(req.params.id)));
   if (!sol) return res.status(404).json({ error: "Solicitação não encontrada." });
@@ -104,7 +104,7 @@ router.put("/solicitacoes/:id/submeter", requirePermissao("almoxarifado:solicita
 // ── Cancelar ──────────────────────────────────────────────────────────────────
 
 router.put("/solicitacoes/:id/cancelar", requirePermissao("almoxarifado:solicitar"), async (req, res) => {
-  const manage = await isManage(req.usuarioId!);
+  const manage = await isManage(req.usuarioId!, req.escolaId);
   const solId = pid(req.params.id);
 
   // Pre-check existence and access before entering transaction

@@ -33,7 +33,7 @@ describe("criarRepositorioEscopo", () => {
     buscarRoles.mockResolvedValue(["professor"]);
     buscarPermissoes.mockResolvedValue(["carometro:view"]);
     expect(await repo.papeis("u1")).toEqual(["professor"]);
-    expect(await repo.permissoes("u1")).toEqual(["carometro:view"]);
+    expect(await repo.permissoes("u1", "escola-1")).toEqual(["carometro:view"]);
   });
 
   it("cursosCoordenados devolve os ids de coordenador_cursos", async () => {

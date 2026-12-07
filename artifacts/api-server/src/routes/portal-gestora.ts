@@ -47,7 +47,7 @@ router.get("/me", async (req: Request, res: Response) => {
 router.get("/dashboard", async (req: Request, res: Response) => {
   try {
     if (!req.escolaId) {
-      const perms = await buscarPermissoes(req.usuarioId!);
+      const perms = await buscarPermissoes(req.usuarioId!, req.escolaId);
       if (!perms.includes("admin-escolas:manage")) return res.json({ escolaId: null });
     }
     const usuarioId = req.usuarioId!;

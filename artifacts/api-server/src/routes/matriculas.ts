@@ -118,7 +118,7 @@ const enturmarSchema = z.object({
 router.get("/", requirePermissao("estudantes:manage"), async (req: Request, res: Response) => {
   try {
     if (!req.escolaId) {
-      const perms = await buscarPermissoes(req.usuarioId!);
+      const perms = await buscarPermissoes(req.usuarioId!, req.escolaId);
       if (!perms.includes("admin-escolas:manage")) return res.json([]);
     }
     // 1. Usuários com role 'estudante' (mesmo sem matrícula)

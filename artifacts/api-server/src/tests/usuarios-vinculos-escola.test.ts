@@ -36,6 +36,7 @@ vi.mock("@workspace/db", () => ({
   usuariosRolesTable: tabela("usuarios_roles", ["usuarioId", "roleId"]),
   permissoesTable: tabela("permissoes", ["id", "recurso", "acao"]),
   rolesPermissoesTable: tabela("roles_permissoes", ["roleId", "permissaoId"]),
+  rolesPermissoesEscolaTable: tabela("roles_permissoes_escola", ["escolaId", "roleId", "permissaoId", "efeito"]),
   estudantesTable: tabela("estudantes"), estudanteEmailsTable: tabela("estudante_emails"),
   responsaveisEstudantesTable: tabela("responsaveis_estudantes"),
   eq: vi.fn(() => "eq"), isNull: vi.fn(() => "isNull"), isNotNull: vi.fn(() => "isNotNull"),
@@ -92,7 +93,7 @@ describe("vínculos da tela de usuários levam o escola_id do usuário", () => {
   ] as const) {
     it(`PUT /:id/${rota}`, async () => {
       mockDb.select
-        .mockReturnValueOnce(makeQuery(PERM))
+        .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]))
         .mockReturnValueOnce(makeQuery([{ id: ALVO, escolaId: "escola-1", dataNascimento: null }]));
       const res = await request(app).put(`/api/usuarios/${ALVO}/${rota}`).set("Cookie", await cookie()).send(corpo);
       expect(res.status).toBe(200);
@@ -101,7 +102,7 @@ describe("vínculos da tela de usuários levam o escola_id do usuário", () => {
   }
 
   it("POST / grava perfis, disciplinas e cursos com o escola_id do usuário criado", async () => {
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
     const res = await request(app).post("/api/usuarios").set("Cookie", await cookie()).send({
       email: "nova@exemplo.com", nome: "Nova", roleIds: [ID], disciplinaOfertaIds: [ID], cursoIds: [ID],
     });

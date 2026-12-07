@@ -53,6 +53,7 @@ vi.mock("@workspace/db", () => ({
   usuariosRolesTable: tabela("usuarios_roles", ["usuarioId", "roleId"]),
   permissoesTable: tabela("permissoes", ["id", "recurso", "acao"]),
   rolesPermissoesTable: tabela("roles_permissoes", ["roleId", "permissaoId"]),
+  rolesPermissoesEscolaTable: tabela("roles_permissoes_escola", ["escolaId", "roleId", "permissaoId", "efeito"]),
   estudantesTable: tabela("estudantes", ["id", "usuarioId", "fotoId", "deletadoEm", "dataNascimento", "escolaId"]),
   estudanteEmailsTable: tabela("estudante_emails"),
   responsaveisEstudantesTable: tabela("responsaveis_estudantes"),
@@ -132,7 +133,7 @@ beforeEach(async () => {
  */
 function proprio(opts: { dataUsuario?: string | null; roles?: string[]; estudante?: { id: string; dataNascimento: string | null } | null }) {
   mockDb.select
-    .mockReturnValueOnce(makeQuery([])) // permissões: sem manage
+    .mockReturnValueOnce(makeQuery([])).mockReturnValueOnce(makeQuery([])) // permissões (base + ajustes): sem manage
     .mockReturnValueOnce(makeQuery([{ id: "p1", dataNascimento: opts.dataUsuario ?? null }]))
     .mockReturnValueOnce(makeQuery((opts.roles ?? []).map((nome) => ({ nome }))))
     .mockReturnValueOnce(makeQuery(opts.estudante ? [opts.estudante] : []));
@@ -207,7 +208,7 @@ describe("PUT /api/usuarios/:id/foto — próprio usuário sem usuarios:manage",
 
   it("estudante ligado sumiu da escola entre a checagem e a gravação → 409 e nada persistido", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery([]))
+      .mockReturnValueOnce(makeQuery([])).mockReturnValueOnce(makeQuery([]))
       .mockReturnValueOnce(makeQuery([{ id: "p1" }]))
       .mockReturnValueOnce(makeQuery([{ nome: "estudante" }]))
       .mockReturnValueOnce(makeQuery([{ id: "e1", dataNascimento: ADULTO }]))
@@ -302,7 +303,7 @@ describe("PUT /api/usuarios/:id/foto — próprio usuário sem usuarios:manage",
     const res = await enviar("outro", "p1");
     expect(res.status).toBe(403);
     expect(res.body).toEqual({ error: "Permissão negada" });
-    expect(mockDb.select).toHaveBeenCalledTimes(1);
+    expect(mockDb.select).toHaveBeenCalledTimes(2);
     expect(mockDb.insert).not.toHaveBeenCalled();
     expect(mockDb.update).not.toHaveBeenCalled();
   });
@@ -316,17 +317,17 @@ describe("PUT /api/usuarios/:id/foto — próprio usuário sem usuarios:manage",
 
 describe("PUT /api/usuarios/:id/foto — com usuarios:manage (comportamento inalterado)", () => {
   it("manager troca a foto de um estudante menor → 200, sem checar idade nem gravar no estudante", async () => {
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
     respostasInsert.push([{ id: "foto-u" }]);
     respostasUpdate.push([{ id: "menor-1" }]);
     const res = await enviar("menor-1", "admin-1");
     expect(res.status).toBe(200);
-    expect(mockDb.select).toHaveBeenCalledTimes(1);
+    expect(mockDb.select).toHaveBeenCalledTimes(2);
     expect(gravacoes.map((g) => `${g.op}:${g.tabela}`)).toEqual(["insert:fotos", "update:usuarios"]);
   });
 
   it("manager com foto grande → 413", async () => {
-    mockDb.select.mockReturnValueOnce(makeQuery(PERM));
+    mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([]));
     const res = await enviar("u1", "admin-1", "a".repeat(5_000_001));
     expect(res.status).toBe(413);
     expect(mockDb.insert).not.toHaveBeenCalled();
@@ -337,10 +338,10 @@ describe("GET /api/usuarios/:id — podeAlterarFoto", () => {
   /** Selects do GET: permissões, usuário, roles, permissões do alvo, estudante ligado. */
   const get = async (opts: { manage?: boolean; u: Record<string, unknown>; roles?: string[]; estudante?: Record<string, unknown> | null }, como = "p1") => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery(opts.manage ? PERM : []))
+      .mockReturnValueOnce(makeQuery(opts.manage ? PERM : [])).mockReturnValueOnce(makeQuery([])) // base + ajustes do chamador
       .mockReturnValueOnce(makeQuery([opts.u]))
       .mockReturnValueOnce(makeQuery((opts.roles ?? []).map((nome, i) => ({ id: `r${i}`, nome }))))
-      .mockReturnValueOnce(makeQuery([]))
+      .mockReturnValueOnce(makeQuery([])).mockReturnValueOnce(makeQuery([])) // permissões do alvo (base + ajustes)
       .mockReturnValueOnce(makeQuery(opts.estudante ? [opts.estudante] : []));
     return request(app).get(`/api/usuarios/${String(opts.u.id)}`).set("Cookie", await cookieDe(como));
   };
@@ -386,7 +387,7 @@ describe("GET /api/usuarios/:id — podeAlterarFoto", () => {
 
 describe("PUT /api/usuarios/:id — resposta traz podeAlterarFoto", () => {
   it("próprio usuário comum → true", async () => {
-    mockDb.select.mockReturnValueOnce(makeQuery([])); // permissões
+    mockDb.select.mockReturnValueOnce(makeQuery([])).mockReturnValueOnce(makeQuery([])); // permissões (base + ajustes)
     respostasUpdate.push([usuario("p1", { dataNascimento: ADULTO })]);
     const res = await request(app).put("/api/usuarios/p1").set("Cookie", await cookieDe("p1")).send({ dataNascimento: ADULTO });
     expect(res.status).toBe(200);
@@ -395,7 +396,7 @@ describe("PUT /api/usuarios/:id — resposta traz podeAlterarFoto", () => {
 
   it("estudante menor → false", async () => {
     mockDb.select
-      .mockReturnValueOnce(makeQuery([])) // permissões
+      .mockReturnValueOnce(makeQuery([])).mockReturnValueOnce(makeQuery([])) // permissões (base + ajustes)
       .mockReturnValueOnce(makeQuery([{ nome: "estudante" }])) // buscarRoles
       .mockReturnValueOnce(makeQuery([{ dataNascimento: MENOR }])); // estudante ligado
     respostasUpdate.push([usuario("p1", { dataNascimento: ADULTO })]);
@@ -415,7 +416,7 @@ describe("PUT /api/usuarios/:id/roles — invalida o cache de roles do usuário"
     expect(await buscarRoles("alvo")).toEqual(["professor"]); // em cache
 
     mockDb.select
-      .mockReturnValueOnce(makeQuery(PERM)) // permissões do gestor
+      .mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([])) // permissões do gestor
       .mockReturnValueOnce(makeQuery([{ dataNascimento: MENOR, escolaId: "escola-1" }])) // usuário alvo
       .mockReturnValueOnce(makeQuery([{ id: ROLE }])); // role estudante (validarRegrasRoles)
     const res = await request(app).put("/api/usuarios/alvo/roles").set("Cookie", await cookieDe("admin-1")).send({ roleIds: [ROLE] });

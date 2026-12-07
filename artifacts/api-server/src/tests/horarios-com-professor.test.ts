@@ -34,6 +34,7 @@ vi.mock("@workspace/db", () => ({
   disciplinaOfertasTable: {}, disciplinasTable: {}, turmasTable: {}, cursosTable: {}, turnosTable: {}, turmaTurnosTable: {},
   usuariosRolesTable: { usuarioId: "usuarioId", roleId: "roleId" },
   rolesPermissoesTable: { roleId: "roleId", permissaoId: "permissaoId" },
+  rolesPermissoesEscolaTable: { escolaId: "escolaId", roleId: "roleId", permissaoId: "permissaoId", efeito: "efeito" },
   permissoesTable: { id: "id", recurso: "recurso", acao: "acao" },
   eq: vi.fn((c: unknown) => `eq(${String(c)})`),
   isNull: vi.fn((c: unknown) => `isNull(${String(c)})`),
@@ -72,7 +73,7 @@ describe("horários com professor", () => {
   });
 
   it("DELETE da turma apaga só horários sem professor", async () => {
-    mockDb.select.mockReturnValueOnce(consulta("select", PERM));
+    mockDb.select.mockReturnValueOnce(consulta("select", PERM)).mockReturnValueOnce(consulta("select", []));
     mockDb.delete.mockReturnValueOnce(consulta("delete", []));
     const res = await request(app).delete(`/api/horarios?turmaId=${TURMA}&ano=2026&semestre=2`).set("Cookie", await cookie());
     expect(res.status).toBe(200);
@@ -82,7 +83,7 @@ describe("horários com professor", () => {
 
   it("Urania com limparAntes apaga só horários sem professor", async () => {
     mockDb.select
-      .mockReturnValueOnce(consulta("select", PERM))
+      .mockReturnValueOnce(consulta("select", PERM)).mockReturnValueOnce(consulta("select", []))
       .mockReturnValueOnce(consulta("select", [{ cursoId: "curso-1" }]))
       .mockReturnValueOnce(consulta("select", []));
     const res = await request(app).post("/api/horarios/importar-urania").set("Cookie", await cookie()).send({
@@ -96,7 +97,7 @@ describe("horários com professor", () => {
 
   it("fallback de slot existente na Urania atualiza só horários sem professor", async () => {
     mockDb.select
-      .mockReturnValueOnce(consulta("select", PERM))
+      .mockReturnValueOnce(consulta("select", PERM)).mockReturnValueOnce(consulta("select", []))
       .mockReturnValueOnce(consulta("select", [{ cursoId: "curso-1" }]))
       .mockReturnValueOnce(consulta("select", []));
     mockDb.insert.mockReturnValueOnce(consulta("insert", [], { cause: { code: "23505" } }));

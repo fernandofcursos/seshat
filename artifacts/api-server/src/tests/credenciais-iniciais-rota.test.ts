@@ -19,6 +19,7 @@ vi.mock("@workspace/db", () => ({
   usuariosTable: {}, rolesTable: {}, enviosCredenciaisIniciaisTable: {},
   usuariosRolesTable: { usuarioId: "usuarioId", roleId: "roleId" },
   rolesPermissoesTable: { roleId: "roleId", permissaoId: "permissaoId" },
+  rolesPermissoesEscolaTable: { escolaId: "escolaId", roleId: "roleId", permissaoId: "permissaoId", efeito: "efeito" },
   permissoesTable: { id: "id", recurso: "recurso", acao: "acao" },
   isNull: vi.fn(() => "isNull"), eq: vi.fn(() => "eq"), and: vi.fn(() => "and"),
   inArray: vi.fn(() => "inArray"), sql: vi.fn(() => "sql"), desc: vi.fn(() => "desc"),

@@ -207,7 +207,7 @@ router.get("/elegibilidade", async (req, res) => {
 router.get("/", requireAuth, async (req, res) => {
   const usuarioId = req.usuarioId!;
   if (!req.escolaId) {
-    const perms = await buscarPermissoes(usuarioId);
+    const perms = await buscarPermissoes(usuarioId, req.escolaId);
     if (!perms.includes("admin-escolas:manage")) return res.json([]);
   }
   const roles = await buscarRoles(usuarioId);

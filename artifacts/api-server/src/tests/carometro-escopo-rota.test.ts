@@ -21,6 +21,7 @@ vi.mock("@workspace/db", () => ({
   usuariosTable: {}, usuariosRolesTable: { usuarioId: "usuarioId", roleId: "roleId" }, rolesTable: {},
   permissoesTable: { id: "id", recurso: "recurso", acao: "acao" },
   rolesPermissoesTable: { roleId: "roleId", permissaoId: "permissaoId" },
+  rolesPermissoesEscolaTable: { escolaId: "escolaId", roleId: "roleId", permissaoId: "permissaoId", efeito: "efeito" },
   usuarioDisciplinasTable: {}, disciplinaOfertasTable: {}, disciplinasTable: {}, coordenadorCursosTable: {},
   eq: vi.fn((c: string, v: string) => `eq(${c},${v})`),
   isNull: vi.fn((c: string) => `isNull(${c})`),
@@ -71,7 +72,7 @@ describe("carômetro com escopo", () => {
     app = await buildApp();
   });
   // O cache de permissões (60 s) pularia a consulta na 2ª requisição do mesmo teste.
-  const comPerm = () => { limparCachePermissoes(); mockDb.select.mockReturnValueOnce(makeQuery(PERM)); };
+  const comPerm = () => { limparCachePermissoes(); mockDb.select.mockReturnValueOnce(makeQuery(PERM)).mockReturnValueOnce(makeQuery([])); };
   const comConsulta = (rows: unknown[] = []) => { const q = consulta(rows); mockDb.select.mockReturnValueOnce(q); return q; };
 
   it("bloqueado (estudante/responsável): 403 em / e em /escopo, sem consultar estudantes", async () => {
@@ -80,7 +81,7 @@ describe("carômetro com escopo", () => {
     expect((await request(app).get("/api/carometro").set("Cookie", await cookie())).status).toBe(403);
     comPerm();
     expect((await request(app).get("/api/carometro/escopo").set("Cookie", await cookie())).status).toBe(403);
-    expect(mockDb.select).toHaveBeenCalledTimes(2); // só as 2 checagens de permissão
+    expect(mockDb.select).toHaveBeenCalledTimes(4); // só as 2 checagens de permissão (base + ajustes cada)
   });
 
   it("/escopo devolve tipo e cursos do coordenador", async () => {
@@ -123,7 +124,7 @@ describe("carômetro com escopo", () => {
     const res = await request(app).get("/api/carometro").set("Cookie", await cookie());
     expect(res.status).toBe(200);
     expect(res.body).toEqual([]);
-    expect(mockDb.select).toHaveBeenCalledTimes(1); // só a permissão
+    expect(mockDb.select).toHaveBeenCalledTimes(2); // só a permissão (base + ajustes)
   });
 
   it("coordenador e total não recebem restrição de pares", async () => {

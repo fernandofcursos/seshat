@@ -20,6 +20,7 @@ import { signToken, setAuthCookie } from "../lib/auth.js";
 import { getChaveEncriptacao } from "../lib/crypto.js";
 import { registrarAuditoria } from "../lib/audit.js";
 import { emailParaResposta } from "../lib/email-ficticio.js";
+import { permissoesEfetivas } from "../lib/permissions.js";
 import { rolesTable, usuariosRolesTable, rolesPermissoesTable, permissoesTable } from "@workspace/db";
 
 const router = Router();
@@ -78,21 +79,14 @@ async function buscarRolesEPermissoes(usuarioId: string) {
     .innerJoin(rolesTable, eq(usuariosRolesTable.roleId, rolesTable.id))
     .where(eq(usuariosRolesTable.usuarioId, usuarioId));
 
-  const permsRows = rolesRows.length > 0
-    ? await db
-        .select({ recurso: permissoesTable.recurso, acao: permissoesTable.acao })
-        .from(usuariosRolesTable)
-        .innerJoin(rolesPermissoesTable, eq(rolesPermissoesTable.roleId, usuariosRolesTable.roleId))
-        .innerJoin(permissoesTable, eq(permissoesTable.id, rolesPermissoesTable.permissaoId))
-        .where(eq(usuariosRolesTable.usuarioId, usuarioId))
-    : [];
+  // Login biométrico emite token sem escolaId: só a base global vale.
+  const permissions = rolesRows.length > 0 ? await permissoesEfetivas(usuarioId, undefined) : [];
 
-  const permissionsSet = new Set(permsRows.map((p) => `${p.recurso}:${p.acao}`));
   return {
     roles:        rolesRows.map((r) => r.nome),
     allRoles:     rolesRows,
     activeRoleId: rolesRows[0]?.id ?? null,
-    permissions:  Array.from(permissionsSet),
+    permissions,
   };
 }
 

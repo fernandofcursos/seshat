@@ -67,7 +67,7 @@ router.get("/permissoes", requirePermissao("roles:manage"), async (req: Request,
 // GET /api/roles — listar roles com suas permissões (como chaves "recurso:acao")
 router.get("/", requirePermissao("roles:manage"), async (req: Request, res: Response) => {
   try {
-    const permissoesChamador = await buscarPermissoes(req.usuarioId!);
+    const permissoesChamador = await buscarPermissoes(req.usuarioId!, req.escolaId);
     const isSuperAdmin = permissoesChamador.includes("admin-escolas:manage");
 
     const todos = await db.select().from(rolesTable).orderBy(rolesTable.nome);
@@ -202,7 +202,7 @@ router.put("/:id/permissoes", requirePermissao("roles:manage"), async (req: Requ
     }).parse(req.body);
 
     const roleId = String(req.params.id);
-    const permissoesChamador = await buscarPermissoes(req.usuarioId!);
+    const permissoesChamador = await buscarPermissoes(req.usuarioId!, req.escolaId);
     const ehSuperAdmin = permissoesChamador.includes("admin-escolas:manage");
 
     if (!ehSuperAdmin) {
