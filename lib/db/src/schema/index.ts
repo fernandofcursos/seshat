@@ -15,6 +15,7 @@ export * from "./usuarios";
 export * from "./roles";
 export * from "./permissoes";
 export * from "./roles-permissoes";
+export * from "./roles-permissoes-escola";
 export * from "./usuarios-roles";
 export * from "./envios-credenciais-iniciais";
 export * from "./auditoria-logs";
