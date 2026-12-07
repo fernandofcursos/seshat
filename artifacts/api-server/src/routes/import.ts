@@ -72,29 +72,30 @@ function generateCodigoAcesso(): string {
 router.post("/cursos", requirePermissao("import:execute"), async (req: Request, res: Response) => {
   try {
     const { rows } = z.object({ rows: z.array(rowSchema) }).parse(req.body);
-    let imported = 0;
-    const errors: string[] = [];
-
-    for (const row of rows) {
+    // Cada linha é independente: processa em paralelo e junta os resultados na ordem das linhas.
+    const resultados = await Promise.all(rows.map(async (row): Promise<{ ok: true } | { erro: string }> => {
       const sigla   = norm(row.data["sigla"] ?? row.data["Sigla"])?.toUpperCase().slice(0, 4);
       const nome    = norm(row.data["nome"] ?? row.data["Curso"] ?? row.data["curso"]);
       const descricao = norm(row.data["descricao"] ?? row.data["Descricao"] ?? row.data["Descrição"]) || undefined;
       const ativo   = row.data["ativo"] !== undefined ? normBool(row.data["ativo"]) : true;
       // turnoNome é informativo — não persiste em cursos (cursos não têm turnoId)
-      if (!sigla) { errors.push(`"${nome || "?"}": sigla é obrigatória`); continue; }
-      if (!nome)  { errors.push(`Sigla "${sigla}": nome do curso é obrigatório`); continue; }
+      if (!sigla) return { erro: `"${nome || "?"}": sigla é obrigatória` };
+      if (!nome)  return { erro: `Sigla "${sigla}": nome do curso é obrigatório` };
       try {
         // Unicidade é por escola (escola_id, sigla) e (escola_id, nome): conflito = já existe NESTA escola.
         const inseridos = await db.insert(cursosTable)
           .values({ sigla, nome, descricao, ativo, escolaId: req.escolaId ?? undefined })
           .onConflictDoNothing()
           .returning({ id: cursosTable.id });
-        if (inseridos.length > 0) imported++;
-        else errors.push(`"${sigla}/${nome}": já existe um curso com essa sigla ou nome nesta escola`);
+        return inseridos.length > 0
+          ? { ok: true }
+          : { erro: `"${sigla}/${nome}": já existe um curso com essa sigla ou nome nesta escola` };
       } catch (err) {
-        errors.push(`"${sigla}/${nome}": ${err instanceof Error ? err.message : "erro"}`);
+        return { erro: `"${sigla}/${nome}": ${err instanceof Error ? err.message : "erro"}` };
       }
-    }
+    }));
+    const imported = resultados.filter((r) => "ok" in r).length;
+    const errors = resultados.flatMap((r) => ("erro" in r ? [r.erro] : []));
 
     await registrarAuditoria({
       tabela: "cursos", operacao: "INSERT",

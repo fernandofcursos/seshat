@@ -391,4 +391,30 @@ describe("importadores não casam curso/turma de outra escola", () => {
     expect(res.status).toBe(200);
     expect(wheres.some((w) => contem(w, ["cursos.escolaId", "escola-1"]))).toBe(true);
   });
+
+  it("POST /api/import/cursos conta importados e mantém os erros na ordem das linhas", async () => {
+    const inseridos: Record<string, unknown>[] = [];
+    let n = 0;
+    mockDb.insert.mockImplementation(() => {
+      const idx = n++; // 1ª linha insere, 2ª já existe
+      const q = makeQuery(idx === 0 ? [{ id: "novo" }] : []) as Record<string, unknown>;
+      q.values = (v: Record<string, unknown>) => { inseridos.push(v); return q; };
+      return q;
+    });
+    mockDb.select.mockReturnValueOnce(makeQuery([{ roleId: "r1", recurso: "import", acao: "execute" }]));
+    const app = await appDe("../routes/import.js", "/api/import");
+    const res = await request(app).post("/api/import/cursos").set("Cookie", await cookie())
+      .send({ rows: [
+        { data: { sigla: "INF", nome: "Informática" } },
+        { data: { nome: "Sem sigla" } },
+        { data: { sigla: "INF", nome: "Informática" } },
+      ] });
+    expect(res.status).toBe(200);
+    expect(res.body.imported).toBe(1);
+    expect(res.body.errors).toEqual([
+      '"Sem sigla": sigla é obrigatória',
+      '"INF/Informática": já existe um curso com essa sigla ou nome nesta escola',
+    ]);
+    expect(inseridos.every((v) => v.escolaId === "escola-1")).toBe(true);
+  });
 });
